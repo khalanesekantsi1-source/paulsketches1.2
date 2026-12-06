@@ -1,0 +1,11 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import InquiryForm from "./inquiry-form";
+export default async function ArtworkPage({params}:{params:Promise<{slug:string}>}){
+ const {slug}=await params;const db=await createClient();if(!db)notFound();
+ const {data:work}=await db.from("artworks").select("id,title,slug,medium,description,image_path,status,artist_id").eq("slug",slug).eq("published",true).maybeSingle();if(!work)notFound();
+ const {data:artist}=work.artist_id?await db.from("profiles").select("display_name").eq("id",work.artist_id).maybeSingle():{data:null};
+ const image=work.image_path?db.storage.from("artworks").getPublicUrl(work.image_path).data.publicUrl:null;
+ return <section className="page-shell"><div className="page-intro"><Link href="/discover" className="text-link">← Back to collection</Link><div className="section-kicker" style={{marginTop:22}}>Original artwork · {work.status}</div><h1 className="page-heading">{work.title}</h1><p>{work.medium||"Original work"}{artist?.display_name?" · by "+artist.display_name:""}</p></div><div className="dashboard-grid"><div style={{background:"var(--paper2)",minHeight:360,display:"grid",placeItems:"center"}}>{image?<img src={image} alt={work.title} style={{maxWidth:"100%",maxHeight:"75vh",objectFit:"contain"}}/>:"Artwork image"}</div><div className="panel"><h2>About this piece</h2><p className="prose">{work.description||"An original work by an independent artist."}</p><p className="mono">STATUS · {work.status.toUpperCase()}</p><InquiryForm artworkId={work.id} artistId={work.artist_id} title={work.title}/></div></div></section>;
+}
