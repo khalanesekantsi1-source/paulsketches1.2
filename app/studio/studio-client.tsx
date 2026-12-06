@@ -11,7 +11,7 @@ export default function StudioClient({user,initialProfile,initialArtworks,initia
  const [tab,setTab]=useState("works"); const [message,setMessage]=useState(""); const [busy,setBusy]=useState(false);
  async function saveProfile(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setMessage("");const f=new FormData(e.currentTarget),db=createClient();if(!db){setBusy(false);return;}
  const row={id:user.id,display_name:String(f.get("display_name")||""),bio:String(f.get("bio")||""),district:String(f.get("district")||""),mediums:String(f.get("mediums")||"").split(",").map(x=>x.trim()).filter(Boolean),website:String(f.get("website")||""),instagram:String(f.get("instagram")||"")};
- const {error}=await db.from("profiles").upsert(row);setMessage(error?.message||"Profile saved.");if(!error)setProfile({...profile,...row,role:profile?.role||"artist"});setBusy(false);}
+ const {error}=await db.from("profiles").upsert(row);setMessage(error?.message||"Profile saved.");if(!error)setProfile({...profile,...row,avatar_path:profile?.avatar_path??null,role:profile?.role||"artist"});setBusy(false);}
  async function upload(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setMessage("");const f=new FormData(e.currentTarget),file=f.get("image");const db=createClient();if(!db||!(file instanceof File)||!file.size){setMessage("Choose an image first.");setBusy(false);return;}
  if(file.size>12*1024*1024){setMessage("Image must be smaller than 12 MB.");setBusy(false);return;}
  const title=String(f.get("title")||"").trim();const slug=title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"")+"-"+Date.now().toString(36);
