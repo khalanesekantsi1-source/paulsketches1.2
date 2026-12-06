@@ -13,7 +13,7 @@ export default function SignInPage() {
     const supabase=createClient();
     if(!supabase){setMessage("Connect your Supabase project to enable artist accounts. Add the two NEXT_PUBLIC_SUPABASE values in Vercel.");setBusy(false);return;}
     const result=mode==="signup"
-      ? await supabase.auth.signUp({email,password,options:{data:{display_name:name}}})
+      ? await supabase.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:`${window.location.origin}/auth/callback`}})
       : await supabase.auth.signInWithPassword({email,password});
     if(result.error) setMessage(result.error.message);
     else if(mode==="signup"&&!result.data.session) setMessage("Account created. Check your email for the confirmation link, then sign in.");
