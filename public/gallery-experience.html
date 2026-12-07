@@ -413,7 +413,7 @@ PS.load=async()=>{if(!PS.sb)return;
  if(error){if(psEmbedded)parent.postMessage({type:'PS_GALLERY_ERROR'},location.origin);return}
  ART.forEach(x=>x.t&&x.t.dispose());ART.length=0;
  if(!data||!data.length){clearGalleryWorks();if(psEmbedded)parent.postMessage({type:'PS_GALLERY_EMPTY'},location.origin);return}
- try{const{data:an}=await PS.sb.from('profiles').select('id,display_name').eq('approved',true),nm={};(an||[]).forEach(a=>nm[a.id]=a.display_name);data.forEach(x=>{if(x.artist_id)x.artist_name=nm[x.artist_id]})}catch(e){}
+ try{const{data:an}=await PS.sb.from('profiles').select('id,display_name').eq('approved',true),nm={};(an||[]).forEach(a=>nm[a.id]=a.display_name);data.forEach(x=>{x.artist_name=x.artist_credit||nm[x.credited_profile_id||x.artist_id]||'Basotho artist';if(x.credited_profile_id)x.artist_profile_id=x.credited_profile_id})}catch(e){data.forEach(x=>{x.artist_name=x.artist_credit||'Basotho artist';if(x.credited_profile_id)x.artist_profile_id=x.credited_profile_id})}
  const cd=data.filter(x=>!x.room),m=/^#piece=(.+)$/.exec(location.hash);
  if(cd.length){
   const total=Math.max(20,cd.length+PS_CONFIG.OPEN_SLOTS,...cd.map(x=>x.slot==null?0:x.slot+1)),slots=Array(total).fill(null),free=perm(total);
@@ -444,9 +444,9 @@ function item(d){const x=d.w[5];if(!x)return item0(d);
  trackView(x);
  history.replaceState(null,'','#piece='+encodeURIComponent(x.slug));
  const st=x.status;
- show('<div class="wm" data-t="'+esc(PS_CONFIG.WATERMARK)+'"><img class="im" src="'+(x.local||pubUrl(x.image_path))+'" alt="'+esc(x.title)+'" draggable="false" oncontextmenu="return false"></div><h3 style="margin-top:14px">'+esc(x.title)+'</h3>'+(x.artist_id?'<p><a id="va" style="cursor:pointer;text-decoration:underline">by '+esc(x.artist_name||'the artist')+'</a></p>':'')+'<p>'+esc(d.w[1])+' · '+esc(x.medium||'')+(x.year?' · '+x.year:'')+'</p><p><span class="bd '+st+'"></span>'+STAT[st]+' · '+esc(d.w[2])+'</p>'+
+ show('<div class="wm" data-t="'+esc(PS_CONFIG.WATERMARK)+'"><img class="im" src="'+(x.local||pubUrl(x.image_path))+'" alt="'+esc(x.title)+'" draggable="false" oncontextmenu="return false"></div><h3 style="margin-top:14px">'+esc(x.title)+'</h3>'+(x.artist_credit?'<p>'+(x.credited_profile_id?'<a id="va" style="cursor:pointer;text-decoration:underline">':'')+'by '+esc(x.artist_name||x.artist_credit)+(x.credited_profile_id?'</a>':'')+'</p>':'')+'<p>'+esc(d.w[1])+' · '+esc(x.medium||'')+(x.year?' · '+x.year:'')+'</p><p><span class="bd '+st+'"></span>'+STAT[st]+' · '+esc(d.w[2])+'</p>'+
   (st==='available'?'<button class="btn" id="bb">Request to Buy</button>':'')+'<button class="btn" id="ba">Ask about this piece</button><button class="btn" id="bl">Copy link</button><div id="pz" style="width:100%;max-width:420px"></div>'+terms(['Payment','Delivery','Returns']),1);
- if($('va'))$('va').onclick=()=>artistProfile({id:x.artist_id,display_name:x.artist_name});
+ if($('va'))$('va').onclick=()=>artistProfile({id:x.credited_profile_id,display_name:x.artist_name});
  const form=k=>{$('pz').innerHTML=FORM(k==='buy'?regionSel():'');wire(k,async f=>({artwork_id:x.id,title:x.title,details:{piece:x.title,slug:x.slug,region:f.get('region')||null}}))};
  if($('bb'))$('bb').onclick=()=>form('buy');$('ba').onclick=()=>form('ask');
  $('bl').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(location.href.split('#')[0]+'#piece='+encodeURIComponent(x.slug));$('bl').textContent='Link copied'}}
@@ -591,7 +591,7 @@ async function artistsPanel(){
 async function artistProfile(a){
  if(!a)return;let works=[];
  if(PS.sb&&!a.sample){if(!a.bio){const{data}=await PS.sb.from('profiles').select('*').eq('id',a.id).maybeSingle();if(data)a=data}
-  const{data}=await PS.sb.from('artworks').select('*').eq('artist_id',a.id).eq('published',true).order('sort');works=data||[]}
+  const{data}=await PS.sb.from('artworks').select('*').eq('credited_profile_id',a.id).eq('published',true).order('sort');works=data||[]}
  const soc=safeLink(a.links&&a.links.social);
  show(WRAP+'<p><a id="bk" style="cursor:pointer;text-decoration:underline">‹ All artists</a></p><div style="display:flex;gap:12px;align-items:center">'+(avatarURL(a)?'<img src="'+esc(avatarURL(a))+'" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover">':'<span class="av" style="width:64px;height:64px">'+esc((a.display_name||'?')[0])+'</span>')+'<h3 style="margin:0">'+esc(a.display_name)+'</h3></div>'+
   '<p class="nt">'+esc(a.district||'')+' · '+esc((a.mediums||[]).join(', '))+'</p><p>'+esc(a.bio||'')+'</p><p><b>'+esc(priceRange(a))+'</b> · '+(a.commissions_open?'Taking commissions':'Not taking commissions right now')+(soc?' · <a href="'+esc(soc)+'" target="_blank" rel="noopener noreferrer">Social link</a>':'')+'</p>'+
