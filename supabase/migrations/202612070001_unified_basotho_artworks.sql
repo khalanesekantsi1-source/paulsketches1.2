@@ -1,4 +1,6 @@
 -- Keep artwork, the 3D gallery, search, and artist dashboards on one shared model.
+-- Public bucket URLs work without a SELECT policy; drop any broad list policy.
+drop policy if exists "Public can view artwork images" on storage.objects;
 -- Public clients use only Supabase's publishable key; no service-role key is needed.
 
 alter table public.profiles
