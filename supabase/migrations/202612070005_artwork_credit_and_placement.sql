@@ -49,13 +49,13 @@ begin
   -- frames; each side room has 24. The transaction lock prevents double booking.
   perform pg_advisory_xact_lock(1937338685, p_room);
   v_capacity := case when p_room = 0 then 20 else 24 end;
-  select s into v_slot
-  from generate_series(0, v_capacity - 1) as s
+  select slots.slot into v_slot
+  from generate_series(0, v_capacity - 1) as slots(slot)
   where not exists (
     select 1 from public.artworks w
-    where w.room = p_room and w.slot = s
+    where w.room = p_room and w.slot = slots.slot
   )
-  order by s
+  order by slots.slot
   limit 1;
   if v_slot is null then
     raise exception 'That destination has no free frames. Choose another room or the corridor.';
