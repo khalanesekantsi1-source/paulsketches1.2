@@ -101,6 +101,6 @@ create policy "Visitors can record collection searches"
   with check (char_length(query) between 1 and 120);
 
 drop policy if exists "Approved artists can read collection search activity" on public.art_searches;
-create policy "Approved artists can read collection search activity"
+create policy "Gallery admins can read collection search activity"
   on public.art_searches for select to authenticated
-  using (exists(select 1 from public.profiles p where p.id = auth.uid() and (p.approved = true or public.is_admin())));
+  using (public.is_admin());
