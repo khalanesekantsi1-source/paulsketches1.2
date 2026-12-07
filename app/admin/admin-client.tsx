@@ -19,6 +19,10 @@ type Work = {
   title: string;
   slug: string;
   artist_id: string;
+  artist_credit: string | null;
+  credited_profile_id: string | null;
+  room: number;
+  slot: number | null;
   category: string;
   medium: string | null;
   published: boolean;
@@ -45,9 +49,11 @@ export default function AdminClient({
   recentSearches,
   recentViews,
   loadError,
+  creditedArtists,
 }: {
   artists: Artist[];
   artworks: Work[];
+  creditedArtists: { id: string; display_name: string }[];
   inquiries: Inquiry[];
   recentSearches: string[];
   recentViews: number;
@@ -57,6 +63,9 @@ export default function AdminClient({
   const [works, setWorks] = useState(initialWorks);
   const [message, setMessage] = useState("");
   const [pendingAction, setPendingAction] = useState("");
+  const [placements, setPlacements] = useState<Record<string, string>>({});
+  const [credits, setCredits] = useState<Record<string, string>>({});
+  const [creditedProfiles, setCreditedProfiles] = useState<Record<string, string>>({});
 
   async function approve(id: string, value: boolean) {
     const db = createClient();
@@ -84,28 +93,40 @@ export default function AdminClient({
     setPendingAction("");
   }
 
-  async function publish(id: string) {
+  async function publish(work: Work) {
+    const placement = placements[work.id];
+    const credit = (credits[work.id] ?? work.artist_credit ?? "").trim();
+    if (!placement) {
+      setMessage("Choose the corridor or a room for this artwork.");
+      return;
+    }
+    if (!credit) {
+      setMessage("Enter the artist or studio name to credit.");
+      return;
+    }
     const db = createClient();
     if (!db) {
       setMessage("The database connection is unavailable. Refresh the page and try again.");
       return;
     }
 
-    setPendingAction("artwork:" + id);
+    setPendingAction("artwork:" + work.id);
     setMessage("");
-    const { data, error } = await db.from("artworks")
-      .update({ published: true })
-      .eq("id", id)
-      .select("id")
-      .maybeSingle();
+    const { data, error } = await db.rpc("admin_publish_artwork", {
+      p_artwork_id: work.id,
+      p_room: Number(placement),
+      p_artist_credit: credit,
+      p_credited_profile_id: creditedProfiles[work.id] || null,
+    });
 
     if (error) {
       setMessage("Artwork could not be published: " + error.message);
-    } else if (!data) {
-      setMessage("No artwork record was updated. Check that this account has administrator access, then refresh.");
+    } else if (!data?.id) {
+      setMessage("No artwork was published. Refresh the review page and try again.");
     } else {
-      setWorks((current) => current.filter((work) => work.id !== id));
-      setMessage("Artwork approved and published to the 3D gallery.");
+      setWorks((current) => current.filter((item) => item.id !== work.id));
+      const location = Number(placement) === 0 ? "the corridor" : "Room " + ["", "I", "II", "III"][Number(placement)];
+      setMessage(work.title + " was published in " + location + ".");
     }
     setPendingAction("");
   }
@@ -175,15 +196,48 @@ export default function AdminClient({
           <div className="art-row" key={work.id}>
             <div style={{ flex: 1 }}>
               <b>{work.title}</b>
-              <small>{work.category}{work.medium ? " · " + work.medium : ""} · {work.status} · Pending approval</small>
+              <small>{work.artist_credit || "Artist/studio credit needed"} · {work.category}{work.medium ? " · " + work.medium : ""} · {work.status} · Pending approval</small>
+              <div className="field-pair" style={{ marginTop: 12 }}>
+                <label className="form-field">Artist or studio name
+                  <input
+                    value={credits[work.id] ?? work.artist_credit ?? ""}
+                    maxLength={120}
+                    onChange={(event) => setCredits((current) => ({ ...current, [work.id]: event.target.value }))}
+                    placeholder="Name to show in the gallery"
+                  />
+                </label>
+                <label className="form-field">Link to an approved artist profile (optional)
+                  <select
+                    value={creditedProfiles[work.id] ?? work.credited_profile_id ?? ""}
+                    onChange={(event) => setCreditedProfiles((current) => ({ ...current, [work.id]: event.target.value }))}
+                  >
+                    <option value="">Credit by name only</option>
+                    {creditedArtists.map((artist) => <option key={artist.id} value={artist.id}>{artist.display_name}</option>)}
+                  </select>
+                </label>
+              </div>
             </div>
-            <button
-              className="button secondary"
-              disabled={Boolean(pendingAction)}
-              onClick={() => publish(work.id)}
-            >
-              {pendingAction === "artwork:" + work.id ? "Publishing…" : "Approve and publish"}
-            </button>
+            <div style={{ minWidth: 210 }}>
+              <label className="form-field">Publish in
+                <select
+                  value={placements[work.id] ?? ""}
+                  onChange={(event) => setPlacements((current) => ({ ...current, [work.id]: event.target.value }))}
+                >
+                  <option value="">Choose location</option>
+                  <option value="0">Main corridor · 20 frames</option>
+                  <option value="1">Room I · 24 frames</option>
+                  <option value="2">Room II · 24 frames</option>
+                  <option value="3">Room III · 24 frames</option>
+                </select>
+              </label>
+              <button
+                className="button secondary"
+                disabled={Boolean(pendingAction) || !(placements[work.id] ?? "") || !(credits[work.id] ?? work.artist_credit ?? "").trim()}
+                onClick={() => publish(work)}
+              >
+                {pendingAction === "artwork:" + work.id ? "Publishing…" : "Approve and publish"}
+              </button>
+            </div>
           </div>
         )) : <p className="prose">No artwork is waiting for review.</p>}
       </div>
