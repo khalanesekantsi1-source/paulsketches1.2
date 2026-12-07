@@ -28,7 +28,7 @@ export default function SignInPage() {
     else window.location.href="/studio";
     setBusy(false);
   }
-  return <section className="page-shell"><div className="form-card"><div className="section-kicker">Artist access</div><h1>{mode==="signin"?"Welcome back.":"Make a space for your work."}</h1><p>{mode==="signin"?"Sign in to manage your portfolio and enquiries.":"Create your artist account. Your public profile can be completed in the studio."}</p>
+  return <section className="page-shell"><div className="form-card"><div className="section-kicker">Basotho artist access</div><h1>{mode==="signin"?"Welcome back.":"Make a space for your work."}</h1><p>{mode==="signin"?"Sign in to manage your artworks, artist profile and enquiries.":"Create an account for your visual art or craft practice. Public profiles and artworks require gallery admin approval."}</p>
     <form onSubmit={submit}>
       {mode==="signup"&&<div className="form-field"><label htmlFor="name">Artist or studio name</label><input id="name" value={name} onChange={e=>setName(e.target.value)} required minLength={2}/></div>}
       <div className="form-field"><label htmlFor="email">Email address</label><input id="email" type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required/></div>
@@ -38,6 +38,6 @@ export default function SignInPage() {
       {mode==="signup"&&<button type="button" className="text-link" disabled={busy||!email} onClick={resendConfirmation}>Resend confirmation email</button>}
     </form>
     <p>{mode==="signin"?"New to Paulssketches?":"Already have an account?"} <button className="text-link" style={{background:"none",border:0,cursor:"pointer"}} onClick={()=>{setMode(mode==="signin"?"signup":"signin");setMessage("");}}>{mode==="signin"?"Create an account":"Sign in"}</button></p>
-    <p className="mono">Accounts are for artists and creative professionals. Never share your password.</p>
+    <p className="mono">For Basotho artists and craftspeople across disciplines. Your email stays private.</p>
   </div></section>;
 }
