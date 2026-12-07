@@ -88,7 +88,7 @@ footer label{cursor:pointer;margin-left:10px}
 #p .ck input,#p label.ck1 input{width:auto;margin:0}
 </style></head><body>
 <canvas class="g" id="gl"></canvas>
-<div id="home"><canvas id="hc"></canvas><h1 aria-label="Paulssketches">PAULSSKETCHES</h1><svg id="ul" viewBox="0 0 300 12" aria-hidden="true"><path d="M4 8C60 2 120 11 180 5S270 7 296 4"/></svg><p>Charcoal &amp; pencil gallery</p><button data-r="viewer">I’m a viewer</button><button data-r="artist">I’m the artist</button><form id="hl" autocomplete="on"><div id="hlt" style="font-size:12px;letter-spacing:.25em;text-transform:uppercase"></div><input id="hle" type="email" placeholder="Artist email" autocomplete="username"><input id="hlp" type="password" placeholder="Password" autocomplete="current-password" required><input id="hlc" type="password" placeholder="Repeat password" autocomplete="new-password"><div id="hlm" role="alert"></div><button type="submit">Enter</button><button type="button" id="hlb">Back</button><a id="hlr">Reset password</a><a id="hls2"></a></form></div>
+<div id="home"><canvas id="hc"></canvas><h1 aria-label="Paulssketches">PAULSSKETCHES</h1><svg id="ul" viewBox="0 0 300 12" aria-hidden="true"><path d="M4 8C60 2 120 11 180 5S270 7 296 4"/></svg><p>Basotho art · visual arts and crafts</p><button data-r="viewer">Enter the 3D gallery</button><form id="hl" autocomplete="on"><div id="hlt" style="font-size:12px;letter-spacing:.25em;text-transform:uppercase"></div><input id="hle" type="email" placeholder="Artist email" autocomplete="username"><input id="hlp" type="password" placeholder="Password" autocomplete="current-password" required><input id="hlc" type="password" placeholder="Repeat password" autocomplete="new-password"><div id="hlm" role="alert"></div><button type="submit">Enter</button><button type="button" id="hlb">Back</button><a id="hlr">Reset password</a><a id="hls2"></a></form></div>
 <header><b>PAULSSKETCHES</b><span id="role"></span><nav id="nav"></nav></header>
 <div id="cap"><small id="cs"></small><h2 id="cn"></h2><div><button id="pv">‹</button><u id="vw">View the collection</u><button id="nx">›</button></div></div>
 <footer><span id="ft"></span><label><input type="checkbox" id="vis" checked> Visitors</label></footer>
@@ -309,7 +309,7 @@ $('vw').onclick=()=>{if(mode==='c'){room=cur;rg.children.slice().forEach(c=>rg.r
   COLS[room].w.forEach((w,j)=>{const a=j*Math.PI*2/COLS[room].w.length+[.05,-.08,.1,-.05,.03][j%5],pos=new THREE.Vector3(RX+(RR-.04)*Math.sin(a),1.75,-(RR-.04)*Math.cos(a));hang(rg,w,pos,new THREE.Vector3(RX,1.75,0),RP,COLS[room].l[j][2])});
   mode='r';yaw=tgt=0}else{if(mode==='s')u=DRU[sqRoom];mode='c'}cap()};
 $('vis').onchange=e=>V.forEach(v=>v.visible=e.target.checked);
-const NAV=[['Originals',()=>{mode='c';tU=.1;cap()}],['Rooms',roomsPanel],['Artists',artistsPanel],['Custom Artwork',custom],['About',about],['Sketches',lessons]];
+const NAV=[['Originals',()=>{mode='c';tU=.1;cap()}],['Rooms',roomsPanel],['Artists',artistsPanel],['Commissions',custom],['About',about]];
 function go(i){mode='c';tU=CEN(i);cap()}
 NAV.forEach(([n,f])=>{const a=document.createElement('a');a.textContent=n;a.onclick=()=>{close_();f()};$('nav').appendChild(a)});
 function tick(t){
@@ -333,10 +333,10 @@ function close_(){pn.style.display='none';pn.innerHTML='';if(/^#piece=/.test(loc
 const mail=(s,b)=>'mailto:'+EMAIL+'?subject='+encodeURIComponent(s)+'&body='+encodeURIComponent(b);
 function item0(d){const[a,b,c,e]=d.w;
  show('<img class="im" src="'+d.cv.toDataURL()+'" alt="'+a+'"><h3 style="margin-top:14px">'+a+'</h3><p>'+b+' · '+c+' · '+e+'</p><a class="btn" href="'+mail('Enquiry: '+a,'Hi Paul, I’m interested in “'+a+'” ('+b+', '+c+').')+'">Enquire</a>',1)}
-function about(){show('<h3>About</h3><p>Hi, I’m Paul. I draw with charcoal and pencil. Replace this text with your own story.</p>')}
+function about(){show('<h3>About Paulssketches</h3><p>Paulssketches is a shared gallery for Basotho visual artists and craftspeople. Explore work across materials, disciplines and traditions, and meet the people who make it.</p>')}
 function lessons(){show('<h3>Drawing lessons</h3><p>Swipe sideways to turn through the lessons.</p><div class="cr">'+LESSONS.map((l,i)=>'<div class="cd"><i>▶</i><b>Lesson '+(i+1)+' — '+l+'</b><span>0'+(i+1)+' / 0'+LESSONS.length+' · 7 min</span></div>').join('')+'</div>',1)}
 function custom0(){
- show('<h3>Custom artwork</h3><p>Pick up the charcoal and sketch your idea on the canvas. Rough is perfect. Send it with a few words and I’ll write back with a first sketch and a price.</p><canvas id="dc" width="480" height="640"></canvas><button class="btn" id="pc">Charcoal</button><button class="btn" id="er">Eraser</button><button class="btn" id="cl">Clear</button><input id="nm" placeholder="Name"><input id="em" placeholder="Email" type="email"><textarea id="tx" rows="2" placeholder="Describe your idea"></textarea><a class="btn" id="sd" href="#">Send</a>');
+ show('<h3>Custom artwork</h3><p>Tell us what you would like commissioned. You can include a rough sketch and describe any visual art or craft form, from painting and sculpture to weaving, photography or mixed media.</p><canvas id="dc" width="480" height="640"></canvas><button class="btn" id="pc">Charcoal</button><button class="btn" id="er">Eraser</button><button class="btn" id="cl">Clear</button><input id="nm" placeholder="Name"><input id="em" placeholder="Email" type="email"><textarea id="tx" rows="2" placeholder="Describe your idea"></textarea><a class="btn" id="sd" href="#">Send</a>');
  const c=$('dc'),g=c.getContext('2d'),r=Math.random;g.fillStyle='#f6f5f1';g.fillRect(0,0,480,640);let d=0,px,py,er=0;
  const pos=e=>{const b=c.getBoundingClientRect();return[(e.clientX-b.left)*480/b.width,(e.clientY-b.top)*640/b.height]};
  c.onpointerdown=e=>{d=1;[px,py]=pos(e);c.setPointerCapture(e.pointerId)};c.onpointerup=()=>d=0;
@@ -346,8 +346,8 @@ function custom0(){
  $('sd').onclick=e=>{e.target.href=mail('Custom artwork request','Name: '+$('nm').value+'\nEmail: '+$('em').value+'\n\n'+$('tx').value+'\n\n(Attach your sketch if you saved it.)')}}
 // ================= PHASE 1: database, forms, artist studio =================
 const PS_CONFIG={
- SUPABASE_URL:'[https://uosvsewgkcfhssudlzpv.supabase.co -> Project Settings -> API]',
- SUPABASE_ANON_KEY:'[sb_publishable_cACK4JXCXDNXLH0nUfjOcw_0i29Ank5]',
+ SUPABASE_URL:'',
+ SUPABASE_ANON_KEY:'',
  CURRENCY:'[FILL IN: default currency, e.g. USD / EUR / ZAR]',
  SHOW_PRICES:true,                 // false = every piece shows "Price on request"
  OPEN_SLOTS:6,                     // empty frames mixed in among the real works
@@ -358,8 +358,38 @@ const PS_CONFIG={
  PRIVACY_URL:'[FILL IN: link to your Privacy page]',
  TERMS:{Payment:'[FILL IN: how buyers pay and when]',Delivery:'[FILL IN: who ships, cost, packing, pickup option]',Deposit:'[FILL IN: commission deposit % and when due]',Turnaround:'[FILL IN: weeks per size]',Returns:'[FILL IN: returns / refund rule]'}
 };
-const isB=t=>!t||/^\[FILL IN/.test(t),PS={sb:null,pending:null};   // lines still marked [FILL IN] are hidden from visitors
-try{if(window.supabase&&!isB(PS_CONFIG.SUPABASE_URL)&&!isB(PS_CONFIG.SUPABASE_ANON_KEY))PS.sb=supabase.createClient(PS_CONFIG.SUPABASE_URL,PS_CONFIG.SUPABASE_ANON_KEY)}catch(e){}
+const isB=t=>!t||/^\[FILL IN/.test(t),PS={sb:null,pending:null};
+const psEmbedded=new URLSearchParams(location.search).get('embed')==='1';
+let galleryChannel=null;
+function clearGalleryWorks(){
+ try{ART.forEach(x=>x.t&&x.t.dispose());ART.length=0}catch(e){}
+ COLS.forEach(c=>{c.w=Array.from({length:20},(_,i)=>EMPTY(i));c.l=layoutFor(20);c.s='Basotho visual art'});
+ SQ.slice(1).forEach((r,i)=>{r.w=Array.from({length:16},(_,k)=>EMPTY(k+i+1))});
+ rehang();
+}
+if(psEmbedded){
+ const h=document.getElementById('home');if(h){const p=h.querySelector('p');if(p)p.textContent='Connecting to the shared Basotho art collection…';h.querySelectorAll('button').forEach(b=>b.disabled=true)}
+}else{
+ const h=document.getElementById('home');if(h){const p=h.querySelector('p');if(p)p.textContent='Open Paulssketches to connect to the shared gallery.';h.querySelectorAll('button').forEach(b=>b.disabled=true)}
+}
+window.addEventListener('load',()=>{if(parent!==window)parent.postMessage({type:'PS_GALLERY_READY'},location.origin)});
+window.addEventListener('message',async e=>{
+ if(e.source!==parent||e.origin!==location.origin||e.data?.type!=='PS_GALLERY_CONNECT')return;
+ const url=e.data.supabaseUrl,key=e.data.publishableKey;
+ if(!window.supabase||!url||!key){parent.postMessage({type:'PS_GALLERY_ERROR'},location.origin);return}
+ try{
+  PS_CONFIG.SUPABASE_URL=url;PS_CONFIG.SUPABASE_ANON_KEY=key;
+  PS.sb=window.supabase.createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  clearGalleryWorks();
+  await PS.load();
+  try{
+   if(galleryChannel)await PS.sb.removeChannel(galleryChannel);
+   galleryChannel=PS.sb.channel('public-gallery-artworks').on('postgres_changes',{event:'*',schema:'public',table:'artworks'},()=>PS.load()).subscribe();
+  }catch(e){}
+  parent.postMessage({type:'PS_GALLERY_CONNECTED'},location.origin);
+  if(psEmbedded)enterGallery('viewer');
+ }catch(error){parent.postMessage({type:'PS_GALLERY_ERROR'},location.origin)}
+});
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const STAT={available:'Available',reserved:'Reserved',sold:'Sold',not_for_sale:'Not for sale'};
 const money=r=>PS_CONFIG.SHOW_PRICES&&r.price_amount!=null?((r.currency||(isB(PS_CONFIG.CURRENCY)?'':PS_CONFIG.CURRENCY))+' '+Number(r.price_amount).toLocaleString()).trim():'Price on request';
@@ -379,21 +409,27 @@ function rehang(){const c0=COLS[0];WG.children.slice().forEach(c=>WG.remove(c));
 const rowTuple=(x,ar)=>[x.title,fmtCm(x.width_cm)+' × '+fmtCm(x.height_cm)+' cm',money(x),STAT[x.status],ART.push(makeArt(x.local||pubUrl(x.thumb_path||x.image_path),ar))-1,x];
 const arOf=x=>x.width_cm&&x.height_cm?x.width_cm/x.height_cm:.707;
 PS.load=async()=>{if(!PS.sb)return;
- const{data,error}=await PS.sb.from('artworks').select('*').eq('published',true).order('sort');if(error||!data||!data.length)return;
- try{const{data:an}=await PS.sb.from('artists').select('id,display_name').eq('status','approved'),nm={};(an||[]).forEach(a=>nm[a.id]=a.display_name);data.forEach(x=>{if(x.artist_id)x.artist_name=nm[x.artist_id]})}catch(e){}
+ const{data,error}=await PS.sb.from('artworks').select('*').eq('published',true).order('sort');
+ if(error){if(psEmbedded)parent.postMessage({type:'PS_GALLERY_ERROR'},location.origin);return}
+ ART.forEach(x=>x.t&&x.t.dispose());ART.length=0;
+ if(!data||!data.length){clearGalleryWorks();if(psEmbedded)parent.postMessage({type:'PS_GALLERY_EMPTY'},location.origin);return}
+ try{const{data:an}=await PS.sb.from('profiles').select('id,display_name').eq('approved',true),nm={};(an||[]).forEach(a=>nm[a.id]=a.display_name);data.forEach(x=>{if(x.artist_id)x.artist_name=nm[x.artist_id]})}catch(e){}
  const cd=data.filter(x=>!x.room),m=/^#piece=(.+)$/.exec(location.hash);
  if(cd.length){
   const total=Math.max(20,cd.length+PS_CONFIG.OPEN_SLOTS,...cd.map(x=>x.slot==null?0:x.slot+1)),slots=Array(total).fill(null),free=perm(total);
   cd.forEach(x=>{if(x.slot!=null&&!slots[x.slot])slots[x.slot]=x});
   cd.forEach(x=>{if(!slots.includes(x))slots[free.find(i=>!slots[i])]=x});
-  COLS[0].w=slots.map((x,k)=>x?rowTuple(x,arOf(x)):EMPTY(k));COLS[0].l=layoutFor(total);COLS[0].s='Original artworks · '+cd.length+' works';
+  COLS[0].w=slots.map((x,k)=>x?rowTuple(x,arOf(x)):EMPTY(k));COLS[0].l=layoutFor(total);COLS[0].s='Basotho art · '+cd.length+' works';
   rehang();
-  if(m){const h=P.find(p=>p.userData.w[5]&&p.userData.w[5].slug===decodeURIComponent(m[1]));if(h)PS.pending=h.userData}}
- [1,2,3].forEach(r=>{const rows=data.filter(x=>x.room===r);if(!rows.length)return;
+  if(m){const h=P.find(p=>p.userData.w[5]&&p.userData.w[5].slug===decodeURIComponent(m[1]));if(h)PS.pending=h.userData}
+ }else{COLS[0].w=Array.from({length:20},(_,k)=>EMPTY(k));COLS[0].l=layoutFor(20);rehang()}
+ [1,2,3].forEach(r=>{const rows=data.filter(x=>x.room===r);if(!rows.length){SQ[r].w=Array.from({length:16},(_,k)=>EMPTY(k+r));return}
   const total=Math.min(ROOMCAP,Math.max(16,...rows.map(x=>x.slot==null?0:x.slot+1))),slots=Array(total).fill(null);
   rows.forEach(x=>{if(x.slot!=null&&x.slot<total&&!slots[x.slot])slots[x.slot]=x});
   rows.forEach(x=>{if(!slots.includes(x)){const k=slots.indexOf(null);if(k>=0)slots[k]=x}});
-  SQ[r].w=slots.map((x,k)=>x?rowTuple(x,arOf(x)):EMPTY(k+r))})};
+  SQ[r].w=slots.map((x,k)=>x?rowTuple(x,arOf(x)):EMPTY(k+r))});
+ if(psEmbedded)parent.postMessage({type:'PS_GALLERY_CONNECTED',count:data.length},location.origin)
+};
 // LOAD>>
 // send an inquiry to the database (falls back to the visitor's email app if the database isn't connected yet)
 PS.send=async(kind,r)=>{if(!PS.sb){location.href=mail('['+kind+'] '+(r.title||'Enquiry'),'Name: '+r.name+'\nEmail: '+r.email+'\n\n'+(r.message||'')+'\n\n'+JSON.stringify(r.details||{}));return true}
@@ -427,7 +463,7 @@ function custom(){custom0();if(!PS.sb)return;
 // <<ACCOUNTS
 // Many artists: profile builder, dashboard (anonymous view counts, works, enquiries), gallery-owner approvals, public artist directory.
 const DISTRICTS=['Berea','Butha-Buthe','Leribe','Mafeteng','Maseru',"Mohale's Hoek",'Mokhotlong',"Qacha's Nek",'Quthing','Thaba-Tseka'],
- MEDIUMS=['Graphite','Charcoal','Painting','Digital art','Sculpture','Crafts & weaving','Photography','Other'];
+ MEDIUMS=['Painting','Drawing','Sculpture','Ceramics & pottery','Textiles & weaving','Crafts & applied art','Photography','Digital art','Printmaking','Mixed media','Installation','Other'];
 PS.me=null;
 // views are anonymous: a random key kept in the visitor's browser, never a name or email
 const vkey=(()=>{try{let k=localStorage.getItem('ps_vk');if(!k){k=crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now();localStorage.setItem('ps_vk',k)}return k}catch(e){return'anon'}})(),seenAt={};
@@ -545,16 +581,16 @@ const SAMPLE_ARTISTS=[{id:'s1',sample:1,display_name:'Sample Artist One',distric
 const cardHTML=a=>'<div class="row" data-ar="'+esc(a.id)+'" style="cursor:pointer;align-items:center"><span style="display:flex;gap:10px;align-items:center">'+(avatarURL(a)?'<img src="'+esc(avatarURL(a))+'" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover">':'<span class="av">'+esc((a.display_name||'?')[0])+'</span>')+'<span><b>'+esc(a.display_name)+'</b>'+(a.sample?' <span class="nt">(sample)</span>':'')+'<br><span class="nt">'+esc(a.district||'')+' · '+esc((a.mediums||[]).join(', '))+'</span></span></span><span class="nt" style="text-align:right">'+esc(priceRange(a))+'<br>'+(a.commissions_open?'Taking commissions':'Not taking commissions')+'</span></div>';
 async function artistsPanel(){
  let list=SAMPLE_ARTISTS;
- if(PS.sb){const{data}=await PS.sb.from('artists').select('id,display_name,bio,district,mediums,min_price,max_price,currency,commissions_open,avatar_path').eq('status','approved').order('display_name');list=data||[]}
+ if(PS.sb){const{data}=await PS.sb.from('profiles').select('id,display_name,bio,district,mediums,art_forms,instagram,website,avatar_path').eq('approved',true).order('display_name');list=data||[]}
  show(WRAP+'<h3>Basotho artists</h3><p class="nt">Find an artist, see their prices and ask for a commission. Companies are welcome.</p><input id="fq" placeholder="Search by name or what they make"><div style="display:flex;gap:8px"><select id="fd"><option value="">All districts</option>'+DISTRICTS.map(d=>'<option>'+esc(d)+'</option>').join('')+'</select><select id="fm"><option value="">Any medium</option>'+MEDIUMS.map(d=>'<option>'+esc(d)+'</option>').join('')+'</select></div><div style="display:flex;gap:8px;align-items:center"><input id="fb" type="number" min="0" placeholder="My budget (LSL)"><label class="ck1"><input id="fo" type="checkbox"> Taking commissions</label></div><div id="al"></div></div>',1);
  const redraw=()=>{const q=$('fq').value.toLowerCase(),d=$('fd').value,m=$('fm').value,b=$('fb').value,o=$('fo').checked;
-  const r=list.filter(a=>(!q||((a.display_name||'')+' '+(a.bio||'')+' '+(a.mediums||[]).join(' ')).toLowerCase().includes(q))&&(!d||a.district===d)&&(!m||(a.mediums||[]).includes(m))&&(!o||a.commissions_open)&&(!b||a.min_price==null||a.min_price<=+b));
+  const r=list.filter(a=>(!q||((a.display_name||'')+' '+(a.bio||' ')+' '+(a.mediums||[]).join(' ')+' '+(a.art_forms||[]).join(' ')).toLowerCase().includes(q))&&(!d||a.district===d)&&(!m||(a.mediums||[]).includes(m))&&(!o||a.commissions_open)&&(!b||a.min_price==null||a.min_price<=+b));
   $('al').innerHTML=r.length?r.map(cardHTML).join(''):'<p class="nt">No artists match yet. Try fewer filters.</p>';
   pn.querySelectorAll('[data-ar]').forEach(c=>c.onclick=()=>artistProfile(list.find(x=>String(x.id)===c.dataset.ar)))};
  ['fq','fd','fm','fb','fo'].forEach(id=>$(id).oninput=$(id).onchange=redraw);redraw()}
 async function artistProfile(a){
  if(!a)return;let works=[];
- if(PS.sb&&!a.sample){if(!a.bio){const{data}=await PS.sb.from('artists').select('*').eq('id',a.id).maybeSingle();if(data)a=data}
+ if(PS.sb&&!a.sample){if(!a.bio){const{data}=await PS.sb.from('profiles').select('*').eq('id',a.id).maybeSingle();if(data)a=data}
   const{data}=await PS.sb.from('artworks').select('*').eq('artist_id',a.id).eq('published',true).order('sort');works=data||[]}
  const soc=safeLink(a.links&&a.links.social);
  show(WRAP+'<p><a id="bk" style="cursor:pointer;text-decoration:underline">‹ All artists</a></p><div style="display:flex;gap:12px;align-items:center">'+(avatarURL(a)?'<img src="'+esc(avatarURL(a))+'" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover">':'<span class="av" style="width:64px;height:64px">'+esc((a.display_name||'?')[0])+'</span>')+'<h3 style="margin:0">'+esc(a.display_name)+'</h3></div>'+
@@ -619,9 +655,7 @@ function showUpload(){if(!ARTIST.on)return;
   try{const r=await addArtwork({file:f,title:t,w:W,h:Hh,price:E('price').value===''?null:+E('price').value,status:E('status').value,medium:E('medium').value,room:+E('room').value});
    close_();if(r.unsaved)alert('Added, but your browser could not save it, so it will disappear when you reload.')}
   catch(err){const m=String(err&&err.message||err);$('um2').textContent='Could not save: '+m+(/slot/i.test(m)?' (Run 6-add-slot-column.sql in Supabase first.)':/'room' column|column .*room/i.test(m)?' (Run 7-add-rooms.sql in Supabase first.)':/row-level|policy|permission/i.test(m)?' (You are not signed in as the artist.)':'')}}}
-// demo mode: bring back pieces saved earlier in this browser
-if(!PS.sb&&getLocal().length){const c0=COLS[0];getLocal().forEach(row=>{const t=rowTuple(row,arOf(row)),i=row.slot,rm=row.room||0,arr=rm?SQ[rm].w:c0.w;
- if(i!=null&&i<arr.length&&arr[i][4]==null)arr[i]=t;else{const e=arr.findIndex(x=>x[4]==null);if(e>=0)arr[e]=t;else{arr.push(t);if(!rm)c0.l=layoutFor(c0.w.length)}}});rehang()}
+// Browser-only artwork restoration is disabled; the app gallery reads published Supabase records only.
 // ARTIST>>
 PS.load();
 // ---------- animated home screen ----------
