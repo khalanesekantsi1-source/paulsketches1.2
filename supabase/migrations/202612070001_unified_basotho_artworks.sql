@@ -84,3 +84,23 @@ exception
   when duplicate_object then null;
   when undefined_object then null;
 end $$;
+
+-- Anonymous collection searches are recorded without account or device identifiers.
+create table if not exists public.art_searches (
+  id uuid primary key default gen_random_uuid(),
+  query text not null check (char_length(query) between 1 and 120),
+  category text,
+  created_at timestamptz not null default now()
+);
+create index if not exists art_searches_created_idx on public.art_searches(created_at desc);
+alter table public.art_searches enable row level security;
+
+drop policy if exists "Visitors can record collection searches" on public.art_searches;
+create policy "Visitors can record collection searches"
+  on public.art_searches for insert to anon, authenticated
+  with check (char_length(query) between 1 and 120);
+
+drop policy if exists "Approved artists can read collection search activity" on public.art_searches;
+create policy "Approved artists can read collection search activity"
+  on public.art_searches for select to authenticated
+  using (exists(select 1 from public.profiles p where p.id = auth.uid() and (p.approved = true or public.is_admin())));
