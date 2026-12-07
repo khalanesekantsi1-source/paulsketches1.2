@@ -102,8 +102,7 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values ('artworks','artworks',true,12582912,array['image/jpeg','image/png','image/webp','image/avif'])
 on conflict (id) do update set public = true, file_size_limit = 12582912, allowed_mime_types = excluded.allowed_mime_types;
 
-drop policy if exists "Public can view artwork images" on storage.objects;
-create policy "Public can view artwork images" on storage.objects for select using (bucket_id = 'artworks');
+-- Public bucket URLs are readable directly; omit SELECT so clients cannot list every uploaded file.
 drop policy if exists "Artists upload to own folder" on storage.objects;
 create policy "Artists upload to own folder" on storage.objects for insert to authenticated with check (
   bucket_id = 'artworks' and (storage.foldername(name))[1] = auth.uid()::text
