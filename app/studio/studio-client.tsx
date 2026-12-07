@@ -16,7 +16,7 @@ export default function StudioClient({user,initialProfile,initialArtworks,initia
  const {error}=await db.from("profiles").upsert(row);setMessage(error?.message||"Profile saved.");if(!error)setProfile({...profile,...row,avatar_path:profile?.avatar_path??null,role:profile?.role||"artist",approved:profile?.approved||false});setBusy(false);}
  async function upload(e:FormEvent<HTMLFormElement>){e.preventDefault();const form=e.currentTarget;setBusy(true);setMessage("");const f=new FormData(form),file=f.get("image");const db=createClient();if(!db||!(file instanceof File)||!file.size){setMessage("Choose an image first.");setBusy(false);return;}
  if(file.size>12*1024*1024){setMessage("Image must be smaller than 12 MB.");setBusy(false);return;}
- const title=String(f.get("title")||"").trim(),category=String(f.get("category")||"Other"),medium=String(f.get("medium")||"").trim();
+ const title=String(f.get("title")||"").trim(),artistCredit=String(f.get("artist_credit")||"").trim(),category=String(f.get("category")||"Other"),medium=String(f.get("medium")||"").trim();if(!artistCredit){setMessage("Add the artist or studio name to credit.");setBusy(false);return;}
  const base=title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"")||"artwork";
  const slug=base+"-"+Date.now().toString(36),path=user.id+"/"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"");
  const up=await db.storage.from("artworks").upload(path,file,{contentType:file.type,upsert:false});
