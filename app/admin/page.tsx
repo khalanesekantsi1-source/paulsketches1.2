@@ -13,14 +13,14 @@ export default async function AdminPage() {
   if (profile?.role !== "admin") redirect("/studio");
 
   const since = new Date(Date.now() - 30 * 86400000).toISOString();
-  const [artistsResult, worksResult, inquiriesResult, searchesResult, viewsResult] = await Promise.all([
+  const [artistsResult, worksResult, inquiriesResult, searchesResult, viewsResult, creditedArtistsResult] = await Promise.all([
     db.from("profiles")
       .select("id,display_name,bio,district,mediums,art_forms,approved,created_at")
       .eq("approved", false)
       .order("created_at", { ascending: false })
       .limit(100),
     db.from("artworks")
-      .select("id,title,slug,artist_id,category,medium,published,status,created_at")
+      .select("id,title,slug,artist_id,artist_credit,credited_profile_id,room,slot,category,medium,published,status,created_at")
       .eq("published", false)
       .order("created_at", { ascending: false })
       .limit(100),
@@ -35,6 +35,10 @@ export default async function AdminPage() {
     db.from("art_views")
       .select("id", { count: "exact", head: true })
       .gte("created_at", since),
+    db.from("profiles")
+      .select("id,display_name")
+      .eq("approved", true)
+      .order("display_name"),
   ]);
 
   const queryError = [
@@ -43,6 +47,7 @@ export default async function AdminPage() {
     inquiriesResult.error,
     searchesResult.error,
     viewsResult.error,
+    creditedArtistsResult.error,
   ].find((error) => error)?.message || null;
 
   return (
@@ -53,6 +58,7 @@ export default async function AdminPage() {
       recentSearches={(searchesResult.data || []).map((x) => x.query)}
       recentViews={viewsResult.count || 0}
       loadError={queryError}
+      creditedArtists={creditedArtistsResult.data || []}
     />
   );
 }
