@@ -27,7 +27,7 @@ export default async function StudioPage() {
       .eq("id", user.id)
       .maybeSingle(),
     supabase.from("artworks")
-      .select("id,title,slug,category,medium,status,published,image_path,created_at")
+      .select("id,title,slug,category,medium,status,published,image_path,artist_credit,room,slot,created_at")
       .eq("artist_id", user.id)
       .order("created_at", { ascending: false }),
     supabase.from("inquiries")
