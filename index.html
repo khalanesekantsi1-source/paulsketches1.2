@@ -596,7 +596,8 @@ async function saveProfile(f){
   let avatar=PS.me.prof&&PS.me.prof.avatar_path||null;const file=E('av').files[0];
   if(file&&/^image\//.test(file.type)){const i=await imgOf(file),b=await blob(draw(i,400,400,1),.8),path=PS.me.uid+'/avatar.jpg',{error}=await PS.sb.storage.from('avatars').upload(path,b,{upsert:true,contentType:'image/jpeg'});if(error)throw error;avatar=path}
   const row={id:PS.me.uid,display_name:name,bio,district:dist,mediums:meds,min_price:minp===''?null:+minp,max_price:maxp===''?null:+maxp,commissions_open:E('open').checked,avatar_path:avatar,links:{social:E('link').value.trim()},agreed_terms_at:(PS.me.prof&&PS.me.prof.agreed_terms_at)||new Date().toISOString()};
-  const{error}=await PS.sb.from('artists').upsert(row);if(error)throw error;\n  const{error:e3}=await PS.sb.from('community_profiles').upsert({id:PS.me.uid,display_name:name,account_type:'artist'});if(e3)throw e3;
+  const{error}=await PS.sb.from('artists').upsert(row);if(error)throw error;
+  const{error:e3}=await PS.sb.from('community_profiles').upsert({id:PS.me.uid,display_name:name,account_type:'artist'});if(e3)throw e3;
   const{error:e2}=await PS.sb.from('artist_private').upsert({id:PS.me.uid,legal_name:E('legal').value.trim()||null,phone:E('phone').value.trim()||null});if(e2)throw e2;
   PS.studio()
  }catch(err){const t=String(err&&err.message||err);m.textContent='Could not save: '+t+(/artists|relation|schema cache/i.test(t)?' (Run 8-multi-artist.sql in Supabase first.)':'')}}
