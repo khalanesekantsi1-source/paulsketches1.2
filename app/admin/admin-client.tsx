@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
 type Artist = {
@@ -45,6 +46,8 @@ type Inquiry = {
 export default function AdminClient({
   artists: initialArtists,
   artworks: initialWorks,
+  publishedArtworks: initialPublishedWorks,
+  stats,
   inquiries,
   recentSearches,
   recentViews,
@@ -53,6 +56,8 @@ export default function AdminClient({
 }: {
   artists: Artist[];
   artworks: Work[];
+  publishedArtworks: Work[];
+  stats: { publishedArtworks: number; approvedArtists: number };
   creditedArtists: { id: string; display_name: string }[];
   inquiries: Inquiry[];
   recentSearches: string[];
@@ -61,6 +66,8 @@ export default function AdminClient({
 }) {
   const [artists, setArtists] = useState(initialArtists);
   const [works, setWorks] = useState(initialWorks);
+  const [publishedWorks, setPublishedWorks] = useState(initialPublishedWorks);
+  const [publishedNotice, setPublishedNotice] = useState<Work | null>(null);
   const [message, setMessage] = useState("");
   const [pendingAction, setPendingAction] = useState("");
   const [placements, setPlacements] = useState<Record<string, string>>({});
@@ -76,6 +83,7 @@ export default function AdminClient({
 
     setPendingAction("artist:" + id);
     setMessage("");
+    setPublishedNotice(null);
     const { data, error } = await db.from("profiles")
       .update({ approved: value })
       .eq("id", id)
@@ -112,6 +120,7 @@ export default function AdminClient({
 
     setPendingAction("artwork:" + work.id);
     setMessage("");
+    setPublishedNotice(null);
     const { data, error } = await db.rpc("admin_publish_artwork", {
       p_artwork_id: work.id,
       p_room: Number(placement),
@@ -125,8 +134,11 @@ export default function AdminClient({
       setMessage("No artwork was published. Refresh the review page and try again.");
     } else {
       setWorks((current) => current.filter((item) => item.id !== work.id));
-      const location = Number(placement) === 0 ? "the corridor" : "Room " + ["", "I", "II", "III"][Number(placement)];
-      setMessage(work.title + " was published in " + location + ".");
+      const published = { ...work, published: true, room: Number(data.room ?? placement), slot: Number.isInteger(data.slot) ? data.slot : null, artist_credit: data.artist_credit || credit };
+      setPublishedWorks((current) => [published, ...current.filter((item) => item.id !== work.id)].slice(0, 10));
+      setPublishedNotice(published);
+      const location = Number(published.room) === 0 ? "the corridor" : "Room " + ["", "I", "II", "III"][Number(published.room)];
+      setMessage(work.title + " was published in " + location + (published.slot === null ? "." : " at frame " + (published.slot + 1) + "."));
     }
     setPendingAction("");
   }
@@ -140,6 +152,7 @@ export default function AdminClient({
 
     setPendingAction("artwork:" + id);
     setMessage("");
+    setPublishedNotice(null);
     const { data, error } = await db.from("artworks")
       .update({ published: false })
       .eq("id", id)
@@ -151,6 +164,7 @@ export default function AdminClient({
     } else if (!data) {
       setMessage("No artwork record was updated. Check that this account has administrator access, then refresh.");
     } else {
+      setPublishedWorks((current) => current.filter((work) => work.id !== id));
       setMessage("Artwork removed from the public gallery.");
     }
     setPendingAction("");
@@ -160,16 +174,17 @@ export default function AdminClient({
     <section className="page-shell">
       <div className="page-intro">
         <div className="section-kicker">Platform administration</div>
-        <h1 className="page-heading">Gallery<br /><em>control room.</em></h1>
+        <h1 className="page-heading">Admin<br /><em>dashboard.</em></h1>
         <p>Review Basotho artist applications, artwork submissions and collection activity.</p>
       </div>
       {loadError && <p className="form-message" role="alert">Some review information could not load: {loadError}</p>}
       {message && <p className="form-message" role="status">{message}</p>}
+      {publishedNotice && <p className="form-message" role="status">{publishedNotice.title} is in {publishedNotice.room === 0 ? "the corridor" : "Room " + ["", "I", "II", "III"][publishedNotice.room]}, frame {publishedNotice.slot === null ? "—" : publishedNotice.slot + 1}. <Link className="text-link" href={"/gallery#piece=" + encodeURIComponent(publishedNotice.slug)}>Open this piece in the 3D gallery ↗</Link></p>}
       <div className="activity-strip">
+        <div><b>{stats.publishedArtworks}</b><span>Published artworks</span></div>
+        <div><b>{stats.approvedArtists}</b><span>Approved artists</span></div>
         <div><b>{artists.length}</b><span>Artist applications awaiting review</span></div>
         <div><b>{works.length}</b><span>Artwork awaiting review</span></div>
-        <div><b>{inquiries.length}</b><span>Recent enquiries</span></div>
-        <div><b>{recentViews}</b><span>Artwork views · 30 days</span></div>
       </div>
       <div className="panel">
         <h2>Artist applications awaiting review ({artists.length})</h2>
@@ -240,6 +255,15 @@ export default function AdminClient({
             </div>
           </div>
         )) : <p className="prose">No artwork is waiting for review.</p>}
+      </div>
+      <div className="panel" style={{ marginTop: 24 }}>
+        <h2>Recently published artwork</h2>
+        {publishedWorks.length ? publishedWorks.map((work) => (
+          <div className="art-row" key={work.id}>
+            <div style={{ flex: 1 }}><b>{work.title}</b><small>{work.artist_credit || "Artist credit"} · {work.room === 0 ? "Main corridor" : "Room " + ["", "I", "II", "III"][work.room]} · Frame {work.slot === null ? "—" : work.slot + 1}</small></div>
+            <Link className="text-link" href={"/gallery#piece=" + encodeURIComponent(work.slug)}>Open in 3D gallery ↗</Link>
+          </div>
+        )) : <p className="prose">Published artworks will appear here with a direct link to their gallery location.</p>}
       </div>
       <div className="dashboard-grid" style={{ marginTop: 24 }}>
         <div className="panel">
