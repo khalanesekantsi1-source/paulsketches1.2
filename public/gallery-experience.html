@@ -408,28 +408,47 @@ function rehang(){const c0=COLS[0];WG.children.slice().forEach(c=>WG.remove(c));
  c0.w.forEach((w,j)=>{const l=c0.l[j],f=fr(ST(0)+l[0]*.065),s=l[1],pos=f.p.clone().addScaledVector(f.n,s*(W/2-.04));pos.y=1.75;hang(WG,w,pos,pos.clone().addScaledVector(f.n,-s),P,l[2])});cur=-1}
 const rowTuple=(x,ar)=>[x.title,fmtCm(x.width_cm)+' × '+fmtCm(x.height_cm)+' cm',money(x),STAT[x.status],ART.push(makeArt(x.local||pubUrl(x.thumb_path||x.image_path),ar))-1,x];
 const arOf=x=>x.width_cm&&x.height_cm?x.width_cm/x.height_cm:.707;
-PS.load=async()=>{if(!PS.sb)return;
- const{data,error}=await PS.sb.from('artworks').select('*').eq('published',true).order('sort');
- if(error){if(psEmbedded)parent.postMessage({type:'PS_GALLERY_ERROR'},location.origin);return}
- ART.forEach(x=>x.t&&x.t.dispose());ART.length=0;
- if(!data||!data.length){clearGalleryWorks();if(psEmbedded)parent.postMessage({type:'PS_GALLERY_EMPTY'},location.origin);return}
- try{const{data:an}=await PS.sb.from('profiles').select('id,display_name').eq('approved',true),nm={};(an||[]).forEach(a=>nm[a.id]=a.display_name);data.forEach(x=>{x.artist_name=x.artist_credit||nm[x.credited_profile_id||x.artist_id]||'Basotho artist';if(x.credited_profile_id)x.artist_profile_id=x.credited_profile_id})}catch(e){data.forEach(x=>{x.artist_name=x.artist_credit||'Basotho artist';if(x.credited_profile_id)x.artist_profile_id=x.credited_profile_id})}
- const cd=data.filter(x=>!x.room),m=/^#piece=(.+)$/.exec(location.hash);
- if(cd.length){
-  const total=Math.max(20,cd.length+PS_CONFIG.OPEN_SLOTS,...cd.map(x=>x.slot==null?0:x.slot+1)),slots=Array(total).fill(null),free=perm(total);
-  cd.forEach(x=>{if(x.slot!=null&&!slots[x.slot])slots[x.slot]=x});
-  cd.forEach(x=>{if(!slots.includes(x))slots[free.find(i=>!slots[i])]=x});
-  COLS[0].w=slots.map((x,k)=>x?rowTuple(x,arOf(x)):EMPTY(k));COLS[0].l=layoutFor(total);COLS[0].s='Basotho art · '+cd.length+' works';
+let galleryLoading=false,lastDeepLinkSlug='';
+PS.load=async()=>{
+ if(!PS.sb||galleryLoading)return;galleryLoading=true;
+ const wasInSquare=mode==='s',previousRoom=sqRoom,match=/^#piece=(.+)$/.exec(location.hash);
+ try{
+  const{data,error}=await PS.sb.from('artworks').select('*').eq('published',true).order('sort');
+  if(error){if(psEmbedded)parent.postMessage({type:'PS_GALLERY_ERROR'},location.origin);return}
+  ART.forEach(x=>x.t&&x.t.dispose());ART.length=0;
+  if(!data||!data.length){
+   clearGalleryWorks();[1,2,3].forEach(r=>SQ[r].w=Array.from({length:16},(_,k)=>EMPTY(k+r)));
+   if(wasInSquare)enterSquare(previousRoom);
+   if(psEmbedded)parent.postMessage({type:'PS_GALLERY_EMPTY'},location.origin);return
+  }
+  try{const{data:an}=await PS.sb.from('profiles').select('id,display_name').eq('approved',true),nm={};(an||[]).forEach(a=>nm[a.id]=a.display_name);data.forEach(x=>{x.artist_name=x.artist_credit||nm[x.credited_profile_id||x.artist_id]||'Basotho artist';if(x.credited_profile_id)x.artist_profile_id=x.credited_profile_id})}catch(e){data.forEach(x=>{x.artist_name=x.artist_credit||'Basotho artist';if(x.credited_profile_id)x.artist_profile_id=x.credited_profile_id})}
+  const cd=data.filter(x=>!Number(x.room));
+  if(cd.length){
+   const total=Math.max(20,cd.length+PS_CONFIG.OPEN_SLOTS,...cd.map(x=>x.slot==null?0:Number(x.slot)+1)),slots=Array(total).fill(null),free=perm(total);
+   cd.forEach(x=>{if(x.slot!=null&&!slots[Number(x.slot)])slots[Number(x.slot)]=x});
+   cd.forEach(x=>{if(!slots.includes(x)){const i=free.find(k=>!slots[k]);if(i!=null)slots[i]=x}});
+   COLS[0].w=slots.map((x,k)=>x?rowTuple(x,arOf(x)):EMPTY(k));COLS[0].l=layoutFor(total);COLS[0].s='Basotho art · '+cd.length+' works';
+  }else{COLS[0].w=Array.from({length:20},(_,k)=>EMPTY(k));COLS[0].l=layoutFor(20);COLS[0].s='Basotho art · 0 works'}
   rehang();
-  if(m){const h=P.find(p=>p.userData.w[5]&&p.userData.w[5].slug===decodeURIComponent(m[1]));if(h)PS.pending=h.userData}
- }else{COLS[0].w=Array.from({length:20},(_,k)=>EMPTY(k));COLS[0].l=layoutFor(20);rehang()}
- [1,2,3].forEach(r=>{const rows=data.filter(x=>x.room===r);if(!rows.length){SQ[r].w=Array.from({length:16},(_,k)=>EMPTY(k+r));return}
-  const total=Math.min(ROOMCAP,Math.max(16,...rows.map(x=>x.slot==null?0:x.slot+1))),slots=Array(total).fill(null);
-  rows.forEach(x=>{if(x.slot!=null&&x.slot<total&&!slots[x.slot])slots[x.slot]=x});
-  rows.forEach(x=>{if(!slots.includes(x)){const k=slots.indexOf(null);if(k>=0)slots[k]=x}});
-  SQ[r].w=slots.map((x,k)=>x?rowTuple(x,arOf(x)):EMPTY(k+r))});
- if(psEmbedded)parent.postMessage({type:'PS_GALLERY_CONNECTED',count:data.length},location.origin)
-};
+  [1,2,3].forEach(r=>{const rows=data.filter(x=>Number(x.room)===r);if(!rows.length){SQ[r].w=Array.from({length:16},(_,k)=>EMPTY(k+r));return}
+   const total=Math.min(ROOMCAP,Math.max(16,...rows.map(x=>x.slot==null?0:Number(x.slot)+1))),slots=Array(total).fill(null);
+   rows.forEach(x=>{const k=Number(x.slot);if(x.slot!=null&&k<total&&!slots[k])slots[k]=x});
+   rows.forEach(x=>{if(!slots.includes(x)){const k=slots.indexOf(null);if(k>=0)slots[k]=x}});
+   SQ[r].w=slots.map((x,k)=>x?rowTuple(x,arOf(x)):EMPTY(k+r))});
+  if(wasInSquare)enterSquare(previousRoom);
+  if(match){
+   const slug=decodeURIComponent(match[1]),target=data.find(x=>x.slug===slug);
+   if(target){
+    let frame=null;
+    if(Number(target.room)>0){enterSquare(Number(target.room));frame=SP.find(p=>p.userData.w[5]&&p.userData.w[5].slug===slug)}
+    else frame=P.find(p=>p.userData.w[5]&&p.userData.w[5].slug===slug);
+    if(frame){PS.pending=frame.userData;if(lastDeepLinkSlug!==slug&&$('home').style.display==='none'){lastDeepLinkSlug=slug;item(PS.pending)}}
+   }
+  }
+  if(psEmbedded)parent.postMessage({type:'PS_GALLERY_CONNECTED',count:data.length},location.origin)
+ }catch(error){if(psEmbedded)parent.postMessage({type:'PS_GALLERY_ERROR'},location.origin)}
+ finally{galleryLoading=false}
+}
 // LOAD>>
 // send an inquiry to the database (falls back to the visitor's email app if the database isn't connected yet)
 PS.send=async(kind,r)=>{if(!PS.sb){location.href=mail('['+kind+'] '+(r.title||'Enquiry'),'Name: '+r.name+'\nEmail: '+r.email+'\n\n'+(r.message||'')+'\n\n'+JSON.stringify(r.details||{}));return true}
