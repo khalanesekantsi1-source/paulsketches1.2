@@ -288,11 +288,11 @@ for(let i=0;i<8;i++){const g=new THREE.Group(),b=new THREE.Mesh(new THREE.Cylind
  {const bl=new THREE.Mesh(new THREE.PlaneGeometry(1,1),blobMat);bl.rotation.x=-Math.PI/2;bl.position.y=.014;g.add(bl)}
  g.userData={u:.05+Math.random()*.9,s:(.00012+Math.random()*.00012)*(i%2?1:-1),o:(Math.random()-.5)*3,lg};sc.add(g);V.push(g)}
 // ---- controls ----
-let mode='c',u=.02,vel=0,tU=null,yaw=0,tgt=0,dn=0,mv=0,lx=0,ly=0,cur=-1,room=0;
+let mode='c',u=.02,vel=0,tU=null,yaw=0,tgt=0,dn=0,mv=0,lx=0,ly=0,cur=-1,room=0,galleryFocus=null;
 function size(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1?85:70;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 const el=$('gl');
-el.addEventListener('pointerdown',e=>{dn=1;mv=0;lx=e.clientX;ly=e.clientY;tU=null;vel=0});
+el.addEventListener('pointerdown',e=>{galleryFocus=null;dn=1;mv=0;lx=e.clientX;ly=e.clientY;tU=null;vel=0});
 addEventListener('pointermove',e=>{if(!dn)return;const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;mv+=Math.abs(dx)+Math.abs(dy);
  if(mode==='c'){vel=-(dx+dy)*.0006;u=clamp(u+vel,.005,.985)}else if(mode==='s'){yaw-=dx*.006;const d=clamp(-dy*.02,-.5,.5);spos.x+=Math.sin(yaw)*d;spos.z-=Math.cos(yaw)*d;sv=clamp(d,-.3,.3)}else{yaw-=dx*.006;tgt=yaw}});
 addEventListener('pointerup',e=>{if(!dn)return;dn=0;if(mv<6)pick(e)});
@@ -304,6 +304,20 @@ function near(){let b=0;COLS.forEach((c,i)=>{if(Math.abs(u-CEN(i))<Math.abs(u-CE
 function cap(){const i=Math.max(0,mode==='c'?cur:room),sq=mode==='s';$('cn').textContent=sq?SQ[sqRoom].name:COLS[i].n;$('cs').textContent=sq?SQ[sqRoom].w.filter(x=>x[4]!=null).length+' of '+SQ[sqRoom].w.length+' frames filled':COLS[i].s;
  $('pv').style.display=$('nx').style.display='none';$('vw').textContent=mode==='c'?'View the collection':'Back to the corridor';
  $('ft').textContent=mode==='c'?'Swipe to walk the corridor':sq?'Drag sideways to look · swipe up or down to walk':'Drag sideways to look round'}
+function focusGalleryWork(slug,destination,frame){
+ if(Number(destination)>0){
+  if(sqRoom!==Number(destination))enterSquare(Number(destination));
+  frame=SP.find(p=>p.userData.w[5]&&p.userData.w[5].slug===slug)||frame;
+  frame.updateWorldMatrix(true,false);const point=new THREE.Vector3(),normal=new THREE.Vector3();frame.getWorldPosition(point);frame.getWorldDirection(normal);
+  mode='s';spos.x=point.x+normal.x*3.5;spos.z=point.z+normal.z*3.5;
+  yaw=tgt=Math.atan2(point.x-spos.x,-(point.z-spos.z));sv=0;galleryFocus=point;
+ }else{
+  const index=COLS[0].w.findIndex(w=>w[5]&&w[5].slug===slug);
+  mode='c';if(index>=0)u=clamp(ST(0)+COLS[0].l[index][0]*.065-.008,.005,.985);
+  tU=null;vel=0;galleryFocus=new THREE.Vector3();frame.updateWorldMatrix(true,false);frame.getWorldPosition(galleryFocus);
+ }
+ cap()
+}
 $('pv').onclick=()=>{tU=CEN(clamp(cur-1,0,3))};$('nx').onclick=()=>{tU=CEN(clamp(cur+1,0,3))};
 $('vw').onclick=()=>{if(mode==='c'){room=cur;rg.children.slice().forEach(c=>rg.remove(c));RP.length=0;
   COLS[room].w.forEach((w,j)=>{const a=j*Math.PI*2/COLS[room].w.length+[.05,-.08,.1,-.05,.03][j%5],pos=new THREE.Vector3(RX+(RR-.04)*Math.sin(a),1.75,-(RR-.04)*Math.cos(a));hang(rg,w,pos,new THREE.Vector3(RX,1.75,0),RP,COLS[room].l[j][2])});
@@ -315,11 +329,11 @@ NAV.forEach(([n,f])=>{const a=document.createElement('a');a.textContent=n;a.oncl
 function tick(t){
  sculpt.rotation.y+=.01;
  if(mode==='c'){if(tU!=null&&!dn){u+=(tU-u)*.05;if(Math.abs(tU-u)<.0006)tU=null}else if(!dn){u+=vel;vel*=.93}
-  u=clamp(u,.005,.985);const a=fr(u),b=fr(u+.02);cam.position.set(a.p.x,1.7,a.p.z);cam.lookAt(b.p.x,1.65,b.p.z);{const c2=fr(u+.05);lamp.position.set(a.p.x,3.4,a.p.z);lamp2.position.set(c2.p.x,3.6,c2.p.z)}
+  u=clamp(u,.005,.985);const a=fr(u),b=fr(u+.02);cam.position.set(a.p.x,1.7,a.p.z);if(galleryFocus)cam.lookAt(galleryFocus);else cam.lookAt(b.p.x,1.65,b.p.z);{const c2=fr(u+.05);lamp.position.set(a.p.x,3.4,a.p.z);lamp2.position.set(c2.p.x,3.6,c2.p.z)}
   const n=near();if(n!==cur){cur=n;cap()}}
  else if(mode==='s'){if(!dn){spos.x+=Math.sin(yaw)*sv;spos.z-=Math.cos(yaw)*sv;sv*=.9}
   const dx=spos.x-SX,r=Math.hypot(dx,spos.z);if(r<2.45){const k=2.45/Math.max(r,.001);spos.x=SX+dx*k;spos.z*=k}   // stay clear of the middle display
-  spos.x=clamp(spos.x,SX-5.2,SX+5.2);spos.z=clamp(spos.z,-5.2,5.2);cam.position.set(spos.x,1.7,spos.z);cam.rotation.set(0,-yaw,0)}
+  spos.x=clamp(spos.x,SX-5.2,SX+5.2);spos.z=clamp(spos.z,-5.2,5.2);cam.position.set(spos.x,1.7,spos.z);if(galleryFocus)cam.lookAt(galleryFocus);else cam.rotation.set(0,-yaw,0)}
  else{if(!dn)yaw+=(tgt-yaw)*.08;cam.position.set(RX,1.7,0);cam.rotation.set(0,-yaw,0);lamp.position.set(RX,4.4,0);lamp2.position.set(RX+1.5,3.2,1.5)}
  V.forEach(v=>{const d=v.userData;d.u+=d.s;if(d.u>.96||d.u<.03)d.s*=-1;const f=fr(d.u),k=d.s>0?1:-1;
   v.position.set(f.p.x+f.n.x*d.o,Math.abs(Math.sin(t*.008))*.04,f.p.z+f.n.z*d.o);v.rotation.y=Math.atan2(k*f.t.x,k*f.t.z);
@@ -407,8 +421,9 @@ const EMPTY=k=>['Open slot',['30 × 40','21 × 30','40 × 50','42 × 59','50 × 
 const layoutFor=n=>Array.from({length:n},(_,k)=>{const r=rnd(k*7919+13);r();return[.4+k*9.6/n+(r()-.5)*.3,r()<.5?1:-1,'hmulm'[Math.floor(r()*5)]]});
 function rehang(){const c0=COLS[0];WG.children.slice().forEach(c=>WG.remove(c));P.length=0;
  c0.w.forEach((w,j)=>{const l=c0.l[j],f=fr(ST(0)+l[0]*.065),s=l[1],pos=f.p.clone().addScaledVector(f.n,s*(W/2-.04));pos.y=1.75;hang(WG,w,pos,pos.clone().addScaledVector(f.n,-s),P,l[2])});cur=-1}
-const rowTuple=(x,ar)=>[x.title,fmtCm(x.width_cm)+' × '+fmtCm(x.height_cm)+' cm',money(x),STAT[x.status],ART.push(makeArt(x.local||pubUrl(x.thumb_path||x.image_path),ar))-1,x];
-const arOf=x=>x.width_cm&&x.height_cm?x.width_cm/x.height_cm:.707;
+const displaySize=x=>Number(x.width_cm)>0&&Number(x.height_cm)>0?fmtCm(x.width_cm)+' × '+fmtCm(x.height_cm)+' cm':'Size not provided';
+const rowTuple=(x,ar)=>[x.title,displaySize(x),money(x),STAT[x.status],ART.push(makeArt(x.local||pubUrl(x.thumb_path||x.image_path),ar))-1,x];
+const arOf=x=>Number(x.width_cm)>0&&Number(x.height_cm)>0?Number(x.width_cm)/Number(x.height_cm):.75;
 let galleryLoading=false,lastDeepLinkSlug='',lastArtworkUpdateAt=Date.now(),galleryRefreshTimer=null;
 PS.load=async()=>{
  if(!PS.sb||galleryLoading)return;galleryLoading=true;
@@ -443,7 +458,7 @@ PS.load=async()=>{
     let frame=null;
     if(Number(target.room)>0){enterSquare(Number(target.room));frame=SP.find(p=>p.userData.w[5]&&p.userData.w[5].slug===slug)}
     else frame=P.find(p=>p.userData.w[5]&&p.userData.w[5].slug===slug);
-    if(frame){PS.pending=frame.userData;if(lastDeepLinkSlug!==slug&&$('home').style.display==='none'){lastDeepLinkSlug=slug;item(PS.pending)}}
+    if(frame&&lastDeepLinkSlug!==slug){lastDeepLinkSlug=slug;focusGalleryWork(slug,target.room,frame)}
    }
   }
   if(psEmbedded)parent.postMessage({type:'PS_GALLERY_CONNECTED',count:data.length},location.origin)
@@ -725,7 +740,7 @@ let fails=0,lockUntil=0;
 const lockLeft=()=>Math.max(0,Math.ceil((lockUntil-Date.now())/1000));
 const bad=msg=>{fails++;if(fails>=3)lockUntil=Date.now()+Math.min(300,15*2**(fails-3))*1000;$('hlm').textContent=msg+(lockLeft()?' Too many tries: wait '+lockLeft()+' seconds.':'');$('hlp').value=''};
 function enterGallery(role){$('role').textContent=role==='artist'?'Artist view':'';$('home').classList.add('o');
- setTimeout(()=>{$('home').style.display='none';window.stopHome&&window.stopHome();if(role==='artist')PS.studio();else if(PS.pending)item(PS.pending)},900)}
+ setTimeout(()=>{$('home').style.display='none';window.stopHome&&window.stopHome();if(role==='artist')PS.studio()},900)}
 function artistLogin(){
  const db=!!PS.sb,saved=db?null:lsGet(PWK),create=!db&&!saved,btns=[...$('home').children].filter(e=>e.tagName==='BUTTON');let signup=false;
  const paint=()=>{const mk=db?signup:create;
