@@ -179,7 +179,7 @@ as $$
   order by
     case
       when lower(coalesce(p_mode,'for_you')) = 'most' then r.like_count::numeric
-      when lower(coalesce(p_mode,'for_you')) = 'new' then extract(epoch from r.created_at)::numeric / 1000000 - r.follower_count::numeric * 500
+      when lower(coalesce(p_mode,'for_you')) = 'new' then extract(epoch from r.created_at)::numeric / 86400 - r.follower_count::numeric * 0.1
       else r.like_count::numeric * 3 + r.recent_likes::numeric * 2
            + r.follower_count::numeric * 0.15
            + case when r.created_at >= now() - interval '7 days' then 4 else 0 end
@@ -214,7 +214,7 @@ as $$
     exists (select 1 from public.follows f where f.follower_id = auth.uid() and f.followed_id = cp.id) as is_following
   from public.community_profiles cp
   left join public.artists a on a.id = cp.id
-  where cp.id <> auth.uid()
+  where (auth.uid() is null or cp.id <> auth.uid())
     and (cp.account_type = 'viewer' or a.status = 'approved')
   order by follower_count desc, cp.created_at desc
   limit greatest(1, least(coalesce(p_limit,60),100));
