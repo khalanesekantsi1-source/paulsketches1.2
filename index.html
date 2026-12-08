@@ -86,6 +86,21 @@ footer label{cursor:pointer;margin-left:10px}
 .ck{display:flex;flex-wrap:wrap;gap:6px 12px;margin:6px 0}
 #p .ck label,#p label.ck1{display:inline-flex;align-items:center;gap:6px;width:auto;border:0;padding:0;margin:4px 0;font-size:13px;color:var(--pfg)}
 #p .ck input,#p label.ck1 input{width:auto;margin:0}
+
+/* Social discovery */
+.social-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.social-tabs button{border:1px solid var(--line);border-radius:24px;background:transparent;color:var(--pfg);padding:8px 12px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.social-tabs button.on{background:var(--pfg);color:var(--pbg)}
+.social-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0}
+.social-card{border:1px solid var(--line);border-radius:12px;padding:9px;min-width:0}
+.social-card img{width:100%;height:150px;object-fit:cover;border-radius:8px;background:#eee}
+.social-card .social-name{font-size:12px;font-weight:700;margin:8px 0 3px;color:var(--pfg)}
+.social-card .social-meta{font-size:11px;color:var(--pmut);line-height:1.45}
+.social-card .btn{margin:7px 3px 0 0;padding:8px 10px;font-size:10px}
+.social-card .btn.liked{background:var(--pfg);color:var(--pbg)}
+.social-person{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.social-person .btn{margin:0;padding:8px 12px;font-size:10px}
+.social-auth{border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}
 </style></head><body>
 <canvas class="g" id="gl"></canvas>
 <div id="home"><canvas id="hc"></canvas><h1 aria-label="Paulssketches">PAULSSKETCHES</h1><svg id="ul" viewBox="0 0 300 12" aria-hidden="true"><path d="M4 8C60 2 120 11 180 5S270 7 296 4"/></svg><p>Charcoal &amp; pencil gallery</p><button data-r="viewer">I’m a viewer</button><button data-r="artist">I’m the artist</button><form id="hl" autocomplete="on"><div id="hlt" style="font-size:12px;letter-spacing:.25em;text-transform:uppercase"></div><input id="hle" type="email" placeholder="Artist email" autocomplete="username"><input id="hlp" type="password" placeholder="Password" autocomplete="current-password" required><input id="hlc" type="password" placeholder="Repeat password" autocomplete="new-password"><div id="hlm" role="alert"></div><button type="submit">Enter</button><button type="button" id="hlb">Back</button><a id="hlr">Reset password</a><a id="hls2"></a></form></div>
@@ -309,7 +324,88 @@ $('vw').onclick=()=>{if(mode==='c'){room=cur;rg.children.slice().forEach(c=>rg.r
   COLS[room].w.forEach((w,j)=>{const a=j*Math.PI*2/COLS[room].w.length+[.05,-.08,.1,-.05,.03][j%5],pos=new THREE.Vector3(RX+(RR-.04)*Math.sin(a),1.75,-(RR-.04)*Math.cos(a));hang(rg,w,pos,new THREE.Vector3(RX,1.75,0),RP,COLS[room].l[j][2])});
   mode='r';yaw=tgt=0}else{if(mode==='s')u=DRU[sqRoom];mode='c'}cap()};
 $('vis').onchange=e=>V.forEach(v=>v.visible=e.target.checked);
-const NAV=[['Originals',()=>{mode='c';tU=.1;cap()}],['Rooms',roomsPanel],['Artists',artistsPanel],['Custom Artwork',custom],['About',about],['Sketches',lessons]];
+
+/* ================= COMMUNITY + SOCIAL DISCOVERY ================= */
+PS.discoveryMode='for_you';
+async function socialSession(){
+ if(!PS.sb)return{user:null,profile:null};
+ const{data:{user}}=await PS.sb.auth.getUser();
+ if(!user)return{user:null,profile:null};
+ let{data:profile}=await PS.sb.from('community_profiles').select('*').eq('id',user.id).maybeSingle();
+ if(!profile){
+  const{data:artist}=await PS.sb.from('artists').select('display_name').eq('id',user.id).maybeSingle();
+  profile={id:user.id,display_name:artist&&artist.display_name||user.user_metadata?.display_name||user.email.split('@')[0],account_type:artist?'artist':(user.user_metadata?.account_type||'viewer')};
+  await PS.sb.from('community_profiles').upsert(profile);
+ }
+ return{user,profile};
+}
+async function socialToggleFollow(targetId,refresh){
+ const{user}=await socialSession();
+ if(!user){communityPanel();return}
+ if(!targetId||targetId===user.id)return;
+ const{data:rel,error}=await PS.sb.from('follows').select('follower_id').eq('follower_id',user.id).eq('followed_id',targetId).maybeSingle();
+ if(error){alert('Could not check follow status. Please run the Paulssketches social migration in Supabase.');return}
+ if(rel){const{error:e}=await PS.sb.from('follows').delete().eq('follower_id',user.id).eq('followed_id',targetId);if(e){alert(e.message);return}}
+ else{const{error:e}=await PS.sb.from('follows').insert({follower_id:user.id,followed_id:targetId});if(e){alert(e.message);return}}
+ if(refresh)await refresh();
+}
+async function socialToggleLike(artworkId,refresh){
+ const{user}=await socialSession();
+ if(!user){communityPanel();return}
+ const{data:rel,error}=await PS.sb.from('artwork_likes').select('user_id').eq('user_id',user.id).eq('artwork_id',artworkId).maybeSingle();
+ if(error){alert('Could not check likes. Please run the Paulssketches social migration in Supabase.');return}
+ if(rel){const{error:e}=await PS.sb.from('artwork_likes').delete().eq('user_id',user.id).eq('artwork_id',artworkId);if(e){alert(e.message);return}}
+ else{const{error:e}=await PS.sb.from('artwork_likes').insert({user_id:user.id,artwork_id:artworkId});if(e){alert(e.message);return}}
+ if(refresh)await refresh();
+}
+async function discoveryPanel(mode){
+ mode=mode||PS.discoveryMode||'for_you';PS.discoveryMode=mode;
+ if(!PS.sb){show(WRAP+'<h3>Discovery</h3><p class="nt">Connect Supabase to enable community discovery, likes and follows.</p>',1);return}
+ const{data:rows,error}=await PS.sb.rpc('get_discovery_feed',{p_mode:mode,p_limit:36});
+ const{user}=await socialSession();
+ if(error){show(WRAP+'<h3>Discovery</h3><p class="nt">The social database setup is not complete yet. Run <b>supabase/migrations/20261208000000_social_discovery.sql</b> in your Supabase SQL Editor, then refresh this page.</p><p class="nt">'+esc(error.message)+'</p>',1);return}
+ const tabs=[['for_you','For You'],['trending','Trending'],['new','New & Emerging'],['most','Most Appreciated']];
+ const cards=(rows||[]).map(x=>'<article class="social-card">'+
+  '<img loading="lazy" src="'+esc(pubUrl(x.thumb_path||x.image_path))+'" alt="'+esc(x.title)+'">'+
+  '<div class="social-name">'+esc(x.title)+'</div><div class="social-meta">by '+esc(x.artist_name||'Paulssketches')+'<br>'+esc(x.medium||'Artwork')+' · ♥ '+Number(x.like_count||0)+' likes</div>'+
+  '<button class="btn'+(x.liked_by_me?' liked':'')+'" data-like="'+esc(x.id)+'">'+(x.liked_by_me?'♥ Liked':'♡ Like')+'</button>'+
+  (x.artist_id?'<button class="btn" data-follow="'+esc(x.artist_id)+'">'+(x.following_artist?'Following':'Follow artist')+'</button>':'')+
+  '</article>').join('');
+ show(WRAP+'<h3>Discover creative work</h3><p class="nt">Explore work from Basotho creators. Likes help great work travel further, while New & Emerging keeps fresh voices visible.</p>'+
+  '<div class="social-tabs">'+tabs.map(([k,l])=>'<button data-mode="'+k+'" class="'+(mode===k?'on':'')+'">'+l+'</button>').join('')+'</div>'+
+  (!user?'<p class="nt">You can browse freely. <a id="join-community" style="text-decoration:underline;cursor:pointer">Join or sign in</a> to like work and follow creators.</p>':'')+
+  '<div class="social-list">'+(cards||'<p class="nt">No published pieces yet. Check back soon.</p>')+'</div>',1);
+ pn.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>discoveryPanel(b.dataset.mode));
+ pn.querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>socialToggleLike(b.dataset.like,()=>discoveryPanel(mode)));
+ pn.querySelectorAll('[data-follow]').forEach(b=>b.onclick=()=>socialToggleFollow(b.dataset.follow,()=>discoveryPanel(mode)));
+ if($('join-community'))$('join-community').onclick=communityPanel;
+}
+async function communityPanel(){
+ if(!PS.sb){show(WRAP+'<h3>Community</h3><p class="nt">Connect Supabase to create community accounts and follow other members.</p>',1);return}
+ const{user,profile}=await socialSession();
+ const{data:people,error}=await PS.sb.rpc('get_community_people',{p_limit:60});
+ const authBox=user?'<div class="social-auth"><b>Signed in as '+esc(profile&&profile.display_name||user.email)+'</b><p class="nt">'+esc(profile&&profile.account_type||'community member')+' account</p><button class="btn" id="community-signout">Sign out</button></div>':
+ '<div class="social-auth"><h4 id="community-auth-title">Join the community</h4><p class="nt">Create a free viewer account or sign in. Artists can use their existing artist login here too.</p><form id="community-auth-form"><input name="display_name" placeholder="Your display name (for new accounts)" maxlength="80"><input name="email" type="email" placeholder="Email address" required><input name="password" type="password" placeholder="Password (at least 8 characters)" minlength="8" required><button class="btn" type="submit">Create account</button><button class="btn" type="button" id="community-toggle">I already have an account</button><p id="community-auth-msg" class="nt" role="status"></p></form></div>';
+ const list=(people||[]).map(p=>'<div class="social-person"><span><b>'+esc(p.display_name||'Community member')+'</b><br><span class="nt">'+esc(p.account_type)+(p.district?' · '+esc(p.district):'')+' · '+Number(p.follower_count||0)+' followers · '+Number(p.following_count||0)+' following</span></span>'+
+  '<button class="btn" data-person-follow="'+esc(p.profile_id)+'">'+(p.is_following?'Following':'Follow')+'</button></div>').join('');
+ show(WRAP+'<h3>Paulssketches community</h3><p class="nt">Artists and viewers can follow one another and support creative work.</p>'+authBox+
+  '<h4>People to discover</h4>'+(error?'<p class="nt">Run the social migration in Supabase to enable member discovery.</p>':(list||'<p class="nt">No community members yet.</p>')),1);
+ if($('community-auth-form')){
+  let signup=true;
+  const toggle=()=>{$('community-auth-title').textContent=signup?'Join the community':'Welcome back';$('community-auth-form').querySelector('[name=display_name]').style.display=signup?'block':'none';$('community-auth-form').querySelector('[name=display_name]').required=signup;$('community-auth-form').querySelector('button[type=submit]').textContent=signup?'Create account':'Sign in';$('community-toggle').textContent=signup?'I already have an account':'Create a free account'};
+  $('community-toggle').onclick=()=>{signup=!signup;toggle()};
+  $('community-auth-form').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,fd=new FormData(form),msg=$('community-auth-msg'),email=fd.get('email').trim(),password=fd.get('password');msg.textContent=signup?'Creating account…':'Signing in…';
+   try{if(signup){const{data,error}=await PS.sb.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0],data:{account_type:'viewer',display_name:fd.get('display_name').trim()}}});if(error)throw error;if(!data.session){msg.textContent='Account created. Check your email for the confirmation link, then sign in.';return}}
+    else{const{error}=await PS.sb.auth.signInWithPassword({email,password});if(error)throw error}
+    await communityPanel();
+   }catch(err){msg.textContent=err.message||'Could not complete sign in.'}
+  };toggle();
+ }
+ if($('community-signout'))$('community-signout').onclick=async()=>{await PS.sb.auth.signOut();await communityPanel()};
+ pn.querySelectorAll('[data-person-follow]').forEach(b=>b.onclick=()=>socialToggleFollow(b.dataset.personFollow,communityPanel));
+}
+
+const NAV=[['Originals',()=>{mode='c';tU=.1;cap()}],['Rooms',roomsPanel],['Discovery',discoveryPanel],['Community',communityPanel],['Artists',artistsPanel],['Custom Artwork',custom],['About',about],['Sketches',lessons]];
 function go(i){mode='c';tU=CEN(i);cap()}
 NAV.forEach(([n,f])=>{const a=document.createElement('a');a.textContent=n;a.onclick=()=>{close_();f()};$('nav').appendChild(a)});
 function tick(t){
@@ -346,9 +442,9 @@ function custom0(){
  $('sd').onclick=e=>{e.target.href=mail('Custom artwork request','Name: '+$('nm').value+'\nEmail: '+$('em').value+'\n\n'+$('tx').value+'\n\n(Attach your sketch if you saved it.)')}}
 // ================= PHASE 1: database, forms, artist studio =================
 const PS_CONFIG={
- SUPABASE_URL:'[https://uosvsewgkcfhssudlzpv.supabase.co -> Project Settings -> API]',
- SUPABASE_ANON_KEY:'[sb_publishable_cACK4JXCXDNXLH0nUfjOcw_0i29Ank5]',
- CURRENCY:'[FILL IN: default currency, e.g. USD / EUR / ZAR]',
+ SUPABASE_URL:'https://uosvsewgkcfhssudlzpv.supabase.co',
+ SUPABASE_ANON_KEY:'sb_publishable_cACK4JXCXDNXLH0nUfjOcw_0i29Ank5',
+ CURRENCY:'LSL',
  SHOW_PRICES:true,                 // false = every piece shows "Price on request"
  OPEN_SLOTS:6,                     // empty frames mixed in among the real works
  WATERMARK:'© Paulssketches',
@@ -500,7 +596,7 @@ async function saveProfile(f){
   let avatar=PS.me.prof&&PS.me.prof.avatar_path||null;const file=E('av').files[0];
   if(file&&/^image\//.test(file.type)){const i=await imgOf(file),b=await blob(draw(i,400,400,1),.8),path=PS.me.uid+'/avatar.jpg',{error}=await PS.sb.storage.from('avatars').upload(path,b,{upsert:true,contentType:'image/jpeg'});if(error)throw error;avatar=path}
   const row={id:PS.me.uid,display_name:name,bio,district:dist,mediums:meds,min_price:minp===''?null:+minp,max_price:maxp===''?null:+maxp,commissions_open:E('open').checked,avatar_path:avatar,links:{social:E('link').value.trim()},agreed_terms_at:(PS.me.prof&&PS.me.prof.agreed_terms_at)||new Date().toISOString()};
-  const{error}=await PS.sb.from('artists').upsert(row);if(error)throw error;
+  const{error}=await PS.sb.from('artists').upsert(row);if(error)throw error;\n  const{error:e3}=await PS.sb.from('community_profiles').upsert({id:PS.me.uid,display_name:name,account_type:'artist'});if(e3)throw e3;
   const{error:e2}=await PS.sb.from('artist_private').upsert({id:PS.me.uid,legal_name:E('legal').value.trim()||null,phone:E('phone').value.trim()||null});if(e2)throw e2;
   PS.studio()
  }catch(err){const t=String(err&&err.message||err);m.textContent='Could not save: '+t+(/artists|relation|schema cache/i.test(t)?' (Run 8-multi-artist.sql in Supabase first.)':'')}}
@@ -557,11 +653,20 @@ async function artistProfile(a){
  if(PS.sb&&!a.sample){if(!a.bio){const{data}=await PS.sb.from('artists').select('*').eq('id',a.id).maybeSingle();if(data)a=data}
   const{data}=await PS.sb.from('artworks').select('*').eq('artist_id',a.id).eq('published',true).order('sort');works=data||[]}
  const soc=safeLink(a.links&&a.links.social);
+ let followLine='';
+ if(PS.sb&&!a.sample){
+  const{count}=await PS.sb.from('follows').select('follower_id',{count:'exact',head:true}).eq('followed_id',a.id);
+  const{user}=await socialSession();let following=false;
+  if(user){const{data:rel}=await PS.sb.from('follows').select('follower_id').eq('follower_id',user.id).eq('followed_id',a.id).maybeSingle();following=!!rel}
+  followLine='<p><b>'+(count||0)+'</b> followers · <button class="btn" id="artist-follow">'+(following?'Following':'Follow artist')+'</button></p>';
+ }
  show(WRAP+'<p><a id="bk" style="cursor:pointer;text-decoration:underline">‹ All artists</a></p><div style="display:flex;gap:12px;align-items:center">'+(avatarURL(a)?'<img src="'+esc(avatarURL(a))+'" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover">':'<span class="av" style="width:64px;height:64px">'+esc((a.display_name||'?')[0])+'</span>')+'<h3 style="margin:0">'+esc(a.display_name)+'</h3></div>'+
   '<p class="nt">'+esc(a.district||'')+' · '+esc((a.mediums||[]).join(', '))+'</p><p>'+esc(a.bio||'')+'</p><p><b>'+esc(priceRange(a))+'</b> · '+(a.commissions_open?'Taking commissions':'Not taking commissions right now')+(soc?' · <a href="'+esc(soc)+'" target="_blank" rel="noopener noreferrer">Social link</a>':'')+'</p>'+
+  followLine+
   (works.length?'<h4>Works</h4><div style="display:flex;gap:8px;flex-wrap:wrap">'+works.map((x,i)=>'<img data-wk="'+i+'" alt="'+esc(x.title)+'" src="'+esc(pubUrl(x.thumb_path||x.image_path))+'" style="width:92px;height:120px;object-fit:cover;cursor:pointer">').join('')+'</div>':'')+
   '<p><button class="btn" id="cm">Request a commission</button></p><div id="cf"></div></div>',1);
  $('bk').onclick=artistsPanel;
+ if($('artist-follow'))$('artist-follow').onclick=()=>socialToggleFollow(a.id,()=>artistProfile(a));
  pn.querySelectorAll('[data-wk]').forEach(i=>i.onclick=()=>{const x=works[+i.dataset.wk];item({w:[x.title,fmtCm(x.width_cm)+' × '+fmtCm(x.height_cm)+' cm',money(x),STAT[x.status],null,Object.assign({artist_name:a.display_name},x)]})});
  $('cm').onclick=()=>{$('cf').innerHTML=FORM('<input name="company" placeholder="Company or organisation (optional)"><input name="budget" type="number" min="0" placeholder="Your budget (LSL)"><label class="f2">Needed by<input name="deadline" type="date"></label>'+regionSel());
   wire('commission',async f=>({artist_id:a.sample?null:a.id,title:'Commission request for '+a.display_name,details:{for_artist:a.display_name,company:f.get('company')||null,budget:f.get('budget')||null,deadline:f.get('deadline')||null,region:f.get('region')||null}}))}}
@@ -698,7 +803,7 @@ function artistLogin(){
      if(pw.length<8){m.textContent='Please use at least 8 characters.';return}
      if(pw!==$('hlc').value){m.textContent='The two passwords do not match.';return}
      m.textContent='Creating your account…';
-     const{data,error}=await PS.sb.auth.signUp({email,password:pw,options:{emailRedirectTo:location.href.split('#')[0]}});
+     const{data,error}=await PS.sb.auth.signUp({email,password:pw,options:{emailRedirectTo:location.href.split('#')[0],data:{account_type:'artist'}}});
      if(error)return bad(error.message||'Could not create the account.');
      if(!(data&&data.session)){signup=false;paint();m.textContent='Account created. Check your email for a confirmation link, then log in here.';return}
     }else{
