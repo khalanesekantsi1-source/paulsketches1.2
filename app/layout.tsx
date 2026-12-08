@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,7 +14,16 @@ export const metadata: Metadata = {
   },
 };
 
-function SiteHeader() {
+async function SiteHeader() {
+  const db = await createClient();
+  let isAdmin = false;
+  if (db) {
+    const { data: { user } } = await db.auth.getUser();
+    if (user) {
+      const { data: profile } = await db.from("profiles").select("role").eq("id", user.id).maybeSingle();
+      isAdmin = profile?.role === "admin";
+    }
+  }
   return (
     <header className="site-header">
       <Link className="wordmark" href="/" aria-label="Paulssketches home">PAULS<span>SKETCHES</span></Link>
@@ -22,7 +32,7 @@ function SiteHeader() {
         <Link href="/discover">Discover</Link>
         <Link href="/artists">Artists</Link>
       </nav>
-      <Link className="header-cta" href="/studio">Artist studio <span>↗</span></Link>
+      <Link className="header-cta" href={isAdmin ? "/admin" : "/studio"}>{isAdmin ? "Admin Dashboard" : "Artist studio"} <span>↗</span></Link>
     </header>
   );
 }
