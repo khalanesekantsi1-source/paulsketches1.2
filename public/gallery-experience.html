@@ -384,7 +384,8 @@ window.addEventListener('message',async e=>{
   await PS.load();
   try{
    if(galleryChannel)await PS.sb.removeChannel(galleryChannel);
-   galleryChannel=PS.sb.channel('public-gallery-artworks').on('postgres_changes',{event:'*',schema:'public',table:'artworks'},()=>PS.load()).subscribe();
+   galleryChannel=PS.sb.channel('public-gallery-artworks').on('postgres_changes',{event:'*',schema:'public',table:'artworks'},()=>{lastArtworkUpdateAt=Date.now();PS.load()}).subscribe();
+   if(!galleryRefreshTimer){galleryRefreshTimer=setInterval(()=>{if(!document.hidden&&Date.now()-lastArtworkUpdateAt>45000){lastArtworkUpdateAt=Date.now();PS.load()}},45000);const refresh=()=>{if(!document.hidden){lastArtworkUpdateAt=Date.now();PS.load()}};window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh)}
   }catch(e){}
   parent.postMessage({type:'PS_GALLERY_CONNECTED'},location.origin);
   if(psEmbedded)enterGallery('viewer');
@@ -408,7 +409,7 @@ function rehang(){const c0=COLS[0];WG.children.slice().forEach(c=>WG.remove(c));
  c0.w.forEach((w,j)=>{const l=c0.l[j],f=fr(ST(0)+l[0]*.065),s=l[1],pos=f.p.clone().addScaledVector(f.n,s*(W/2-.04));pos.y=1.75;hang(WG,w,pos,pos.clone().addScaledVector(f.n,-s),P,l[2])});cur=-1}
 const rowTuple=(x,ar)=>[x.title,fmtCm(x.width_cm)+' × '+fmtCm(x.height_cm)+' cm',money(x),STAT[x.status],ART.push(makeArt(x.local||pubUrl(x.thumb_path||x.image_path),ar))-1,x];
 const arOf=x=>x.width_cm&&x.height_cm?x.width_cm/x.height_cm:.707;
-let galleryLoading=false,lastDeepLinkSlug='';
+let galleryLoading=false,lastDeepLinkSlug='',lastArtworkUpdateAt=Date.now(),galleryRefreshTimer=null;
 PS.load=async()=>{
  if(!PS.sb||galleryLoading)return;galleryLoading=true;
  const wasInSquare=mode==='s',previousRoom=sqRoom,match=/^#piece=(.+)$/.exec(location.hash);
