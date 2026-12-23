@@ -309,4 +309,4 @@ button,a{ -webkit-tap-highlight-color:transparent }
 /* Keep both workspaces discoverable for administrator accounts */
 .header-cta-secondary{border-color:var(--line);color:var(--muted)}
 .header-cta-secondary:hover{border-color:var(--gold);color:var(--ink)}
-@media(max-width:800px){.header-actions{flex-wrap:wrap;justify-content:flex-end}.header-cta-secondary{display:none}}
+@media(max-width:800px){.header-actions{flex-wrap:wrap;justify-content:flex-end}.header-cta-secondary{display:inline-flex;padding:9px 8px;font-size:9px}}
