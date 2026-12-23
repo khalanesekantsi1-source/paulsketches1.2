@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import PwaRegister from "./pwa-register";
+import PwaInstallButton from "./pwa-install-button";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -48,7 +49,10 @@ async function SiteHeader() {
         <Link href="/discover">Discover</Link>
         <Link href="/artists">Artists</Link>
       </nav>
-      <Link className="header-cta" href={isAdmin ? "/admin" : "/studio"}>{isAdmin ? "Admin Dashboard" : "Artist studio"} <span>↗</span></Link>
+      <div className="header-actions">
+        <PwaInstallButton />
+        <Link className="header-cta" href={isAdmin ? "/admin" : "/studio"}>{isAdmin ? "Admin Dashboard" : "Artist studio"} <span>↗</span></Link>
+      </div>
     </header>
   );
 }
