@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en"><head><link rel="preconnect" href="https://cdnjs.cloudflare.com"><link rel="preconnect" href="https://cdn.jsdelivr.net"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Paulssketches</title>
 <style>
@@ -38,15 +38,15 @@ footer label{cursor:pointer;margin-left:10px}
 #home.o{opacity:0;pointer-events:none;transform:scale(1.06);filter:blur(8px)}
 #home h1{font-size:clamp(24px,7vw,44px);letter-spacing:.3em;margin:0;font-weight:400}
 #home p{margin:0 0 18px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#666}
-#home button{width:min(300px,80vw);padding:16px;border:1px solid #111;background:linear-gradient(#111,#111) no-repeat 0 0/0 100%;border-radius:40px;font-size:13px;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;color:#111;position:relative;opacity:0;transform:translateY(18px);animation:up .8s cubic-bezier(.2,.7,.2,1) forwards;transition:background-size .4s,color .4s}
+#home button{width:min(300px,80vw);padding:16px;border:1px solid #111;background:linear-gradient(#111,#111) no-repeat 0 0/0 100%;border-radius:40px;font-size:13px;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;color:#111;position:relative;opacity:0;transform:translateY(18px);animation:up .45s cubic-bezier(.2,.7,.2,1) forwards;transition:background-size .4s,color .4s}
 #home button:hover,#home button:focus-visible{background-size:100% 100%;color:#f2efe9}
-#home button:nth-of-type(1){animation-delay:2.1s}#home button:nth-of-type(2){animation-delay:2.3s}
+#home button:nth-of-type(1){animation-delay:.15s}#home button:nth-of-type(2){animation-delay:.25s}
 #hc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #home>*:not(canvas){position:relative;z-index:1}
 #home h1 span{display:inline-block;opacity:0;transform:translateY(26px) rotate(5deg);filter:blur(6px);animation:rise .9s cubic-bezier(.2,.7,.2,1) forwards}
 #ul{width:min(260px,60vw);height:12px;fill:none;stroke:#111;stroke-width:2;stroke-linecap:round}
-#ul path{stroke-dasharray:320;stroke-dashoffset:320;animation:draw 1.4s ease 1.3s forwards}
-#home p{opacity:0;animation:fade 1s ease 1.8s forwards}
+#ul path{stroke-dasharray:320;stroke-dashoffset:320;animation:draw 1s ease .3s forwards}
+#home p{opacity:0;animation:fade .6s ease .35s forwards}
 @keyframes rise{to{opacity:1;transform:none;filter:none}}
 @keyframes draw{to{stroke-dashoffset:0}}
 @keyframes fade{to{opacity:1}}
@@ -121,7 +121,7 @@ const ART=IMGS.map(u=>{const c=document.createElement('canvas');c.width=480;c.he
  const t=new THREE.CanvasTexture(c);t.anisotropy=4;const i=new Image();i.onload=()=>{g.drawImage(i,0,0);t.needsUpdate=true};i.src=u;return{c,t}});
 const sc=new THREE.Scene();sc.background=new THREE.Color(0xf2efe9);sc.fog=new THREE.Fog(0xf2efe9,10,42);
 const cam=new THREE.PerspectiveCamera(70,1,.1,60);
-const ren=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));
+const ren=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});ren.setPixelRatio(Math.min(window.devicePixelRatio||1,window.matchMedia("(max-width: 760px)").matches?1.25:1.75));
 const M=(c,s)=>new THREE.MeshBasicMaterial({color:c,side:s||THREE.FrontSide});
 // ---- the curved corridor ----
 const curve=new THREE.CatmullRomCurve3([[0,0,8],[0,0,-14],[12,0,-34],[30,0,-44],[50,0,-40],[60,0,-24],[54,0,-6],[40,0,2]].map(a=>new THREE.Vector3(...a)));
@@ -289,7 +289,7 @@ for(let i=0;i<8;i++){const g=new THREE.Group(),b=new THREE.Mesh(new THREE.Cylind
  g.userData={u:.05+Math.random()*.9,s:(.00012+Math.random()*.00012)*(i%2?1:-1),o:(Math.random()-.5)*3,lg};sc.add(g);V.push(g)}
 // ---- controls ----
 let mode='c',u=.02,vel=0,tU=null,yaw=0,tgt=0,dn=0,mv=0,lx=0,ly=0,cur=-1,room=0,galleryFocus=null;
-function size(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1?85:70;cam.updateProjectionMatrix()}
+function size(){const w=innerWidth,h=innerHeight;ren.setPixelRatio(Math.min(window.devicePixelRatio||1,window.matchMedia("(max-width: 760px)").matches?1.25:1.75));ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1?85:70;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();
 const el=$('gl');
 el.addEventListener('pointerdown',e=>{galleryFocus=null;dn=1;mv=0;lx=e.clientX;ly=e.clientY;tU=null;vel=0});
