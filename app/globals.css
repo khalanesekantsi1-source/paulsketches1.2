@@ -290,3 +290,11 @@ button,a{ -webkit-tap-highlight-color:transparent }
   .discover-skeleton-grid{grid-template-columns:1fr}
   .discover-skeleton-card:nth-child(n+3){display:none}
 }
+
+
+/* Native app installation control */
+.header-actions{display:flex;align-items:center;gap:10px}
+.pwa-install-button{border:1px solid var(--gold);background:transparent;color:var(--ink);padding:12px 14px;font:10px 'DM Mono',monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.pwa-install-button span{color:var(--gold);margin-left:6px}
+.pwa-install-button:hover{background:var(--paper2)}
+@media(max-width:800px){.header-actions{margin-left:auto;gap:7px}.pwa-install-button{padding:10px 9px;font-size:9px}.header-cta{padding:10px 9px;font-size:9px}}
