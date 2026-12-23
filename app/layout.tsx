@@ -1,17 +1,33 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import PwaRegister from "./pwa-register";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Paulssketches — Basotho art, shared in a living gallery",
   description: "Discover Basotho visual artists and crafts in an interactive shared gallery.",
   metadataBase: new URL("https://paulsketches12.vercel.app"),
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: "Pauls Sketches",
+    statusBarStyle: "black-translucent",
+  },
   openGraph: {
     title: "Paulssketches",
     description: "Basotho art, shared in a living gallery.",
     type: "website",
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#191916",
+  width: "device-width",
+  initialScale: 1,
 };
 
 async function SiteHeader() {
@@ -41,6 +57,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en">
       <body>
+        <PwaRegister />
         <SiteHeader />
         <main>{children}</main>
         <footer className="site-footer">
