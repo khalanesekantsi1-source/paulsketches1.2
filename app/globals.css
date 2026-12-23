@@ -310,3 +310,83 @@ button,a{ -webkit-tap-highlight-color:transparent }
 .header-cta-secondary{border-color:var(--line);color:var(--muted)}
 .header-cta-secondary:hover{border-color:var(--gold);color:var(--ink)}
 @media(max-width:800px){.header-actions{flex-wrap:wrap;justify-content:flex-end}.header-cta-secondary{display:inline-flex;padding:9px 8px;font-size:9px}}
+
+
+/* Approved artist profile pages — editorial layout using the existing paper, ink and ochre palette. */
+.artist-profile-page{max-width:1600px;margin:0 auto;padding:0 clamp(18px,4vw,58px) 90px}
+.artist-profile-hero{padding-bottom:28px;border-bottom:1px solid var(--line)}
+.artist-profile-cover{height:clamp(190px,27vw,340px);position:relative;overflow:hidden;background:linear-gradient(110deg,#24241fdd,#24241f55),radial-gradient(ellipse at 76% 38%,#c2aa83 0,#83765f 23%,#4e5045 50%,#24251f 80%);isolation:isolate}
+.artist-profile-cover:before{content:"";position:absolute;inset:0;background:linear-gradient(155deg,transparent 0 45%,#17171355 46% 48%,transparent 49%),repeating-linear-gradient(170deg,transparent 0 32px,#f3f0e90a 33px 34px);clip-path:polygon(0 72%,18% 55%,32% 68%,51% 30%,66% 51%,81% 17%,100% 43%,100% 100%,0 100%);z-index:-1}
+.artist-profile-cover:after{content:"";position:absolute;inset:auto 0 0;height:36%;background:linear-gradient(0deg,#191916b8,transparent)}
+.artist-cover-caption,.artist-cover-index{position:absolute;z-index:1;bottom:18px;color:#f3f0e9b8;font:10px 'DM Mono',monospace;letter-spacing:.16em;text-transform:uppercase}
+.artist-cover-caption{left:22px}.artist-cover-index{right:22px}
+.artist-profile-heading{display:flex;align-items:center;gap:24px;padding:0 clamp(0px,2vw,24px);margin-top:-48px;position:relative;z-index:2}
+.artist-avatar{width:116px;height:116px;flex:0 0 116px;border:5px solid var(--paper);border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#b9a88d,#6e685a 62%,#33352e);color:#fffaf0;font:500 34px 'Playfair Display',serif;box-shadow:0 10px 35px #19191624}
+.artist-profile-title{min-width:0;flex:1;padding-top:46px}
+.artist-approved-label{display:inline-flex;align-items:center;gap:7px;color:var(--green);font:10px 'DM Mono',monospace;letter-spacing:.1em;text-transform:uppercase}
+.artist-approved-label span{display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--green);color:#fff}
+.artist-profile-title h1{font:500 clamp(34px,5vw,58px)/1.04 'Playfair Display',serif;letter-spacing:-.045em;margin:8px 0}
+.artist-profile-title p{color:var(--muted);margin:0;font-size:14px}
+.artist-profile-actions{display:flex;gap:9px;align-items:center;padding-top:46px}
+.artist-profile-actions .button{white-space:nowrap}
+.artist-profile-stats{display:flex;gap:clamp(28px,6vw,80px);padding:26px 24px 0;margin-left:140px}
+.artist-profile-stats div{display:grid;gap:4px}
+.artist-profile-stats strong{font:500 22px 'Playfair Display',serif}
+.artist-profile-stats span{font:9px 'DM Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.artist-profile-layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:clamp(28px,4vw,58px);padding-top:42px}
+.artist-section-heading{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:25px}
+.artist-section-heading h2,.artist-about-panel h2{font:500 clamp(28px,3vw,38px)/1.1 'Playfair Display',serif;margin:9px 0 0}
+.artist-work-count{font:10px 'DM Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.artist-work-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.artist-work-card{min-width:0}
+.artist-work-image{display:block;position:relative;overflow:hidden;aspect-ratio:.82;background:var(--paper2)}
+.artist-work-image img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
+.artist-work-card:hover .artist-work-image img{transform:scale(1.035)}
+.artist-work-open{position:absolute;right:12px;bottom:12px;padding:9px 12px;background:var(--white);font:9px 'DM Mono',monospace;letter-spacing:.08em;text-transform:uppercase;opacity:0;transform:translateY(5px);transition:.2s}
+.artist-work-card:hover .artist-work-open,.artist-work-card:focus-within .artist-work-open{opacity:1;transform:none}
+.artist-work-placeholder{height:100%;display:grid;place-items:center;color:var(--muted);font:italic 22px 'Playfair Display',serif}
+.artist-work-meta{display:flex;justify-content:space-between;gap:10px;padding-top:13px}
+.artist-work-meta h3{font:500 20px 'Playfair Display',serif;margin:0}
+.artist-work-meta p{font:9px 'DM Mono',monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);line-height:1.6;margin:6px 0}
+.artist-work-price{font:10px 'DM Mono',monospace;color:var(--gold);white-space:nowrap;padding-top:4px}
+.artist-profile-sidebar{display:grid;align-content:start;gap:18px}
+.artist-about-panel,.artist-profile-note{padding:25px;background:var(--white);border:1px solid var(--line)}
+.artist-about-panel h2{font-size:29px;margin-bottom:17px}
+.artist-bio{font-size:14px;line-height:1.85;color:#5e5a51;white-space:pre-wrap}
+.artist-detail-row{display:flex;justify-content:space-between;gap:12px;padding:15px 0;border-top:1px solid var(--line);font-size:12px}
+.artist-detail-row span,.artist-detail-label{color:var(--muted)}
+.artist-detail-row strong{font-weight:600;text-align:right}
+.artist-tags-block{padding:16px 0;border-top:1px solid var(--line)}
+.artist-detail-label{font:9px 'DM Mono',monospace;letter-spacing:.12em;text-transform:uppercase}
+.artist-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.artist-tags span{padding:7px 10px;border:1px solid var(--line);border-radius:30px;color:#514d44;font-size:11px}
+.artist-social-links{display:flex;flex-wrap:wrap;gap:16px;padding-top:16px;border-top:1px solid var(--line)}
+.artist-social-links a{font:10px 'DM Mono',monospace;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--gold);padding-bottom:5px}
+.artist-profile-note{background:var(--paper2)}
+.artist-profile-note p{font:500 21px/1.35 'Playfair Display',serif;margin:12px 0 20px}
+.artist-profile-empty{padding:50px 28px;background:var(--paper2);border:1px solid var(--line)}
+.artist-profile-empty h3{font:500 30px 'Playfair Display',serif;margin:12px 0}
+.artist-profile-empty p{max-width:480px;color:var(--muted);line-height:1.8}
+@media(max-width:1000px){.artist-profile-layout{grid-template-columns:minmax(0,1fr) 270px;gap:24px}.artist-work-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.artist-profile-actions{flex-wrap:wrap}}
+@media(max-width:760px){.artist-profile-heading{align-items:flex-start;flex-wrap:wrap;gap:15px;margin-top:-38px}.artist-avatar{width:88px;height:88px;flex-basis:88px;font-size:28px}.artist-profile-title{padding-top:42px;flex-basis:calc(100% - 110px)}.artist-profile-title h1{font-size:36px}.artist-profile-actions{padding:0 0 0 103px;width:100%}.artist-profile-stats{margin-left:0;padding:22px 0 0;gap:30px}.artist-profile-layout{grid-template-columns:1fr}.artist-profile-sidebar{grid-template-columns:1fr 1fr}.artist-profile-cover{height:220px}}
+@media(max-width:480px){.artist-profile-page{padding-left:16px;padding-right:16px}.artist-profile-cover{height:180px}.artist-cover-index{display:none}.artist-profile-title{flex-basis:100%;padding-top:0}.artist-profile-title h1{font-size:34px}.artist-profile-actions{padding-left:0}.artist-profile-actions .button{padding:12px 14px;font-size:9px}.artist-profile-stats{justify-content:space-between;gap:10px}.artist-profile-stats strong{font-size:19px}.artist-profile-stats span{font-size:8px}.artist-work-grid{grid-template-columns:1fr 1fr;gap:14px}.artist-work-meta{display:block}.artist-work-meta h3{font-size:18px}.artist-work-price{display:block}.artist-profile-sidebar{grid-template-columns:1fr}.artist-section-heading h2{font-size:30px}}
+
+
+/* Softer, rounded artist-profile treatment */
+.artist-profile-cover{border-radius:30px 30px 24px 24px}
+.artist-profile-heading{padding-left:clamp(8px,2vw,24px);padding-right:clamp(8px,2vw,24px)}
+.artist-avatar{border-radius:36%;overflow:hidden}
+.artist-profile-actions .button{border-radius:999px;padding-left:22px;padding-right:22px}
+.artist-work-image{border-radius:22px;overflow:hidden}
+.artist-work-image img{border-radius:22px}
+.artist-work-open{border-radius:999px}
+.artist-work-meta{padding-left:5px;padding-right:5px}
+.artist-about-panel,.artist-profile-note{border-radius:24px;overflow:hidden}
+.artist-tags span{border-radius:999px}
+.artist-profile-empty{border-radius:24px}
+.artist-work-card{overflow:hidden;border-radius:22px}
+.artist-profile-stats{padding-left:clamp(8px,2vw,24px);padding-right:clamp(8px,2vw,24px)}
+.artist-profile-stats div{padding:13px 18px;border:1px solid var(--line);border-radius:18px;background:#fffdf866;min-width:115px}
+.artist-profile-page .button{border-radius:999px}
+.artist-profile-page .artist-work-image:focus-visible,.artist-profile-page a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media(max-width:760px){.artist-profile-cover{border-radius:22px}.artist-profile-stats div{min-width:0;padding:11px 12px;border-radius:15px}.artist-about-panel,.artist-profile-note{border-radius:20px}.artist-work-card,.artist-work-image{border-radius:18px}}
