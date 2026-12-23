@@ -70,7 +70,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <span>For Basotho visual artists and craftspeople.</span>
           <span>© {new Date().getFullYear()} Paulssketches</span>
           <ShareWebsiteButton />
-          <span className="footer-credit">Created by <strong>Sekantsi</strong></span>
+          <span className="footer-credit">Created by <strong>Sekantsi Khalane</strong></span>
         </footer>
       </body>
     </html>
