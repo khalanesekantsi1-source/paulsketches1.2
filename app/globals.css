@@ -450,3 +450,11 @@ button,a{ -webkit-tap-highlight-color:transparent }
 @media(max-width:1000px){.artist-profile-page .artist-profile-layout{grid-template-columns:minmax(0,1fr) 280px}.artists-directory-page .artist-directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.artist-profile-page .artist-profile-heading{padding:0 16px 18px;gap:12px}.artist-profile-page .artist-profile-title{padding-top:10px}.artist-profile-page .artist-profile-actions{padding:0;width:100%}.artist-profile-page .artist-profile-stats{padding:15px 16px 18px}.artist-profile-page .artist-profile-layout{grid-template-columns:1fr}.artist-profile-page .artist-profile-sidebar{grid-template-columns:1fr}.artist-profile-page .artist-profile-cover{height:200px}.artists-directory-page .artist-directory-grid{grid-template-columns:1fr}}
 @media(max-width:480px){.artist-profile-page{padding:14px 12px 36px}.artist-profile-page .artist-profile-cover{height:160px}.artist-profile-page .artist-profile-title{flex-basis:100%;padding-top:0}.artist-profile-page .artist-profile-title h1{font-size:32px}.artist-profile-page .artist-profile-stats{gap:14px}.artist-profile-page .artist-profile-stats span{font-size:8px}}
+
+
+body:has(.artist-profile-page) .site-header,body:has(.artists-directory-page) .site-header{background:#08090df2;border-bottom:1px solid #292b37;color:#f5f2fb}
+body:has(.artist-profile-page) .site-header nav,body:has(.artists-directory-page) .site-header nav{color:#d0ccda}
+body:has(.artist-profile-page) .wordmark,body:has(.artists-directory-page) .wordmark{color:#f8f5ff}
+body:has(.artist-profile-page) .header-cta,body:has(.artists-directory-page) .header-cta{border-color:#7e35e8;color:#f5f2fb}
+body:has(.artist-profile-page) .site-footer,body:has(.artists-directory-page) .site-footer{background:#08090d;border-color:#292b37;color:#aaa6b8}
+body:has(.artist-profile-page) .footer-mark,body:has(.artists-directory-page) .footer-mark{color:#f5f2fb}
