@@ -23,7 +23,7 @@ export default async function StudioPage() {
 
   const [{ data: profile }, { data: artworks }, { data: inquiries }, { data: searches }] = await Promise.all([
     supabase.from("profiles")
-      .select("id,display_name,bio,district,mediums,art_forms,website,instagram,avatar_path,role,approved")
+      .select("id,display_name,bio,district,mediums,art_forms,website,instagram,avatar_path,profile_theme,role,approved")
       .eq("id", user.id)
       .maybeSingle(),
     supabase.from("artworks")

@@ -15,7 +15,7 @@ export default async function ArtistPage({ params }: PageProps) {
 
   const { data: artist } = await db
     .from("profiles")
-    .select("id,display_name,bio,district,mediums,art_forms,website,instagram,avatar_path")
+    .select("id,display_name,bio,district,mediums,art_forms,website,instagram,avatar_path,profile_theme")
     .eq("id", id)
     .eq("role", "artist")
     .eq("approved", true)
@@ -41,7 +41,7 @@ export default async function ArtistPage({ params }: PageProps) {
   const forms = [...new Set([...(artist.art_forms || []), ...(artist.mediums || [])])];
 
   return (
-    <section className="artist-profile-page">
+    <section className={"artist-profile-page artist-theme-" + (["violet","midnight","paper","forest"].includes(artist.profile_theme || "") ? artist.profile_theme : "violet")}>
       <div className="artist-profile-hero">
         <div className="artist-profile-cover" aria-hidden="true">
           <span className="artist-cover-caption">PAULSSKETCHES · BASOTHO CREATIVE DIRECTORY</span>
