@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import PwaRegister from "./pwa-register";
 import PwaInstallButton from "./pwa-install-button";
+import ShareWebsiteButton from "./share-website-button";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -68,6 +69,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <Link className="footer-mark" href="/">PAULSSKETCHES</Link>
           <span>For Basotho visual artists and craftspeople.</span>
           <span>© {new Date().getFullYear()} Paulssketches</span>
+          <ShareWebsiteButton />
+          <span className="footer-credit">Created by <strong>Sekantsi</strong></span>
         </footer>
       </body>
     </html>
