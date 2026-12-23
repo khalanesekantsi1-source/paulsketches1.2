@@ -298,3 +298,12 @@ button,a{ -webkit-tap-highlight-color:transparent }
 .pwa-install-button span{color:var(--gold);margin-left:6px}
 .pwa-install-button:hover{background:var(--paper2)}
 @media(max-width:800px){.header-actions{margin-left:auto;gap:7px}.pwa-install-button{padding:10px 9px;font-size:9px}.header-cta{padding:10px 9px;font-size:9px}}
+
+
+/* Footer sharing and creator credit */
+.footer-share{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.footer-share-button{padding:8px 12px;border:1px solid var(--gold);background:transparent;color:var(--ink);font:9px 'DM Mono',monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.footer-share-button span{color:var(--gold);margin-left:8px}
+.footer-share-button:hover{background:var(--paper2)}
+.footer-share-message{font:9px 'DM Mono',monospace;letter-spacing:.04em;color:var(--muted);text-transform:none}
+.footer-credit strong{color:var(--ink);font-weight:500}
