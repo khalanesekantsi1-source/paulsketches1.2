@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 type PageProps = { params: Promise<{ id: string }> };
 
 function initials(name: string) {
-  return name.trim().split(/\\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase() || "A";
+  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase() || "A";
 }
 
 export default async function ArtistPage({ params }: PageProps) {
