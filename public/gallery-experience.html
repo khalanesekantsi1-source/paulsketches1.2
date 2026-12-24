@@ -121,7 +121,7 @@ const ART=IMGS.map(u=>{const c=document.createElement('canvas');c.width=480;c.he
  const t=new THREE.CanvasTexture(c);t.anisotropy=4;const i=new Image();i.onload=()=>{g.drawImage(i,0,0);t.needsUpdate=true};i.src=u;return{c,t}});
 const sc=new THREE.Scene();sc.background=new THREE.Color(0xf2efe9);sc.fog=new THREE.Fog(0xf2efe9,10,42);
 const cam=new THREE.PerspectiveCamera(70,1,.1,60);
-const ren=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});ren.setPixelRatio(Math.min(window.devicePixelRatio||1,window.matchMedia("(max-width: 760px)").matches?1.25:1.75));
+const ren=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;ren.setPixelRatio(Math.min(window.devicePixelRatio||1,window.matchMedia("(max-width: 760px)").matches?1.25:1.75));
 const M=(c,s)=>new THREE.MeshBasicMaterial({color:c,side:s||THREE.FrontSide});
 // ---- the curved corridor ----
 const curve=new THREE.CatmullRomCurve3([[0,0,8],[0,0,-14],[12,0,-34],[30,0,-44],[50,0,-40],[60,0,-24],[54,0,-6],[40,0,2]].map(a=>new THREE.Vector3(...a)));
@@ -139,9 +139,9 @@ const shTex=cvs(128,128,g=>{g.shadowColor='rgba(0,0,0,.75)';g.shadowBlur=16;g.sh
 const blobTex=cvs(128,128,g=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(0,0,0,.55)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,128,128)});
 const poolTex=cvs(128,128,g=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128)});
 const shMat=new THREE.MeshBasicMaterial({map:shTex,transparent:true,depthWrite:false}),blobMat=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false});
-const frameMat=S(0x161616,0,.45),matMat=S(0xf7f4ee,0,.95);
+const frameMat=S(0x30241d,0,.62),matMat=S(0xf7f4ee,0,.95);
 // lighting: soft sky/floor light plus two lamps that travel with the visitor
-sc.add(new THREE.HemisphereLight(0xffffff,0xb89a74,.74),new THREE.AmbientLight(0xffffff,.22));
+sc.add(new THREE.HemisphereLight(0xffffff,0xb89a74,.74),new THREE.AmbientLight(0xffffff,.22));const galleryKey=new THREE.DirectionalLight(0xfff2df,.72);galleryKey.position.set(-3,7,6);sc.add(galleryKey);const galleryFill=new THREE.DirectionalLight(0xffffff,.28);galleryFill.position.set(4,3,-5);sc.add(galleryFill);
 const lamp=new THREE.Object3D(),lamp2=new THREE.Object3D();
 const vault=o=>H+1.1*Math.sqrt(Math.max(0,1-(2*o/W)**2));
 function sweep(prof,col,tex,sh,rg){const pos=[],uv=[],idx=[],cl=[],K=prof.length,cc=new THREE.Color(col==null?0xffffff:col);
@@ -151,7 +151,7 @@ function sweep(prof,col,tex,sh,rg){const pos=[],uv=[],idx=[],cl=[],K=prof.length
  sc.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,map:tex||null,roughness:rg==null?.92:rg,metalness:0,side:THREE.DoubleSide})))}
 // glossy wood floor, darker toward the walls
 const FP=[];for(let k=0;k<=8;k++)FP.push([-W/2+W*k/8,0]);
-sweep(FP,0xffffff,woodTex,o=>.6+.4*(1-(2*o/W)**2),.4);
+sweep(FP,0xffffff,woodTex,o=>.6+.4*(1-(2*o/W)**2),.62);
 // white plaster walls, shaded where they meet the floor
 const wallP=o=>[[o,0],[o,.3],[o,1.6],[o,H]],wsh=(o,y)=>(.66+.34*Math.min(1,y/1.6))*(1-.1*Math.max(0,y-(H-1)));
 sweep(wallP(-W/2),0xfaf8f4,plaster,wsh);sweep(wallP(W/2),0xfaf8f4,plaster,wsh);
@@ -186,14 +186,14 @@ function pictureLight(g,ww,hh){   // black bar light on two arms above the frame
  const gl=new THREE.Mesh(new THREE.PlaneGeometry(Math.max(ww*1.5,1.3),hh+1.1),glowMat);gl.position.set(0,.18,-.03);g.add(gl)}
 function hang(parent,wk,pos,face,list,md,o){
  const m=/(\d+(?:\.\d+)?)\s*×\s*(\d+(?:\.\d+)?)/.exec(wk[1])||[0,30,40],kf=Math.min(1,2.6/(m[1]*.03),3/(m[2]*.03)),ww=m[1]*.03*kf,hh=m[2]*.03*kf,
-  y=clamp({h:H-.45-hh/2,l:.4+hh/2,u:1.4,m:1.75}[md||'m'],.25+hh/2,H-.25-hh/2);
+  y=clamp(1.65,.25+hh/2,H-.25-hh/2);
  pos=pos.clone();pos.y=y;face=face.clone();face.y=y;
  const g=new THREE.Group();g.position.copy(pos);g.lookAt(face);
  const sh=new THREE.Mesh(new THREE.PlaneGeometry((ww+.18)/.6,(hh+.18)/.6),shMat);sh.position.set(0,-.07,-.036);g.add(sh);
  const f=new THREE.Mesh(new THREE.BoxGeometry(o?ww+.08:ww+.18,o?hh+.08:hh+.18,.05),frameMat);f.position.z=o?-.03:-.035;g.add(f);
  if(!o){const mt=new THREE.Mesh(new THREE.PlaneGeometry(ww+.09,hh+.09),matMat);mt.position.z=-.005;g.add(mt)}
  const geo=new THREE.PlaneGeometry(ww,hh);
- if(wk[4]!=null){const a=ART[wk[4]],p=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:a.t}));p.userData={w:wk,cv:a.c};g.add(p);list.push(p)}
+ if(wk[4]!=null){const a=ART[wk[4]],p=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:a.t,roughness:.88,metalness:0}));p.userData={w:wk,cv:a.c};g.add(p);list.push(p)}
  else g.add(new THREE.Mesh(geo,M(0xe9e6e0)));
  if(o)pictureLight(g,ww,hh);
  parent.add(g)}
@@ -377,7 +377,7 @@ const psEmbedded=new URLSearchParams(location.search).get('embed')==='1';
 let galleryChannel=null;
 function clearGalleryWorks(){
  try{ART.forEach(x=>x.t&&x.t.dispose());ART.length=0}catch(e){}
- COLS.forEach(c=>{c.w=Array.from({length:20},(_,i)=>EMPTY(i));c.l=layoutFor(20);c.s='Basotho visual art'});
+ COLS.forEach(c=>{c.w=Array.from({length:36},(_,i)=>EMPTY(i));c.l=layoutFor(36);c.s='Basotho visual art'});
  SQ.slice(1).forEach((r,i)=>{r.w=Array.from({length:16},(_,k)=>EMPTY(k+i+1))});
  rehang();
 }
@@ -418,7 +418,7 @@ function makeArt(url,ar){ar=ar&&isFinite(ar)?Math.min(5,Math.max(.2,ar)):.707;co
 const fmtCm=v=>String(Math.round(v*10)/10);
 const perm=n=>{const a=Array.from({length:n},(_,i)=>i),r=rnd(5);for(let i=n-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const EMPTY=k=>['Open slot',['30 × 40','21 × 30','40 × 50','42 × 59','50 × 70'][k%5]+' cm','','Coming soon'];
-const layoutFor=n=>Array.from({length:n},(_,k)=>{const r=rnd(k*7919+13);r();return[.4+k*9.6/n+(r()-.5)*.3,r()<.5?1:-1,'hmulm'[Math.floor(r()*5)]]});
+const layoutFor=n=>Array.from({length:n},(_,k)=>{const progress=n<=1?.5:k/(n-1),u=.085+progress*.86,doors=[{u:.79,side:1},{u:.865,side:-1},{u:.94,side:1}];let side=k%2?1:-1;const door=doors.find(d=>Math.abs(d.u-u)<.025);if(door&&side===door.side)side=-door.side;return[(u-ST(0))/.065,side,'m']});
 function rehang(){const c0=COLS[0];WG.children.slice().forEach(c=>WG.remove(c));P.length=0;
  c0.w.forEach((w,j)=>{const l=c0.l[j],f=fr(ST(0)+l[0]*.065),s=l[1],pos=f.p.clone().addScaledVector(f.n,s*(W/2-.04));pos.y=1.75;hang(WG,w,pos,pos.clone().addScaledVector(f.n,-s),P,l[2])});cur=-1}
 const displaySize=x=>Number(x.width_cm)>0&&Number(x.height_cm)>0?fmtCm(x.width_cm)+' × '+fmtCm(x.height_cm)+' cm':'Size not provided';
@@ -440,11 +440,11 @@ PS.load=async()=>{
   try{const{data:an}=await PS.sb.from('profiles').select('id,display_name').eq('approved',true),nm={};(an||[]).forEach(a=>nm[a.id]=a.display_name);data.forEach(x=>{x.artist_name=x.artist_credit||nm[x.credited_profile_id||x.artist_id]||'Basotho artist';if(x.credited_profile_id)x.artist_profile_id=x.credited_profile_id})}catch(e){data.forEach(x=>{x.artist_name=x.artist_credit||'Basotho artist';if(x.credited_profile_id)x.artist_profile_id=x.credited_profile_id})}
   const cd=data.filter(x=>!Number(x.room));
   if(cd.length){
-   const total=Math.max(20,cd.length+PS_CONFIG.OPEN_SLOTS,...cd.map(x=>x.slot==null?0:Number(x.slot)+1)),slots=Array(total).fill(null),free=perm(total);
+   const total=Math.max(36,cd.length+PS_CONFIG.OPEN_SLOTS,...cd.map(x=>x.slot==null?0:Number(x.slot)+1)),slots=Array(total).fill(null),free=perm(total);
    cd.forEach(x=>{if(x.slot!=null&&!slots[Number(x.slot)])slots[Number(x.slot)]=x});
    cd.forEach(x=>{if(!slots.includes(x)){const i=free.find(k=>!slots[k]);if(i!=null)slots[i]=x}});
    COLS[0].w=slots.map((x,k)=>x?rowTuple(x,arOf(x)):EMPTY(k));COLS[0].l=layoutFor(total);COLS[0].s='Basotho art · '+cd.length+' works';
-  }else{COLS[0].w=Array.from({length:20},(_,k)=>EMPTY(k));COLS[0].l=layoutFor(20);COLS[0].s='Basotho art · 0 works'}
+  }else{COLS[0].w=Array.from({length:36},(_,k)=>EMPTY(k));COLS[0].l=layoutFor(36);COLS[0].s='Basotho art · 0 works'}
   rehang();
   [1,2,3].forEach(r=>{const rows=data.filter(x=>Number(x.room)===r);if(!rows.length){SQ[r].w=Array.from({length:16},(_,k)=>EMPTY(k+r));return}
    const total=Math.min(ROOMCAP,Math.max(16,...rows.map(x=>x.slot==null?0:Number(x.slot)+1))),slots=Array(total).fill(null);
