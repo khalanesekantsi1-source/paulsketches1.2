@@ -118,7 +118,7 @@ const LESSONS=['Spot, Line, Dot','Light and shade','Shapes first','Curves and mo
 const W=7,H=4.4,N=320,RX=200,RR=7,$=id=>document.getElementById(id),clamp=(v,a,b)=>Math.min(Math.max(v,a),b);
 const rnd=s=>()=>(s=(s*16807)%2147483647)/2147483647;
 const ART=IMGS.map(u=>{const c=document.createElement('canvas');c.width=480;c.height=679;const g=c.getContext('2d');g.fillStyle='#efe8d6';g.fillRect(0,0,480,679);
- const t=new THREE.CanvasTexture(c);t.anisotropy=4;const i=new Image();i.onload=()=>{g.drawImage(i,0,0);t.needsUpdate=true};i.src=u;return{c,t}});
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;const i=new Image();i.onload=()=>{g.drawImage(i,0,0);t.needsUpdate=true};i.src=u;return{c,t}});
 const sc=new THREE.Scene();sc.background=new THREE.Color(0x29231f);sc.fog=new THREE.Fog(0x29231f,10,42);
 const cam=new THREE.PerspectiveCamera(70,1,.1,60);
 const ren=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.78;ren.setPixelRatio(Math.min(window.devicePixelRatio||1,window.matchMedia("(max-width: 760px)").matches?1.25:1.75));
@@ -193,7 +193,7 @@ function hang(parent,wk,pos,face,list,md,o){
  const f=new THREE.Mesh(new THREE.BoxGeometry(o?ww+.08:ww+.18,o?hh+.08:hh+.18,.05),frameMat);f.position.z=o?-.03:-.035;g.add(f);
  if(!o){const mt=new THREE.Mesh(new THREE.PlaneGeometry(ww+.09,hh+.09),matMat);mt.position.z=-.005;g.add(mt)}
  const geo=new THREE.PlaneGeometry(ww,hh);
- if(wk[4]!=null){const a=ART[wk[4]],p=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:a.t,roughness:.88,metalness:0}));p.userData={w:wk,cv:a.c};g.add(p);list.push(p)}
+ if(wk[4]!=null){const a=ART[wk[4]],p=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:a.t,toneMapped:false}));p.userData={w:wk,cv:a.c};g.add(p);list.push(p)}
  else g.add(new THREE.Mesh(geo,M(0xe9e6e0)));
  if(o)pictureLight(g,ww,hh);
  parent.add(g)}
