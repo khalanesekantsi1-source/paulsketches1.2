@@ -15,9 +15,9 @@ export default async function ArtistPage({ params }: PageProps) {
 
   const { data: artist } = await db
     .from("profiles")
-    .select("id,display_name,bio,district,mediums,art_forms,website,instagram,avatar_path,profile_theme")
+    .select("id,display_name,bio,district,mediums,art_forms,website,instagram,avatar_path,profile_theme,role")
     .eq("id", id)
-    .eq("role", "artist")
+    .in("role", ["artist", "admin"])
     .eq("approved", true)
     .maybeSingle();
 
@@ -25,19 +25,24 @@ export default async function ArtistPage({ params }: PageProps) {
 
   const { data: works } = await db
     .from("artworks")
-    .select("id,title,slug,category,medium,description,thumb_path,image_path,artist_credit,status,price_amount,currency,width_cm,height_cm,year_created,materials,technique,created_at")
+    .select("id,title,slug,category,medium,description,thumb_path,image_path,artist_credit,artist_id,credited_profile_id,status,price_amount,currency,width_cm,height_cm,year_created,materials,technique,created_at")
     .eq("published", true)
     .or("artist_id.eq." + id + ",credited_profile_id.eq." + id)
     .order("created_at", { ascending: false })
     .limit(60);
 
-  const pieces = (works || []).map((work) => ({
+  const name = artist.display_name || "Independent artist";
+  const creditedWorks = (works || []).filter((work) =>
+    work.credited_profile_id === id ||
+    (work.artist_credit || "").trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase() ||
+    (work.artist_id === id && !(work.artist_credit || "").trim())
+  );
+  const pieces = creditedWorks.map((work) => ({
     ...work,
     image: work.thumb_path || work.image_path
       ? db.storage.from("artworks").getPublicUrl(work.thumb_path || work.image_path).data.publicUrl
       : null,
   }));
-  const name = artist.display_name || "Independent artist";
   const forms = [...new Set([...(artist.art_forms || []), ...(artist.mediums || [])])];
 
   return (
@@ -50,7 +55,7 @@ export default async function ArtistPage({ params }: PageProps) {
         <div className="artist-profile-heading">
           <div className="artist-avatar" aria-label={name + " profile initials"}>{initials(name)}</div>
           <div className="artist-profile-title">
-            <span className="artist-approved-label"><span aria-hidden="true">✓</span> Approved artist</span>
+            <span className="artist-approved-label"><span aria-hidden="true">✓</span> Approved artist{artist.role === "admin" ? " · Platform admin" : ""}</span>
             <h1>{name}</h1>
             <p>{forms.slice(0, 3).join(" · ") || "Basotho independent artist"}{artist.district ? " · " + artist.district + ", Lesotho" : " · Lesotho"}</p>
           </div>
