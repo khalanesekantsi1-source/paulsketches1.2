@@ -11,14 +11,14 @@ canvas.g{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:
 header{position:fixed;top:0;left:0;right:0;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 10px) 8px 8px;background:linear-gradient(#29231fee,#29231f00);pointer-events:none}
 header b{letter-spacing:.3em;font-size:14px}
 nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin-top:6px;pointer-events:auto}
-nav a{font-size:11px;letter-spacing:.15em;text-transform:uppercase;cursor:pointer;color:#111}
+nav a{font-size:11px;letter-spacing:.15em;text-transform:uppercase;cursor:pointer;color:#eee5d9}
 #cap{position:fixed;left:0;right:0;bottom:0;text-align:center;padding:30px 8px calc(env(safe-area-inset-bottom,0px) + 30px);background:linear-gradient(#29231f00,#29231fee 40%);pointer-events:none}
-#cap small{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#555}
+#cap small{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#cbbda8}
 #cap h2{margin:4px 0 8px;font-size:22px;letter-spacing:.05em;text-transform:uppercase}
 #cap div{pointer-events:auto;font-size:11px;letter-spacing:.15em;text-transform:uppercase}
-#cap button{background:none;border:0;font-size:18px;cursor:pointer;color:#111;padding:4px 14px}
+#cap button{background:none;border:0;font-size:18px;cursor:pointer;color:#eee5d9;padding:4px 14px}
 #cap u{cursor:pointer}
-footer{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);font-size:10px;color:#555;letter-spacing:.1em}
+footer{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);font-size:10px;color:#cbbda8;letter-spacing:.1em}
 footer label{cursor:pointer;margin-left:10px}
 #p{position:fixed;left:0;right:0;bottom:0;max-height:88%;overflow:auto;background:var(--pbg);color:var(--pfg);padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 22px);box-shadow:0 -6px 30px #0003;display:none;border-radius:14px 14px 0 0}
 #p.f{top:0;max-height:none;border-radius:0;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:color-mix(in srgb,var(--pbg) 88%,transparent);backdrop-filter:blur(14px)}
@@ -37,14 +37,14 @@ footer label{cursor:pointer;margin-left:10px}
 #home{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#29231f;color:#eee5d9;text-align:center;padding:24px;transition:opacity .7s,transform .7s,filter .7s}
 #home.o{opacity:0;pointer-events:none;transform:scale(1.06);filter:blur(8px)}
 #home h1{font-size:clamp(24px,7vw,44px);letter-spacing:.3em;margin:0;font-weight:400}
-#home p{margin:0 0 18px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#666}
-#home button{width:min(300px,80vw);padding:16px;border:1px solid #111;background:linear-gradient(#111,#111) no-repeat 0 0/0 100%;border-radius:40px;font-size:13px;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;color:#111;position:relative;opacity:0;transform:translateY(18px);animation:up .45s cubic-bezier(.2,.7,.2,1) forwards;transition:background-size .4s,color .4s}
-#home button:hover,#home button:focus-visible{background-size:100% 100%;color:#f2efe9}
+#home p{margin:0 0 18px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#cbbda8}
+#home button{width:min(300px,80vw);padding:16px;border:1px solid #eee5d9;background:linear-gradient(#eee5d9,#eee5d9) no-repeat 0 0/0 100%;border-radius:40px;font-size:13px;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;color:#eee5d9;position:relative;opacity:0;transform:translateY(18px);animation:up .45s cubic-bezier(.2,.7,.2,1) forwards;transition:background-size .4s,color .4s}
+#home button:hover,#home button:focus-visible{background-size:100% 100%;color:#29231f}
 #home button:nth-of-type(1){animation-delay:.15s}#home button:nth-of-type(2){animation-delay:.25s}
 #hc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #home>*:not(canvas){position:relative;z-index:1}
 #home h1 span{display:inline-block;opacity:0;transform:translateY(26px) rotate(5deg);filter:blur(6px);animation:rise .9s cubic-bezier(.2,.7,.2,1) forwards}
-#ul{width:min(260px,60vw);height:12px;fill:none;stroke:#111;stroke-width:2;stroke-linecap:round}
+#ul{width:min(260px,60vw);height:12px;fill:none;stroke:#eee5d9;stroke-width:2;stroke-linecap:round}
 #ul path{stroke-dasharray:320;stroke-dashoffset:320;animation:draw 1s ease .3s forwards}
 #home p{opacity:0;animation:fade .6s ease .35s forwards}
 @keyframes rise{to{opacity:1;transform:none;filter:none}}
@@ -52,7 +52,7 @@ footer label{cursor:pointer;margin-left:10px}
 @keyframes fade{to{opacity:1}}
 @keyframes up{to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#home *{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}#ul path{stroke-dashoffset:0}}
-#role{display:block;font-size:10px;letter-spacing:.2em;color:#555;text-transform:uppercase;margin-top:2px}
+#role{display:block;font-size:10px;letter-spacing:.2em;color:#cbbda8;text-transform:uppercase;margin-top:2px}
 .wm{position:relative;display:inline-block}
 .wm::after{content:attr(data-t);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;letter-spacing:.3em;text-transform:uppercase;color:#fff8;text-shadow:0 0 6px #0005;transform:rotate(-24deg);pointer-events:none}
 .bd{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#999}.bd.available{background:#3fa34d}.bd.reserved{background:#e0a030}.bd.sold{background:#d04545}
@@ -63,9 +63,9 @@ footer label{cursor:pointer;margin-left:10px}
 #p{z-index:30}
 #pvw{display:none;margin:10px auto;border:1px dashed var(--pfg);overflow:hidden;background:#e9e6e0}
 #hl{display:none;flex-direction:column;align-items:center;gap:10px}
-#hl input{width:min(300px,80vw);box-sizing:border-box;padding:14px 18px;border:1px solid #111;border-radius:40px;background:transparent;color:#111;font:inherit;font-size:13px;letter-spacing:.08em;text-align:center}
-#hl a{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:#666;cursor:pointer;text-decoration:underline}
-#hlm{min-height:1.2em;max-width:min(300px,80vw);font-size:12px;color:#8a3030;letter-spacing:.04em}
+#hl input{width:min(300px,80vw);box-sizing:border-box;padding:14px 18px;border:1px solid #eee5d9;border-radius:40px;background:transparent;color:#eee5d9;font:inherit;font-size:13px;letter-spacing:.08em;text-align:center}
+#hl a{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:#cbbda8;cursor:pointer;text-decoration:underline}
+#hlm{min-height:1.2em;max-width:min(300px,80vw);font-size:12px;color:#f0a098;letter-spacing:.04em}
 #hl button{animation-delay:.05s!important}
 #fade{position:fixed;inset:0;background:#0c0c0e;opacity:0;pointer-events:none;transition:opacity .35s;z-index:40}
 #p h4{margin:16px 0 4px;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
@@ -86,6 +86,7 @@ footer label{cursor:pointer;margin-left:10px}
 .ck{display:flex;flex-wrap:wrap;gap:6px 12px;margin:6px 0}
 #p .ck label,#p label.ck1{display:inline-flex;align-items:center;gap:6px;width:auto;border:0;padding:0;margin:4px 0;font-size:13px;color:var(--pfg)}
 #p .ck input,#p label.ck1 input{width:auto;margin:0}
+@media(max-width:600px){header b{font-size:12px;letter-spacing:.22em}nav{gap:6px 12px}nav a{font-size:10px;letter-spacing:.11em}#cap{padding:26px 10px calc(env(safe-area-inset-bottom,0px) + 34px)}#cap h2{font-size:19px}footer{left:0;right:0;text-align:center;font-size:9px}#ft{display:none}}
 </style></head><body>
 <canvas class="g" id="gl"></canvas>
 <div id="home"><canvas id="hc"></canvas><h1 aria-label="Paulssketches">PAULSSKETCHES</h1><svg id="ul" viewBox="0 0 300 12" aria-hidden="true"><path d="M4 8C60 2 120 11 180 5S270 7 296 4"/></svg><p>Basotho art · visual arts and crafts</p><button data-r="viewer">Enter the 3D gallery</button><form id="hl" autocomplete="on"><div id="hlt" style="font-size:12px;letter-spacing:.25em;text-transform:uppercase"></div><input id="hle" type="email" placeholder="Artist email" autocomplete="username"><input id="hlp" type="password" placeholder="Password" autocomplete="current-password" required><input id="hlc" type="password" placeholder="Repeat password" autocomplete="new-password"><div id="hlm" role="alert"></div><button type="submit">Enter</button><button type="button" id="hlb">Back</button><a id="hlr">Reset password</a><a id="hls2"></a></form></div>
