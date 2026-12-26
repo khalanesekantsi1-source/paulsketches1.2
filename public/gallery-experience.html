@@ -121,7 +121,7 @@ const ART=IMGS.map(u=>{const c=document.createElement('canvas');c.width=480;c.he
  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;const i=new Image();i.onload=()=>{g.drawImage(i,0,0);t.needsUpdate=true};i.src=u;return{c,t}});
 const sc=new THREE.Scene();sc.background=new THREE.Color(0x29231f);sc.fog=new THREE.Fog(0x29231f,10,42);
 const cam=new THREE.PerspectiveCamera(70,1,.1,60);
-const ren=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.78;ren.setPixelRatio(Math.min(window.devicePixelRatio||1,window.matchMedia("(max-width: 760px)").matches?1.25:1.75));
+const ren=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true});ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.9;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.setPixelRatio(Math.min(window.devicePixelRatio||1,window.matchMedia("(max-width: 760px)").matches?1.25:1.75));
 const M=(c,s)=>new THREE.MeshBasicMaterial({color:c,side:s||THREE.FrontSide});
 // ---- the curved corridor ----
 const curve=new THREE.CatmullRomCurve3([[0,0,8],[0,0,-14],[12,0,-34],[30,0,-44],[50,0,-40],[60,0,-24],[54,0,-6],[40,0,2]].map(a=>new THREE.Vector3(...a)));
@@ -134,6 +134,9 @@ const woodTex=cvs(512,512,g=>{const r=rnd(7);
   for(let q=0;q<40;q++){g.fillStyle='rgba(90,50,20,'+r()*.08+')';g.fillRect(x+r()*w,y+r()*64,20+r()*60,1)}
   g.fillStyle='#0002';g.fillRect(x,y,2,64);x+=w}g.fillStyle='#0003';g.fillRect(0,y,512,2)}});
 const plaster=cvs(256,256,(g)=>{const r=rnd(11);g.fillStyle='#fff';g.fillRect(0,0,256,256);for(let i=0;i<3500;i++){g.fillStyle='rgba(60,50,40,'+r()*.06+')';g.fillRect(r()*256,r()*256,1+r()*2,1+r()*2)}});
+// Grayscale height maps give the timber and plaster subtle physical surface relief.
+const woodBump=cvs(512,512,g=>{const r=rnd(23);g.fillStyle='rgb(128,128,128)';g.fillRect(0,0,512,512);for(let y=0;y<512;y+=3){g.fillStyle='rgba(35,25,18,'+(0.08+r()*.16)+')';g.fillRect(0,y,512,1);for(let j=0;j<24;j++){g.fillStyle='rgba(245,235,220,'+(r()*.12)+')';g.fillRect(r()*512,y+r()*3,18+r()*90,1)}}});
+const plasterBump=cvs(256,256,g=>{const r=rnd(29);g.fillStyle='rgb(128,128,128)';g.fillRect(0,0,256,256);for(let i=0;i<5200;i++){const v=90+Math.floor(r()*80);g.fillStyle='rgba('+v+','+v+','+v+','+(0.12+r()*.2)+')';g.fillRect(r()*256,r()*256,1+r()*3,1+r()*3)}});
 const aoTex=cvs(8,128,(g)=>{const gr=g.createLinearGradient(0,0,0,128);gr.addColorStop(0,'#e4e4e4');gr.addColorStop(.12,'#fff');gr.addColorStop(.6,'#fff');gr.addColorStop(1,'#9a9a9a');g.fillStyle=gr;g.fillRect(0,0,8,128)});
 const shTex=cvs(128,128,g=>{g.shadowColor='rgba(0,0,0,.75)';g.shadowBlur=16;g.shadowOffsetX=300;g.fillStyle='#000';g.fillRect(25.5-300,25.5,77,77)});
 const blobTex=cvs(128,128,g=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(0,0,0,.55)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,128,128)});
@@ -141,14 +144,14 @@ const poolTex=cvs(128,128,g=>{const r=g.createRadialGradient(64,64,0,64,64,64);r
 const shMat=new THREE.MeshBasicMaterial({map:shTex,transparent:true,depthWrite:false}),blobMat=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false});
 const frameMat=S(0x30241d,0,.62),matMat=S(0xf7f4ee,0,.95);
 // lighting: soft sky/floor light plus two lamps that travel with the visitor
-sc.add(new THREE.HemisphereLight(0xd8c8b6,0x594638,.42),new THREE.AmbientLight(0xffffff,.12));const galleryKey=new THREE.DirectionalLight(0xffe3c2,.42);galleryKey.position.set(-3,7,6);sc.add(galleryKey);const galleryFill=new THREE.DirectionalLight(0xe2d5c7,.12);galleryFill.position.set(4,3,-5);sc.add(galleryFill);
+sc.add(new THREE.HemisphereLight(0xd8c8b6,0x594638,.34),new THREE.AmbientLight(0xffffff,.1));const galleryKey=new THREE.DirectionalLight(0xffdfbd,.72);galleryKey.position.set(-3,7,6);galleryKey.castShadow=true;galleryKey.shadow.mapSize.set(1024,1024);galleryKey.shadow.camera.near=.5;galleryKey.shadow.camera.far=70;galleryKey.shadow.camera.left=-32;galleryKey.shadow.camera.right=32;galleryKey.shadow.camera.top=24;galleryKey.shadow.camera.bottom=-24;galleryKey.shadow.bias=-.00025;sc.add(galleryKey);const galleryFill=new THREE.DirectionalLight(0xe2d5c7,.16);galleryFill.position.set(4,3,-5);sc.add(galleryFill);
 const lamp=new THREE.Object3D(),lamp2=new THREE.Object3D();
 const vault=o=>H+1.1*Math.sqrt(Math.max(0,1-(2*o/W)**2));
 function sweep(prof,col,tex,sh,rg){const pos=[],uv=[],idx=[],cl=[],K=prof.length,cc=new THREE.Color(col==null?0xffffff:col);
  for(let i=0;i<=N;i++){const f=fr(i/N);prof.forEach(([o,y],k)=>{pos.push(f.p.x+f.n.x*o,y,f.p.z+f.n.z*o);uv.push(i/N*L/3.5,k/(K-1)*2);const m=sh?sh(o,y):1;cl.push(cc.r*m,cc.g*m,cc.b*m)});
   if(i<N)for(let k=0;k<K-1;k++){const a=i*K+k,b=a+K;idx.push(a,a+1,b,a+1,b+1,b)}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));g.setIndex(idx);g.computeVertexNormals();
- sc.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,map:tex||null,roughness:rg==null?.92:rg,metalness:0,side:THREE.DoubleSide})))}
+ const bump=tex===woodTex?woodBump:(tex===plaster?plasterBump:null);const mat=new THREE.MeshStandardMaterial({vertexColors:true,map:tex||null,bumpMap:bump||null,bumpScale:tex===woodTex?.055:.035,roughness:rg==null?.92:rg,metalness:0,side:THREE.DoubleSide});const mesh=new THREE.Mesh(g,mat);mesh.castShadow=true;mesh.receiveShadow=true;sc.add(mesh)}
 // glossy wood floor, darker toward the walls
 const FP=[];for(let k=0;k<=8;k++)FP.push([-W/2+W*k/8,0]);
 sweep(FP,0xffffff,woodTex,o=>.6+.4*(1-(2*o/W)**2),.62);
@@ -162,9 +165,12 @@ sweep(VP,0x9d9286,plaster,()=>.94);
 // white arched ribs across the ceiling
 const nr=Math.round(L/5.5);
 for(let i=0;i<nr;i++){const f=fr((i+.5)/nr),pts=VP.map(([o,y])=>new THREE.Vector3(f.p.x+f.n.x*o,y-.04,f.p.z+f.n.z*o));
- sc.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,.09,6),S(0xffffff)))}
+ sc.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,.085,8),S(0x6d5745,THREE.DoubleSide,.78)))}
 // track lights, spotlights and warm pools of light on the floor
 [-1,1].forEach(s=>{const y=vault(2.2)-.03;sweep([[s*2.15,y],[s*2.25,y]],0x333333)});
+// Repeating timber pilasters and recessed wall bays make the corridor read as built architecture.
+const pilasterMat=S(0x574336,THREE.DoubleSide,.72),panelMat=S(0x8d7864,THREE.DoubleSide,.88);
+for(let i=1;i<Math.floor(L/2.8);i++){const f=fr(i/Math.floor(L/2.8));[-1,1].forEach(side=>{const p=f.p.clone().addScaledVector(f.n,side*(W/2-.055));const post=new THREE.Mesh(new THREE.BoxGeometry(.13,H-.22,.16),pilasterMat);post.position.set(p.x,H/2,p.z);post.rotation.y=Math.atan2(f.t.x,f.t.z);post.castShadow=true;post.receiveShadow=true;sc.add(post);const inset=new THREE.Mesh(new THREE.BoxGeometry(.035,H-.55,.025),panelMat);inset.position.set(p.x-side*.085,H/2,p.z);inset.rotation.y=post.rotation.y;sc.add(inset)})}
 const nS=Math.floor(L/3.2),spots=new THREE.InstancedMesh(new THREE.CylinderGeometry(.07,.09,.28,8),M(0x2a2a2a),nS*2),
  pools=new THREE.InstancedMesh(new THREE.PlaneGeometry(2.8,2.8),new THREE.MeshBasicMaterial({map:poolTex,color:0xffe3b0,transparent:true,opacity:.16,depthWrite:false,blending:THREE.AdditiveBlending}),nS*2),dm=new THREE.Object3D(),dp=new THREE.Object3D();
 dp.rotation.x=-Math.PI/2;
@@ -190,13 +196,16 @@ function hang(parent,wk,pos,face,list,md,o){
  pos=pos.clone();pos.y=y;face=face.clone();face.y=y;
  const g=new THREE.Group();g.position.copy(pos);g.lookAt(face);
  const sh=new THREE.Mesh(new THREE.PlaneGeometry((ww+.18)/.6,(hh+.18)/.6),shMat);sh.position.set(0,-.07,-.036);g.add(sh);
- const f=new THREE.Mesh(new THREE.BoxGeometry(o?ww+.08:ww+.18,o?hh+.08:hh+.18,.05),frameMat);f.position.z=o?-.03:-.035;g.add(f);
+ const f=new THREE.Mesh(new THREE.BoxGeometry(o?ww+.08:ww+.18,o?hh+.08:hh+.18,.065),frameMat);f.position.z=o?-.035:-.04;f.castShadow=true;f.receiveShadow=true;g.add(f);
+ // Four raised timber mouldings create a visible bevelled frame edge rather than a flat dark rectangle.
+ const trim=S(0x76553b,THREE.DoubleSide,.48),tw=.055,th=.055,fw=o?ww+.08:ww+.18,fh=o?hh+.08:hh+.18;
+ [[fw,tw,0,fh/2-.012],[fw,tw,0,-fh/2+.012],[tw,fh,fw/2-.012,0],[tw,fh,-fw/2+.012,0]].forEach(([x,y,px,py])=>{const rail=new THREE.Mesh(new THREE.BoxGeometry(x,y,.025),trim);rail.position.set(px,py,.012);rail.castShadow=true;g.add(rail)});
  if(!o){const mt=new THREE.Mesh(new THREE.PlaneGeometry(ww+.09,hh+.09),matMat);mt.position.z=-.005;g.add(mt)}
  const geo=new THREE.PlaneGeometry(ww,hh);
  if(wk[4]!=null){const a=ART[wk[4]],p=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:a.t,toneMapped:false}));p.userData={w:wk,cv:a.c};g.add(p);list.push(p)}
  else g.add(new THREE.Mesh(geo,M(0xe9e6e0)));
  if(o)pictureLight(g,ww,hh);
- parent.add(g)}
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});parent.add(g)}
 function label(txt,pos,face,w){const c=document.createElement('canvas');c.width=640;c.height=96;const t=c.getContext('2d');t.fillStyle='#555';t.font='bold 46px Helvetica,Arial';t.textAlign='center';t.fillText(txt.toUpperCase(),320,64);
  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*.15),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}));m.position.copy(pos);m.lookAt(face);sc.add(m)}
 const ST=i=>.07,CEN=i=>.5;
