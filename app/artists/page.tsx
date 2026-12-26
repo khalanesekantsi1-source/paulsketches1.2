@@ -7,9 +7,9 @@ export default async function ArtistsPage() {
   if (db) {
     const { data } = await db
       .from("profiles")
-      .select("id,display_name,bio,district,mediums,art_forms,instagram,website")
+      .select("id,display_name,bio,district,mediums,art_forms,instagram,website,role")
       .eq("approved", true)
-      .eq("role", "artist")
+      .in("role", ["artist", "admin"])
       .order("display_name");
     artists = data || [];
   }
@@ -27,7 +27,7 @@ export default async function ArtistsPage() {
             const forms = [...new Set([...(artist.art_forms || []), ...(artist.mediums || [])])];
             return (
               <Link className="artist-directory-card" key={artist.id} href={"/artists/" + artist.id}>
-                <span className="mono">VERIFIED ARTIST · {artist.district || "LESOTHO"}</span>
+                <span className="mono">VERIFIED ARTIST{artist.role === "admin" ? " · PLATFORM ADMIN" : ""} · {artist.district || "LESOTHO"}</span>
                 <h2>{artist.display_name || "Independent artist"}</h2>
                 <p>{artist.bio || "Artist profile. Explore their published portfolio and creative practice."}</p>
                 <span className="mono">{forms.length ? forms.join(" · ") : "CREATIVE PRACTICE"}</span>
