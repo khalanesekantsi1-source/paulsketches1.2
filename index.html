@@ -34,7 +34,7 @@ footer label{cursor:pointer;margin-left:10px}
 .cd i{display:flex;height:150px;border-radius:10px;background:#d9d9d9;align-items:center;justify-content:center;font-style:normal;font-size:40px;color:#fff}
 .cd b{display:block;margin-top:8px;font-size:14px}.cd span{font-size:11px;color:var(--pmut)}
 @media(min-width:700px){#p:not(.f){left:auto;right:20px;bottom:20px;width:380px;border-radius:14px}}
-#home{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#f2efe9;color:#111;text-align:center;padding:24px;transition:opacity .7s,transform .7s,filter .7s}
+#home{display:none;position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#f2efe9;color:#111;text-align:center;padding:24px;transition:opacity .7s,transform .7s,filter .7s}
 #home.o{opacity:0;pointer-events:none;transform:scale(1.06);filter:blur(8px)}
 #home h1{font-size:clamp(24px,7vw,44px);letter-spacing:.3em;margin:0;font-weight:400}
 #home p{margin:0 0 18px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#666}
@@ -405,7 +405,7 @@ async function communityPanel(){
  pn.querySelectorAll('[data-person-follow]').forEach(b=>b.onclick=()=>socialToggleFollow(b.dataset.personFollow,communityPanel));
 }
 
-const NAV=[['Originals',()=>{mode='c';tU=.1;cap()}],['Rooms',roomsPanel],['Discovery',discoveryPanel],['Community',communityPanel],['Artists',artistsPanel],['Custom Artwork',custom],['About',about],['Sketches',lessons]];
+const NAV=[['Originals',()=>{mode='c';tU=.1;cap()}],['Rooms',roomsPanel],['Discovery',discoveryPanel],['Community',communityPanel],['Artists',artistsPanel],['Artist Login',()=>{const h=$('home');h.classList.remove('o');h.style.display='flex';artistLogin()}],['Custom Artwork',custom],['About',about],['Sketches',lessons]];
 function go(i){mode='c';tU=CEN(i);cap()}
 NAV.forEach(([n,f])=>{const a=document.createElement('a');a.textContent=n;a.onclick=()=>{close_();f()};$('nav').appendChild(a)});
 function tick(t){
