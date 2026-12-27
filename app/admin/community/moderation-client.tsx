@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-type Post = { id:string; author_id:string; body:string; image_path:string|null; status:string; review_note:string|null; created_at:string; profiles:{display_name:string|null;district:string|null}|null };
+type Post = { id:string; author_id:string; body:string; image_path:string|null; status:string; review_note:string|null; created_at:string; profiles:{display_name:string|null;district:string|null}[]|null };
 export default function CommunityModerationClient({posts:initial,loadError}:{posts:Post[];loadError:string}) {
  const [posts,setPosts]=useState(initial); const [notes,setNotes]=useState<Record<string,string>>({}); const [busy,setBusy]=useState(""); const [message,setMessage]=useState("");
  const db=createClient();
@@ -24,7 +24,7 @@ export default function CommunityModerationClient({posts:initial,loadError}:{pos
   {loadError&&<p className="form-message" role="alert">{loadError}</p>}{message&&<p className="form-message" role="status">{message}</p>}
   <div className="community-feed-heading"><h2>Pending posts ({posts.length})</h2></div>
   {posts.length?posts.map(post=><article className="panel community-post" key={post.id}>
-   <div className="community-post-head"><div><strong>{post.profiles?.display_name||"Artist account"}</strong><small>{post.profiles?.district||"District not provided"} · {new Date(post.created_at).toLocaleString()}</small></div><span className="community-status community-status-pending">Awaiting review</span></div>
+   <div className="community-post-head"><div><strong>{post.profiles?.[0]?.display_name||"Artist account"}</strong><small>{post.profiles?.[0]?.district||"District not provided"} · {new Date(post.created_at).toLocaleString()}</small></div><span className="community-status community-status-pending">Awaiting review</span></div>
    <p className="community-post-body">{post.body}</p>{post.image_path&&<img className="community-post-image" src={imageUrl(post.image_path)} alt="Image attached to pending community post"/>}
    <label className="form-field">Review note (required if rejecting)<textarea rows={2} maxLength={500} value={notes[post.id]||""} onChange={e=>setNotes(current=>({...current,[post.id]:e.target.value}))} placeholder="Optional feedback for the artist"/></label>
    <div className="hero-actions"><button className="button" disabled={Boolean(busy)} onClick={()=>review(post,"approved")}>{busy===post.id?"Saving…":"Approve and publish"}</button><button className="button secondary" disabled={Boolean(busy)} onClick={()=>review(post,"rejected")}>Reject post</button></div>
