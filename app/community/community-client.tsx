@@ -18,7 +18,7 @@ export default function CommunityClient({ posts: initialPosts, user, loadError }
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const db = createClient();
-  const canPost = Boolean(user.id && (user.role === "admin" || user.approved));
+  const canPost = Boolean(user.id && user.role === "artist" && user.approved);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
