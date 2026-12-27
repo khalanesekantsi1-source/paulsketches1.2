@@ -47,6 +47,7 @@ async function SiteHeader() {
       <Link className="wordmark" href="/" aria-label="Paulssketches home">PAULS<span>SKETCHES</span></Link>
       <nav aria-label="Main navigation">
         <Link className="nav-gallery" href="/gallery">3D Gallery</Link>
+        <Link href="/community.html">Community</Link>
         <Link href="/discover">Discover</Link>
         <Link href="/artists">Artists</Link>
       </nav>
