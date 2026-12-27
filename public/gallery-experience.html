@@ -230,7 +230,7 @@ function label(txt,pos,face,w){const c=document.createElement('canvas');c.width=
  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*.15),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}));m.position.copy(pos);m.lookAt(face);sc.add(m)}
 const ST=i=>.07,CEN=i=>.5;
 COLS.forEach((c,i)=>{
- const a=fr(ST(i)-.004),pr=a.p.clone().addScaledVector(a.n,W/2-.04);pr.y=3.3;label(c.n,pr,pr.clone().addScaledVector(a.n,-1),3);
+ const a=fr(ST(i)-.004),pr=a.p.clone().addScaledVector(a.n,W/2-.04);pr.y=3.3;label(c.n,pr,pr.clone().addScaledVector(a.n,-1),3);const right=a.p.clone().addScaledVector(a.n,-W/2+.04);right.y=3.3;label('Tap the frame for more info',right,right.clone().addScaledVector(a.n,1),4.8);
  c.w.forEach((w,j)=>{const f=fr(ST(i)+c.l[j][0]*.065),s=c.l[j][1],pos=f.p.clone().addScaledVector(f.n,s*(W/2-.04));pos.y=1.75;
   hang(WG,w,pos,pos.clone().addScaledVector(f.n,-s),P,c.l[j][2])})});
 // ---- round room for "view the collection" ----

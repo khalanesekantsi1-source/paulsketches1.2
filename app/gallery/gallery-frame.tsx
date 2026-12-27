@@ -27,7 +27,7 @@ export default function GalleryFrame({ supabaseUrl, publishableKey }: Props) {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return;
       if (event.data?.type === "PS_GALLERY_READY") connectFrame();
-      if (event.data?.type === "PS_GALLERY_CONNECTED") setStatus("Live · approved work from Basotho artists");
+      if (event.data?.type === "PS_GALLERY_CONNECTED") setStatus("LIVE · APPROVED WORK FROM BASOTHO ARTISTS");
       if (event.data?.type === "PS_GALLERY_EMPTY") setStatus("The gallery is ready for approved artwork.");
       if (event.data?.type === "PS_GALLERY_ERROR") setStatus("The gallery could not connect. Refresh to try again.");
     };
@@ -48,7 +48,7 @@ export default function GalleryFrame({ supabaseUrl, publishableKey }: Props) {
         allow="fullscreen"
         onLoad={connectFrame}
       />
-      <div className="gallery-status" role="status">{status}</div>
+      <div className="gallery-status" role="status"><span className="gallery-status-indicator" aria-hidden="true" />{status}</div>
     </>
   );
 }
