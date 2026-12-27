@@ -484,3 +484,38 @@ body:has(.artist-profile-page) .footer-mark,body:has(.artists-directory-page) .f
 .artist-theme-forest .button{background:linear-gradient(120deg,#356b4b,#1f4933)!important;border-color:#6eaa82!important}
 .artist-theme-forest .artist-work-price,.artist-theme-forest .artist-social-links a{color:#a7d7b4!important}
 .artist-theme-forest .artist-social-links a{border-color:#6eaa82!important}
+\n
+/* Community feed and moderation */
+.community-page{max-width:1240px}
+.community-intro{max-width:850px;margin:10px auto 38px}
+.community-intro .page-heading em,.community-admin .page-heading em{color:#8b35ff}
+.community-layout{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:22px;align-items:start}
+.community-main,.community-aside{display:grid;gap:18px;min-width:0}
+.community-composer,.community-join,.community-post,.community-empty,.community-aside .panel{border:1px solid var(--line);border-radius:20px;background:var(--white);padding:24px}
+.community-composer h2,.community-join h2,.community-feed-heading h2,.community-aside h3,.community-empty h3{font:600 25px 'Playfair Display',serif;margin:8px 0 16px}
+.community-composer form{display:grid;gap:12px}
+.community-compose-footer{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.community-compose-footer small,.community-post-head small{color:var(--muted);font:10px 'DM Mono',monospace}
+.community-feed-heading{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-top:12px}
+.community-feed-heading h2{margin:5px 0 0}
+.community-feed-heading>span{font:10px 'DM Mono',monospace;color:var(--muted)}
+.community-post-head{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.community-post-head>div{display:grid;gap:5px}
+.community-post-head strong{font-size:14px}
+.community-post-body{font-size:14px;line-height:1.85;white-space:pre-wrap;margin:20px 0;color:var(--ink)}
+.community-post-image{display:block;width:100%;max-height:620px;object-fit:contain;background:#f0eee9;border-radius:14px;margin-top:16px}
+.community-status{display:inline-flex;align-items:center;padding:7px 10px;border-radius:30px;font:9px 'DM Mono',monospace;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+.community-status-pending{background:#fff2d8;color:#79520a}
+.community-status-rejected{background:#fce8e8;color:#8d3434}
+.community-review-note{padding:12px;background:#f7f2e8;border-radius:10px;font-size:12px;line-height:1.6}
+.community-aside .panel{display:grid;gap:12px}
+.community-aside h3{margin:0}
+.community-aside .text-link{width:max-content}
+.community-empty{text-align:center;padding:48px 26px}
+.community-empty p,.community-join p{max-width:560px;line-height:1.8;color:var(--muted)}
+.community-review-list{display:grid;gap:18px}
+.community-review-list .community-post{display:grid;gap:14px}
+.community-review-list .community-post-body{margin:0}
+.community-review-list .form-field{margin:0}
+@media(max-width:850px){.community-layout{grid-template-columns:1fr}.community-aside{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.community-page{padding-left:14px;padding-right:14px}.community-composer,.community-join,.community-post,.community-empty,.community-aside .panel{padding:18px}.community-aside{grid-template-columns:1fr}.community-feed-heading{align-items:start;flex-direction:column}.community-compose-footer{align-items:stretch}.community-compose-footer .button{width:100%}}
