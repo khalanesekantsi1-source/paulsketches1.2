@@ -18,7 +18,8 @@ export default function CommunityClient({ posts: initialPosts, user, loadError }
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const db = createClient();
-  const canPost = Boolean(user.id && user.role === "artist" && user.approved);
+  // Administrators can publish submissions too; artist accounts still need approval.
+  const canPost = Boolean(user.id && (user.role === "admin" || (user.role === "artist" && user.approved)));
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -70,7 +71,7 @@ export default function CommunityClient({ posts: initialPosts, user, loadError }
     <div className="community-layout">
       <main className="community-main">
         {canPost ? <section className="panel community-composer">
-          <div className="section-kicker">Artist update</div><h2>Share something with the community.</h2>
+          <div className="section-kicker">{user.role === "admin" ? "Administrator update" : "Artist update"}</div><h2>Share something with the community.</h2>
           <form onSubmit={submit}>
             <label className="form-field" htmlFor="community-body">Your update
               <textarea id="community-body" value={body} onChange={e => setBody(e.target.value)} rows={5} maxLength={3000} placeholder="What are you working on, learning or sharing?" required />
