@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 type Post = {
   id: string; author_id: string; body: string; image_path: string | null;
   status: "pending" | "approved" | "rejected"; review_note: string | null; created_at: string;
-  profiles: { display_name: string | null; district: string | null } | null;
+  profiles: { display_name: string | null; district: string | null }[] | null;
 };
 type Props = { posts: Post[]; user: { id: string | null; role: string; approved: boolean; displayName: string }; loadError: string };
 
@@ -93,7 +93,7 @@ export default function CommunityClient({ posts: initialPosts, user, loadError }
         <div className="community-feed-heading"><div><div className="section-kicker">Community feed</div><h2>Updates from artists</h2></div><span>{posts.filter(p => p.status === "approved").length} published</span></div>
         {loadError && <p className="form-message" role="alert">The feed could not be loaded: {loadError}</p>}
         {posts.length ? posts.map(post => <article className="panel community-post" key={post.id}>
-          <div className="community-post-head"><div><strong>{post.profiles?.display_name || "Basotho artist"}</strong><small>{post.profiles?.district || "Lesotho"} · {new Date(post.created_at).toLocaleDateString()}</small></div>
+          <div className="community-post-head"><div><strong>{post.profiles?.[0]?.display_name || "Basotho artist"}</strong><small>{post.profiles?.[0]?.district || "Lesotho"} · {new Date(post.created_at).toLocaleDateString()}</small></div>
             {post.status !== "approved" && <span className={"community-status community-status-" + post.status}>{post.status === "pending" ? "Awaiting review" : "Not approved"}</span>}
           </div>
           <p className="community-post-body">{post.body}</p>
