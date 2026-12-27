@@ -357,6 +357,7 @@ $('vw').onclick=()=>{if(mode==='c'){room=cur;rg.children.slice().forEach(c=>rg.r
   mode='r';yaw=tgt=0}else{if(mode==='s')u=DRU[sqRoom];mode='c'}cap()};
 $('vis').onchange=e=>V.forEach(v=>v.visible=e.target.checked);
 
+const PS={sb:null,pending:null,discoveryMode:'for_you'};
 /* ================= COMMUNITY + SOCIAL DISCOVERY ================= */
 PS.discoveryMode='for_you';
 async function socialSession(){
@@ -485,7 +486,7 @@ const PS_CONFIG={
  PRIVACY_URL:'[FILL IN: link to your Privacy page]',
  TERMS:{Payment:'[FILL IN: how buyers pay and when]',Delivery:'[FILL IN: who ships, cost, packing, pickup option]',Deposit:'[FILL IN: commission deposit % and when due]',Turnaround:'[FILL IN: weeks per size]',Returns:'[FILL IN: returns / refund rule]'}
 };
-const isB=t=>!t||/^\[FILL IN/.test(t),PS={sb:null,pending:null};   // lines still marked [FILL IN] are hidden from visitors
+const isB=t=>!t||/^\[FILL IN/.test(t);   // lines still marked [FILL IN] are hidden from visitors
 try{if(window.supabase&&!isB(PS_CONFIG.SUPABASE_URL)&&!isB(PS_CONFIG.SUPABASE_ANON_KEY))PS.sb=supabase.createClient(PS_CONFIG.SUPABASE_URL,PS_CONFIG.SUPABASE_ANON_KEY)}catch(e){}
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const STAT={available:'Available',reserved:'Reserved',sold:'Sold',not_for_sale:'Not for sale'};
