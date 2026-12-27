@@ -110,6 +110,38 @@ footer label{cursor:pointer;margin-left:10px}
 <button id="ab">＋ Add artwork</button>
 <div id="fade"></div>
 <div id="p"></div>
+<style>
+#ps-debug{display:none;position:fixed;z-index:999999;left:12px;right:12px;top:12px;max-height:38vh;overflow:auto;padding:12px 14px;background:#211d1d;color:#fff;border:1px solid #c66;border-radius:8px;font:12px/1.45 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 4px 24px #0005}
+#ps-debug strong{display:block;color:#ffb3a8;margin-bottom:6px;font:600 12px/1.4 Arial,sans-serif}
+</style>
+<script>
+(function(){
+ let panel;
+ function report(kind,detail){
+  try{
+   if(!panel){
+    panel=document.createElement('pre');panel.id='ps-debug';
+    const add=function(){if(!panel.isConnected)document.body.appendChild(panel)};
+    if(document.body)add();else document.addEventListener('DOMContentLoaded',add,{once:true});
+   }
+   const msg=String(detail||'Unknown browser error').slice(0,1800);
+   panel.style.display='block';
+   panel.textContent='GALLERY DIAGNOSTIC — '+kind+'\\n'+msg+'\\n\\nPlease send a screenshot of this message.';
+  }catch(_){}
+ }
+ window.addEventListener('error',function(e){
+  const target=e.target;
+  if(target&&target!==window){
+   report('RESOURCE LOAD FAILED',target.src||target.href||target.outerHTML||'Unknown resource');
+  }else{
+   report('JAVASCRIPT ERROR',(e.message||'Script error')+'\\n'+(e.filename||'')+':'+(e.lineno||'')+':'+(e.colno||''));
+  }
+ },true);
+ window.addEventListener('unhandledrejection',function(e){
+  const r=e.reason;report('UNHANDLED PROMISE',r&&(r.stack||r.message)||r);
+ });
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <!-- [FILL IN: after testing, replace @2 with an exact version from npmjs.com/package/@supabase/supabase-js] -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
