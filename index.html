@@ -409,7 +409,6 @@ const NAV=[['Originals',()=>{mode='c';tU=.1;cap()}],['Rooms',roomsPanel],['Disco
 function go(i){mode='c';tU=CEN(i);cap()}
 NAV.forEach(([n,f])=>{const a=document.createElement('a');a.textContent=n;a.onclick=()=>{close_();f()};$('nav').appendChild(a)});
 function tick(t){
- sculpt.rotation.y+=.01;
  if(mode==='c'){if(tU!=null&&!dn){u+=(tU-u)*.05;if(Math.abs(tU-u)<.0006)tU=null}else if(!dn){u+=vel;vel*=.93}
   u=clamp(u,.005,.985);const a=fr(u),b=fr(u+.02);cam.position.set(a.p.x,1.7,a.p.z);cam.lookAt(b.p.x,1.65,b.p.z);{const c2=fr(u+.05);lamp.position.set(a.p.x,3.4,a.p.z);lamp2.position.set(c2.p.x,3.6,c2.p.z)}
   const n=near();if(n!==cur){cur=n;cap()}}
