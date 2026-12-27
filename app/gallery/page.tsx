@@ -26,6 +26,11 @@ export default async function GalleryPage() {
         <span>Painting · Drawing · Sculpture · Textiles · Photography · Craft · Digital</span>
         <Link href="/artists">Meet the artists ↗</Link>
       </div>
+      <div className="gallery-contact">
+        <span className="gallery-contact-label">Contact</span>
+        <a href="tel:+26662066874">+266 62066874</a>
+        <a href="mailto:khalanesekantsi1@gmail.com">khalanesekantsi1@gmail.com</a>
+      </div>
     </section>
   );
 }

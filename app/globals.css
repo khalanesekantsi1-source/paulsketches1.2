@@ -484,3 +484,9 @@ body:has(.artist-profile-page) .footer-mark,body:has(.artists-directory-page) .f
 .artist-theme-forest .button{background:linear-gradient(120deg,#356b4b,#1f4933)!important;border-color:#6eaa82!important}
 .artist-theme-forest .artist-work-price,.artist-theme-forest .artist-social-links a{color:#a7d7b4!important}
 .artist-theme-forest .artist-social-links a{border-color:#6eaa82!important}
+
+.gallery-contact{display:flex;align-items:center;gap:clamp(14px,3vw,34px);flex-wrap:wrap;padding:20px 4px 8px;border-top:1px solid var(--line);color:var(--muted);font:10px 'DM Mono',monospace;letter-spacing:.08em}
+.gallery-contact-label{color:var(--gold);text-transform:uppercase;letter-spacing:.16em}
+.gallery-contact a{color:var(--ink);text-decoration:none;border-bottom:1px solid #a77b4266;padding-bottom:3px}
+.gallery-contact a:hover{color:var(--gold)}
+@media(max-width:480px){.gallery-contact{align-items:flex-start;flex-direction:column;gap:12px;padding-top:17px}}
