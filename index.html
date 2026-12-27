@@ -349,13 +349,21 @@ async function socialToggleFollow(targetId,refresh){
  else{const{error:e}=await PS.sb.from('follows').insert({follower_id:user.id,followed_id:targetId});if(e){alert(e.message);return}}
  if(refresh)await refresh();
 }
+function socialVisitorId(){
+ const key='paulssketches_visitor_id';
+ try{
+  let id=localStorage.getItem(key);
+  if(!id){id=crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});localStorage.setItem(key,id)}
+  return id;
+ }catch(e){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
+}
 async function socialToggleLike(artworkId,refresh){
- const{user}=await socialSession();
- if(!user){communityPanel();return}
- const{data:rel,error}=await PS.sb.from('artwork_likes').select('user_id').eq('user_id',user.id).eq('artwork_id',artworkId).maybeSingle();
- if(error){alert('Could not check likes. Please run the Paulssketches social migration in Supabase.');return}
- if(rel){const{error:e}=await PS.sb.from('artwork_likes').delete().eq('user_id',user.id).eq('artwork_id',artworkId);if(e){alert(e.message);return}}
- else{const{error:e}=await PS.sb.from('artwork_likes').insert({user_id:user.id,artwork_id:artworkId});if(e){alert(e.message);return}}
+ const visitorId=socialVisitorId();
+ const{error}=await PS.sb.from('anonymous_artwork_likes').upsert(
+  {visitor_id:visitorId,artwork_id:artworkId},
+  {onConflict:'visitor_id,artwork_id',ignoreDuplicates:true}
+ );
+ if(error){alert('Could not like this artwork. Please check that the public-likes database migration has been applied.');return}
  if(refresh)await refresh();
 }
 async function discoveryPanel(mode){
@@ -364,16 +372,23 @@ async function discoveryPanel(mode){
  const{data:rows,error}=await PS.sb.rpc('get_discovery_feed',{p_mode:mode,p_limit:36});
  const{user}=await socialSession();
  if(error){show(WRAP+'<h3>Discovery</h3><p class="nt">The social database setup is not complete yet. Run <b>supabase/migrations/20261208000000_social_discovery.sql</b> in your Supabase SQL Editor, then refresh this page.</p><p class="nt">'+esc(error.message)+'</p>',1);return}
+ const visitorId=socialVisitorId();
+ const{data:publicLikes,error:likesError}=await PS.sb.from('anonymous_artwork_likes').select('artwork_id,visitor_id').in('artwork_id',(rows||[]).map(x=>x.id));
+ if(!likesError){
+  const totals=new Map(),mine=new Set();
+  (publicLikes||[]).forEach(l=>{totals.set(l.artwork_id,(totals.get(l.artwork_id)||0)+1);if(l.visitor_id===visitorId)mine.add(l.artwork_id)});
+  (rows||[]).forEach(x=>{x.like_count=Number(x.like_count||0)+(totals.get(x.id)||0);x.liked_by_me=mine.has(x.id)});
+ }
  const tabs=[['for_you','For You'],['trending','Trending'],['new','New & Emerging'],['most','Most Appreciated']];
  const cards=(rows||[]).map(x=>'<article class="social-card">'+
   '<img loading="lazy" src="'+esc(pubUrl(x.thumb_path||x.image_path))+'" alt="'+esc(x.title)+'">'+
   '<div class="social-name">'+esc(x.title)+'</div><div class="social-meta">by '+esc(x.artist_name||'Paulssketches')+'<br>'+esc(x.medium||'Artwork')+' · ♥ '+Number(x.like_count||0)+' likes</div>'+
-  '<button class="btn'+(x.liked_by_me?' liked':'')+'" data-like="'+esc(x.id)+'">'+(x.liked_by_me?'♥ Liked':'♡ Like')+'</button>'+
+  '<button class="btn'+(x.liked_by_me?' liked':'')+'" data-like="'+esc(x.id)+'" '+(x.liked_by_me?'disabled aria-pressed="true"':'aria-pressed="false"')+'>'+(x.liked_by_me?'♥ Liked':'♡ Like')+'</button>'+
   (x.artist_id?'<button class="btn" data-follow="'+esc(x.artist_id)+'">'+(x.following_artist?'Following':'Follow artist')+'</button>':'')+
   '</article>').join('');
  show(WRAP+'<h3>Discover creative work</h3><p class="nt">Explore work from Basotho creators. Likes help great work travel further, while New & Emerging keeps fresh voices visible.</p>'+
   '<div class="social-tabs">'+tabs.map(([k,l])=>'<button data-mode="'+k+'" class="'+(mode===k?'on':'')+'">'+l+'</button>').join('')+'</div>'+
-  (!user?'<p class="nt">You can browse freely. <a id="join-community" style="text-decoration:underline;cursor:pointer">Join or sign in</a> to like work and follow creators.</p>':'')+
+  (!user?'<p class="nt">Anyone can like artwork without signing in. <a id="join-community" style="text-decoration:underline;cursor:pointer">Sign in or join</a> to follow creators.</p>':'')+
   '<div class="social-list">'+(cards||'<p class="nt">No published pieces yet. Check back soon.</p>')+'</div>',1);
  pn.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>discoveryPanel(b.dataset.mode));
  pn.querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>socialToggleLike(b.dataset.like,()=>discoveryPanel(mode)));
