@@ -1,6 +1,6 @@
 # 3D gallery overhaul: design
 
-Status: waiting for approval. "Decided" means the site owner chose it. "Proposed" is our call and can be changed.
+Status: approved 28 December 2026, with the growing corridor and development rooms added at approval. "Decided" means the site owner chose it. Everything else is our call, approved with the design.
 
 ## Why
 
@@ -34,7 +34,7 @@ The 3D gallery is the main thing that sets Paulssketches apart, but it looks gen
 - The corridor is about 140 m long with at least 52 frames, so most say "Open slot". The database allows 20 works in the corridor and 24 per room.
 - Works are drawn at three times real size, with frame shape taken from the entered size rather than the image.
 - 4 of the 9 works have no size entered.
-- "Request to buy" and "Ask about this piece" save enquiries with the kinds `buy` and `ask`. The schema in this repo only accepts `artwork`, `commission` and `general`, so those enquiries should be rejected. They also leave out the artist.
+- "Request to buy" and "Ask about this piece" saved enquiries with kinds the schema rejects, and left out the artist. Fixed in the current gallery ahead of this project; the rebuild must keep the corrected behaviour.
 - Commission sketches and photos upload to a `references` storage bucket that no migration in this repo creates.
 
 ## Approaches considered
@@ -59,12 +59,33 @@ The 3D gallery is the main thing that sets Paulssketches apart, but it looks gen
                          [ Room I ]
 ```
 
-Proposed changes to the current plan:
+Changes to the current plan (approved):
 
 1. **The rooms are joined up.** The rotunda moves to the far end of the corridor and the three rooms open off it. Today the rotunda and rooms are separate places you jump to through a fade.
-2. **A shorter corridor.** Same gentle curve, about 55 m instead of 140 m.
+2. **A corridor that grows with the work.** See "The growing corridor".
 3. **No empty frames.** Only real works hang, evenly spaced.
 4. **A room with no work is closed.** Its door is shut and the plaque says "Room II, opening soon". It opens by itself when a work is published there.
+
+### The growing corridor
+
+The corridor is built from identical curved sections, each 7 m long and turning about 9 degrees, with room for one work on each side. Because every section is the same, its pre-calculated lighting can be reused however many there are. The rotunda and rooms move as one piece to sit at the end.
+
+| Works in the corridor | Sections | Length |
+|---|---|---|
+| 1 to 6 | 3 (the shortest it gets) | 21 m |
+| 7 or 8 | 4 | 28 m |
+| 9 or 10 (today) | 5 | 35 m |
+| 11 or 12 | 6 | 42 m |
+| 13 (the longest it gets) | 7 | 49 m |
+
+- **Fewer than 6 works:** the corridor stays at three sections and the works spread out so every section has something where possible. Unused wall stays plain, with a bench nearby. No empty frames.
+- **No works in the corridor:** it stays open at its shortest length and leads to the rotunda.
+- **Full at 13:** new work goes to a room. The database currently allows 20, so its publishing rule changes to 13 and the existing "no free frames, choose another room" message applies. If more than 13 are ever present, they hang closer together and none are dropped.
+- **When it changes:** the length is set as someone enters. If work is published while they're inside, it appears straight away if there is space, otherwise on their next visit. The building never moves around a visitor.
+
+### Rooms during development
+
+On a developer's machine only, all three rooms are open. A room with no works is filled with copies of the published works, drawings first: 4 in Room I, 9 in Room II and 16 in Room III, so sparse and busy rooms can both be judged. Copies are never written to the database, don't count views, and can't appear on the live site or a preview deployment.
 
 | Space | Size | Surfaces | Contents |
 |---|---|---|---|
@@ -73,9 +94,7 @@ Proposed changes to the current plan:
 | Rotunda | 14 m across, domed | Pale stone floor, plaster | Round skylight, one shallow litema relief band on the wall, bronze horse on a low plinth, two planters, room names over the doorways. No artwork for sale here. |
 | Rooms I to III | 12 × 12 m, 4.4 m high | Plaster, herringbone oak | Skylight, central bench. Room I has two armchairs, Room II a planter, Room III is the barest. |
 
-The horse is a proposal. If it's dropped, the plinth goes too and a round bench replaces both.
-
-**Removed (proposed):** the walking figures, the torus-knot sculptures, sphere plants, painted-on shadows and glows, and floating "Tap the frame" sign.
+**Removed:** the walking figures, the torus-knot sculptures, sphere plants, painted-on shadows and glows, and floating "Tap the frame" sign.
 
 ### Assets
 
@@ -96,16 +115,16 @@ Keep a list of every asset, its source and licence beside the Blender source fil
 ## Artworks on the walls
 
 - **Order:** the existing `room` and `slot` values. Slot sets the order, not an exact position.
-- **Corridor:** works alternate sides and spread evenly along the length, from 1 to 20.
+- **Corridor:** works alternate sides, up to two per section, from 1 to 13.
 - **Rooms:** works share the available wall evenly, from 1 to 24, starting with the wall facing the door. If a wall is overfull, all works on it shrink together to fit.
-- **Scale (proposed):** 1.8 times real size, so an A4 drawing still reads from across the corridor. Nothing is wider than 2.2 m or taller than 2.4 m. Placards show the real size.
+- **Scale:** 1.8 times real size, so an A4 drawing still reads from across the corridor. Nothing is wider than 2.2 m or taller than 2.4 m. Placards show the real size.
 - **Shape:** always from the image itself, after applying photo rotation. Never stretched.
 - **No size entered:** treat the longest side as 60 cm and leave size off the placard.
 - **Frames:** black oak with a mat for drawings and prints, white oak without a mat for paintings and mixed media, a slim black frame for digital art and photography, walnut for everything else.
 - **Placard:** title, artist, medium, and size when known. Reserved and sold works carry a small coloured dot, as real galleries do. Prices appear only in the details panel.
 - **Images:** about 1024 px on the wall. A sharper version, up to 2048 px, loads when someone opens the piece. Show the smaller one until it's ready.
 - **Failed image:** hang the frame with its placard and a plain mat. Never leave a black rectangle.
-- **Updates:** newly published, moved or removed works appear without a refresh, as they do today. Don't move the visitor or rehang the piece they have open.
+- **Updates:** newly published, moved or removed works appear without a refresh where there is space. Don't move the visitor or rehang the piece they have open.
 
 Three current images are small (389 × 554, 681 × 934 and 1077 × 1600 px) and will look soft up close. Better uploads fix that; the design can't.
 
@@ -183,7 +202,7 @@ The enquiry form is the same component the artwork page uses, saved as kind `art
 
 Opening a piece records an anonymous view exactly as now: at most once per piece every 30 minutes, never for the artist's own work.
 
-**Dropped (proposed):** the diagonal watermark over the image. The artwork page shows the same image without it, so it protects nothing. The old artist sign-in, dashboard, uploads and artist directory inside the 3D view also go, because Studio, Admin and Artists cover them.
+**Dropped:** the diagonal watermark over the image. The artwork page shows the same image without it, so it protects nothing. The old artist sign-in, dashboard, uploads and artist directory inside the 3D view also go, because Studio, Admin and Artists cover them.
 
 ## Commissions
 
@@ -203,7 +222,7 @@ This needs one small database addition: a private `references` storage bucket th
 
 ## How it's built
 
-- Three.js 0.187 (0.188 isn't supported by the effects library yet), React Three Fiber 9, drei 10 including camera-controls, Zustand 5, react-postprocessing 3, plus the existing shadcn/ui, Tailwind and Supabase. All added with pnpm.
+- Three.js 0.187 (0.188 isn't supported by the effects library yet), React Three Fiber 9, drei 10 (movement uses our own small camera code, because visitors follow routes through doorways), Zustand 5, react-postprocessing 3, plus the existing shadcn/ui, Tailwind and Supabase. All added with pnpm.
 - `/` and `/gallery` share a layout that holds one 3D view, so moving between them never reloads it. Other pages keep the normal header and footer and never download the 3D code.
 - The 3D code loads after the landing page is usable, not before.
 - Server code reads the works for first display. The browser listens for changes.
@@ -242,4 +261,5 @@ The current gallery stays live on `main` until step 5 is approved.
 - Every published work can be reached with Next alone, and by keyboard alone.
 - Artwork colours match the same image on its artwork page.
 - Existing `#piece=` links open the right work.
+- The corridor is correct with 0, 1, 5, 6, 7, 9, 12, 13 and 14 works, with no visible seams or lighting jumps between sections.
 - The limits above are met on at least one real iPhone and one real Android phone.
