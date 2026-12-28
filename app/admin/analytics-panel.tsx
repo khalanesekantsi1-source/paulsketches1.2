@@ -18,12 +18,12 @@ export default function AnalyticsPanel({ engagement, setupReady, recordedViews, 
   const [dailyStats, setDailyStats] = useState(siteVisitStats);
 
   useEffect(() => {
-    const db = createClient();
-    if (!db) return;
     let active = true;
 
     async function refreshDailyStats() {
-      const { data, error } = await db.rpc("get_site_visit_stats");
+      const client = createClient();
+      if (!client) return;
+      const { data, error } = await client.rpc("get_site_visit_stats");
       if (!active || error) return;
       const row = Array.isArray(data) ? data[0] : null;
       setDailyStats({
