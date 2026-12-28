@@ -61,7 +61,8 @@ export default function AdminClient({
   artworks: Work[];
   publishedArtworks: Work[];
   stats: { publishedArtworks: number; approvedArtists: number };
-  creditedArtists: { id: string; display_name: string }[];\n  communityPosts: CommunityPost[];
+  creditedArtists: { id: string; display_name: string }[];
+  communityPosts: CommunityPost[];
   inquiries: Inquiry[];
   recentSearches: string[];
   recentViews: number;
@@ -183,7 +184,8 @@ export default function AdminClient({
       {loadError && <p className="form-message" role="alert">Some review information could not load: {loadError}</p>}
       {message && <p className="form-message" role="status">{message}</p>}
       {publishedNotice && <p className="form-message" role="status">{publishedNotice.title} is in {publishedNotice.room === 0 ? "the corridor" : "Room " + ["", "I", "II", "III"][publishedNotice.room]}, frame {publishedNotice.slot === null ? "—" : publishedNotice.slot + 1}. <Link className="text-link" href={"/gallery#piece=" + encodeURIComponent(publishedNotice.slug)}>Open this piece in the 3D gallery ↗</Link></p>}
-      <div className="admin-section-label">Platform overview</div>\n      <div className="activity-strip">
+      <div className="admin-section-label">Platform overview</div>\n      <div className="admin-section-label">Platform overview</div>
+      <div className="activity-strip">
         <div><b>{stats.publishedArtworks}</b><span>Published artworks</span></div>
         <div><b>{stats.approvedArtists}</b><span>Approved artists</span></div>
         <div><b>{artists.length}</b><span>Artist applications awaiting review</span></div>
