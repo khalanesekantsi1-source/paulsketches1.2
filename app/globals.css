@@ -2,6 +2,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* The site has one light look, so a dark system setting must not switch components' dark styles on. */
+@custom-variant dark (&:is(.dark *));
+
 /*
   Paulssketches design tokens: warm gallery paper, ink, ochre and highland green.
   The shadcn variables below map onto that palette so every component inherits it.
