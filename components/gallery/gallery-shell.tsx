@@ -101,13 +101,14 @@ function useAddress(inGallery: boolean, works: GalleryWork[], failed: boolean) {
 
   // Leaving for another page ends the visit, so the next one starts at the entrance.
   useEffect(() => () => {
-    const { send, setReady, setRevealed, setDoorsOpen, setWalkedOut, setVeiled, setLandingScroll } = useGallery.getState();
+    const { send, setReady, setRevealed, setDoorsOpen, setWalkedOut, setMuralUp, setVeiled, setLandingScroll } = useGallery.getState();
     send({ type: "LEAVE" });
     send({ type: "LEFT" });
     setReady(false);
     setRevealed(false);
     setDoorsOpen(false);
     setWalkedOut(false);
+    setMuralUp(false);
     setVeiled(false);
     setLandingScroll(0);
   }, []);
@@ -161,7 +162,7 @@ export function GalleryShell({ works, failed: worksFailed, children }: GallerySh
         <div
           data-crossfade
           className={cn(
-            "pointer-events-none absolute inset-0 bg-paper transition-opacity duration-150",
+            "pointer-events-none absolute inset-0 bg-paper transition-opacity duration-250",
             veiled ? "opacity-100" : "opacity-0",
           )}
         />

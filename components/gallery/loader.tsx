@@ -3,13 +3,20 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { AFRICA, drawnShare, LESOTHO_ON_MAP } from "@/lib/gallery/africa";
+import { flight, type Quad } from "@/lib/gallery/quad";
 import { useGallery } from "@/lib/gallery/store";
 import { cn } from "@/lib/utils";
+import { runSketch, type SketchSize } from "./sketch";
+import type { SketchOrder } from "./sketch.worker";
 
 const FADE_MS = 700;
 /** The finished map is seen for a moment, with Lesotho marked. */
-const FINISHED_MS = 650;
+const FINISHED_MS = 350;
+const FLIGHT_MS = 1300;
+const LANDED_MS = 350;
+const FLIGHT_STEPS = 40;
+/** The drawing is only a drawing: if it stalls, the gallery opens without it. */
+const LONGEST_FINISH_MS = 4000;
 const OFFER_SKIP_MS = 7000;
 
 /** Rising charcoal dust: where it starts across the page (%), its size (px), how long it takes and when it began (s). */
@@ -18,158 +25,172 @@ const DUST = [
   [57, 2, 14, 1], [64, 4, 20, 8], [71, 2, 15, 12], [78, 3, 19, 3], [85, 2, 17, 14], [91, 3, 14, 7], [96, 2, 20, 17],
 ];
 
-/** Pen pressure along the line, 0 to 1. */
-const pressure = (i: number) => (Math.sin(i * 0.9) + Math.sin(i * 2.3 + 1) + 2) / 4;
-/** A hand's wobble, the same each time so that a redrawn line lands where it was. */
-const wobble = (i: number) => ((Math.sin(i * 127.1) * 43758.5453) % 1) * 1.5;
+type Drawing = { ready: () => void; resize: (size: SketchSize) => void; stop: () => void };
 
-const STEPS = AFRICA.outlines.map((outline) => outline.length / 2 - 1);
-const ALL_STEPS = STEPS.reduce((a, b) => a + b, 0);
+/** Draws in a thread of its own, where the browser can, so nothing the page does makes the pen stop. */
+function startDrawing(holder: HTMLElement, onDone: () => void): Drawing & { size: () => SketchSize } {
+  const size = (): SketchSize => ({ width: holder.clientWidth, height: holder.clientHeight, ratio: Math.min(devicePixelRatio, 2) });
+  const add = () => {
+    const canvas = document.createElement("canvas");
+    canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
+    holder.prepend(canvas);
+    return canvas;
+  };
+  let canvas = add();
+  const here = (): Drawing => runSketch(canvas, size(), onDone);
+  const leave = () => canvas.remove();
 
-/** Draws the outline in charcoal, picking up where the pen last stopped. */
-class Pen {
-  private at = 0;
-  private context: CanvasRenderingContext2D;
-  private scale = 1;
-
-  constructor(private canvas: HTMLCanvasElement) {
-    this.context = canvas.getContext("2d")!;
-    this.fit();
+  if (typeof Worker === "undefined" || !canvas.transferControlToOffscreen) {
+    const drawing = here();
+    return { ...drawing, size, stop: () => { drawing.stop(); leave(); } };
   }
-
-  fit() {
-    const { canvas, context, at } = this;
-    const ratio = Math.min(devicePixelRatio, 2);
-    canvas.width = canvas.clientWidth * ratio;
-    canvas.height = canvas.clientHeight * ratio;
-    this.scale = canvas.clientHeight / AFRICA.height;
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    context.lineCap = context.lineJoin = "round";
-    this.at = 0;
-    this.drawTo(at);
-  }
-
-  /** `at` counts steps along the outlines, so a part of a step is a part of its line. */
-  drawTo(at: number) {
-    for (let step = Math.floor(this.at); step < at; step++) this.line(step, Math.max(0, this.at - step), Math.min(1, at - step));
-    this.at = Math.max(this.at, at);
-  }
-
-  private line(step: number, from: number, to: number) {
-    const { context, scale } = this;
-    let i = step, outline = 0;
-    while (i >= STEPS[outline]) i -= STEPS[outline++];
-    if (outline >= STEPS.length) return;
-    const points = AFRICA.outlines[outline];
-    for (const pass of [0, 1]) {
-      const point = (n: number) => [0, 1].map((axis) => points[n * 2 + axis] * scale + (pass ? wobble(n * 2 + axis) : 0));
-      const [x0, y0] = point(i), [x1, y1] = point(i + 1);
-      context.strokeStyle = `rgba(30, 25, 20, ${pass ? 0.22 : 0.4})`;
-      context.lineWidth = pass ? 1 + pressure(i + 7) * 1.6 : 1.4 + pressure(i) * 2.6;
-      context.beginPath();
-      context.moveTo(x0 + (x1 - x0) * from, y0 + (y1 - y0) * from);
-      context.lineTo(x0 + (x1 - x0) * to, y0 + (y1 - y0) * to);
-      context.stroke();
-    }
-  }
+  let drawing: Drawing | null = null;
+  let isReady = false;
+  const worker = new Worker(new URL("./sketch.worker.ts", import.meta.url), { type: "module" });
+  const order = (message: SketchOrder, moved: Transferable[] = []) => worker.postMessage(message, moved);
+  worker.onmessage = onDone;
+  worker.onerror = () => {
+    worker.terminate();
+    leave();
+    canvas = add();
+    drawing = here();
+    if (isReady) drawing.ready();
+  };
+  const offscreen = canvas.transferControlToOffscreen();
+  order({ canvas: offscreen, size: size() }, [offscreen]);
+  return {
+    size,
+    ready: () => {
+      isReady = true;
+      if (drawing) drawing.ready();
+      else order({ ready: true });
+    },
+    resize: (to) => (drawing ? drawing.resize(to) : order({ resize: to })),
+    stop: () => {
+      worker.terminate();
+      drawing?.stop();
+      leave();
+    },
+  };
 }
 
-const lesotho = LESOTHO_ON_MAP.reduce((path, value, i) => path + (i % 2 ? "," : i ? "L" : "M") + value.toFixed(1), "") + "Z";
-
 /**
- * Covers the page while the gallery loads, drawing Africa in charcoal as it arrives, and marks Lesotho when it is done.
- * It is part of the first page sent, so nothing is seen before it.
+ * Covers the page while the gallery loads, drawing Africa in charcoal, and marks Lesotho when it is done. On the landing
+ * page the drawing then goes to its place on the wall. It is part of the first page sent, so nothing is seen before it.
  */
 export function Loader({ inGallery }: { inGallery: boolean }) {
   const revealed = useGallery((state) => state.revealed);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const percent = useGallery((state) => (state.ready ? 100 : Math.floor(state.progress * 18) * 5));
   const cover = useRef<HTMLDivElement>(null);
-  const [finished, setFinished] = useState(false);
-  const [percent, setPercent] = useState(0);
+  const map = useRef<HTMLDivElement>(null);
   const [offerSkip, setOfferSkip] = useState(false);
+  const [flying, setFlying] = useState(false);
   const [gone, setGone] = useState(false);
 
   useEffect(() => {
-    if (revealed) {
-      const timer = setTimeout(() => setGone(true), FADE_MS);
-      return () => clearTimeout(timer);
-    }
-    const pen = new Pen(canvas.current!);
-    const started = performance.now();
-    let share = 0, last = started, frame = 0, done: ReturnType<typeof setTimeout> | undefined;
-    const draw = (now: number) => {
-      const { progress, ready } = useGallery.getState();
-      const aim = drawnShare((now - started) / 1000, progress, ready);
-      share += (aim - share) * (1 - Math.exp(-(now - last) / 160));
-      last = now;
-      if (aim === 1 && share > 0.995) share = 1;
-      pen.drawTo(share * ALL_STEPS);
-      setPercent(Math.round(share * 20) * 5);
-      if (share < 1) {
-        frame = requestAnimationFrame(draw);
+    const drawn = map.current!;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const after = (ms: number, act: () => void) => timers.push(setTimeout(act, ms));
+
+    let finished = false;
+    const reveal = () => {
+      if (!useGallery.getState().revealed) useGallery.getState().setRevealed(true);
+    };
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      after(FINISHED_MS, reveal);
+    };
+    const drawing = startDrawing(drawn, finish);
+
+    const leave = () => {
+      const { landmarks, ready, stage, setMuralUp } = useGallery.getState();
+      const flies = ready && stage === "landing" && landmarks?.mural && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!flies || !landmarks.mural) {
+        setMuralUp(true);
+        after(FADE_MS, () => setGone(true));
         return;
       }
-      setFinished(true);
-      done = setTimeout(() => useGallery.getState().setRevealed(true), FINISHED_MS);
+      setFlying(true);
+      const { left, top, right, bottom } = drawn.getBoundingClientRect();
+      const box: Quad = [{ x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }];
+      drawn.style.transformOrigin = "0 0";
+      drawn.animate(
+        flight(box, landmarks.mural, FLIGHT_STEPS).map((matrix) => ({ transform: `matrix3d(${matrix.map((n) => n.toFixed(9)).join()})` })),
+        { duration: FLIGHT_MS, fill: "forwards" },
+      ).onfinish = () => {
+        setMuralUp(true);
+        // One fades into the other, which hangs in exactly the same place.
+        drawn.animate({ opacity: [1, 1, 0] }, { duration: LANDED_MS * 2, fill: "forwards" }).onfinish = () => setGone(true);
+      };
     };
-    frame = requestAnimationFrame(draw);
-    const skip = setTimeout(() => setOfferSkip(true), OFFER_SKIP_MS);
-    const fit = () => pen.fit();
-    window.addEventListener("resize", fit);
+
+    const act = (state: { ready: boolean; revealed: boolean }, before?: { ready: boolean; revealed: boolean }) => {
+      if (state.ready && !before?.ready) {
+        drawing.ready();
+        after(LONGEST_FINISH_MS, reveal);
+      }
+      if (state.revealed && !before?.revealed) leave();
+    };
+    act(useGallery.getState());
+    const unsubscribe = useGallery.subscribe(act);
+    after(OFFER_SKIP_MS, () => setOfferSkip(true));
+
+    const resize = () => drawing.resize(drawing.size());
+    window.addEventListener("resize", resize);
     // The page underneath stays where it is.
     const stay = (event: Event) => event.preventDefault();
     const covering = cover.current!;
     covering.addEventListener("wheel", stay, { passive: false });
     covering.addEventListener("touchmove", stay, { passive: false });
     return () => {
-      cancelAnimationFrame(frame);
-      clearTimeout(skip);
-      clearTimeout(done);
-      window.removeEventListener("resize", fit);
+      unsubscribe();
+      timers.forEach(clearTimeout);
+      drawing.stop();
+      window.removeEventListener("resize", resize);
       covering.removeEventListener("wheel", stay);
       covering.removeEventListener("touchmove", stay);
     };
-  }, [revealed]);
+  }, []);
 
   if (gone) return null;
   return (
     <div
       ref={cover}
       data-loader
-      data-crossfade
-      className={cn(
-        "fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-paper transition-opacity duration-700 ease-out",
-        revealed && "pointer-events-none opacity-0",
-      )}
+      className={cn("fixed inset-0 z-50 flex items-center justify-center overflow-hidden", revealed && "pointer-events-none")}
     >
       <noscript>
         <style>{"[data-loader]{display:none}"}</style>
       </noscript>
-      <div aria-hidden="true" className="absolute inset-0 motion-reduce:hidden">
-        {DUST.map(([left, size, seconds, began]) => (
-          <span
-            key={left}
-            className="absolute top-full animate-dust rounded-full bg-ink/20"
-            style={{ left: `${left}%`, width: size, height: size, animationDuration: `${seconds}s`, animationDelay: `-${began}s` }}
-          />
-        ))}
+      <div
+        aria-hidden="true"
+        data-crossfade
+        className={cn("absolute inset-0 bg-paper transition-opacity duration-700 ease-out", revealed && "opacity-0")}
+      >
+        <div className="absolute inset-0 motion-reduce:hidden">
+          {DUST.map(([left, size, seconds, began]) => (
+            <span
+              key={left}
+              className="absolute top-full animate-dust rounded-full bg-ink/20"
+              style={{ left: `${left}%`, width: size, height: size, animationDuration: `${seconds}s`, animationDelay: `-${began}s` }}
+            />
+          ))}
+        </div>
       </div>
       <div
+        ref={map}
         role="progressbar"
         aria-label="Opening the gallery"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
-        className="@container relative aspect-956/1000 h-[min(68svh,92vw)] max-h-[44rem]"
+        data-crossfade
+        className={cn(
+          "@container relative aspect-956/1000 h-[min(68svh,92vw)] max-h-[44rem] transition-opacity duration-700 will-change-transform",
+          revealed && !flying && "opacity-0",
+        )}
       >
-        <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 size-full" />
-        <svg aria-hidden="true" viewBox={`0 0 ${AFRICA.width} ${AFRICA.height}`} className="absolute inset-0 size-full">
-          <path
-            d={lesotho}
-            data-crossfade
-            className={cn("fill-ochre transition-opacity duration-500", finished || revealed ? "opacity-100" : "opacity-0")}
-          />
-        </svg>
         <p aria-hidden="true" className="absolute top-[23%] left-[39.5%] -translate-x-1/2 font-heading text-[11.6cqw] leading-none tracking-tight whitespace-nowrap">
           {[..."Paulssketches"].map((letter, i) => (
             <span
@@ -182,7 +203,7 @@ export function Loader({ inGallery }: { inGallery: boolean }) {
           ))}
         </p>
       </div>
-      {offerSkip && !finished && !revealed && (
+      {offerSkip && !revealed && percent < 100 && (
         <div className="absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-3 px-5 text-center">
           <p className="text-sm text-muted-foreground">The gallery is still on its way.</p>
           {inGallery ? (

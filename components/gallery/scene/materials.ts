@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { CORRIDOR_RADIUS } from "@/lib/gallery/plan";
+import { loadPicture } from "./pictures";
+import { blankReflection } from "./reflections";
 import { COLOURS, MODULES, WALL_COLOURS, type ModuleName, type Space, type Surface } from "./palette";
 
 /** The brightest light an image can hold. Must match gallery-source/prepare.py. */
@@ -40,10 +42,8 @@ async function named<K extends string, V>(keys: readonly K[], load: (key: K) => 
 
 async function load(): Promise<Assets> {
   const models = new GLTFLoader();
-  const images = new THREE.TextureLoader();
   const picture = async (file: string, colour: boolean) => {
-    const texture = await images.loadAsync(url(file));
-    texture.flipY = false;
+    const texture = await loadPicture(url(file), false);
     texture.anisotropy = 8;
     if (colour) texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
@@ -139,10 +139,13 @@ type Shiny = { space: Space; material: THREE.MeshStandardMaterial };
 export class Materials {
   private made = new Map<string, THREE.Material>();
   private shiny: Shiny[] = [];
-  private reflections = new Map<Space, THREE.Texture>();
+  private blank: THREE.WebGLRenderTarget;
+  private reflections = new Map<Space, THREE.WebGLRenderTarget>();
   private corridorTurn = { value: 0 };
 
-  constructor(private assets: Assets) {}
+  constructor(private assets: Assets, gl: THREE.WebGLRenderer) {
+    this.blank = blankReflection(gl);
+  }
 
   surface(module: ModuleName, surface: Surface, space: Space): THREE.Material {
     const look = LOOKS[surface];
@@ -207,21 +210,21 @@ export class Materials {
   }
 
   /** `turn` is which way the corridor ran where its reflection was seen. */
-  reflect(space: Space, reflection: THREE.Texture, turn: number) {
+  reflect(space: Space, reflection: THREE.WebGLRenderTarget, turn: number) {
+    this.reflections.get(space)?.dispose();
     this.reflections.set(space, reflection);
     if (space === "corridor") this.corridorTurn.value = turn;
     this.shiny.filter((each) => each.space === space).forEach((each) => this.withReflection(each));
   }
 
   private withReflection({ space, material }: Shiny) {
-    const reflection = this.reflections.get(space);
-    if (!reflection) return material;
-    material.envMap = reflection;
-    material.needsUpdate = true;
+    material.envMap = (this.reflections.get(space) ?? this.blank).texture;
     return material;
   }
 
   dispose() {
     this.made.forEach((material) => material.dispose());
+    this.reflections.forEach((reflection) => reflection.dispose());
+    this.blank.dispose();
   }
 }

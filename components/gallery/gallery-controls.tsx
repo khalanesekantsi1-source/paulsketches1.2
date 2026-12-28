@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowLeft, ChevronLeft, ChevronRight, Map as MapIcon, PenLine, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, CircleHelp, Map as MapIcon, PenLine, Volume2, VolumeX } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { CommissionSheet } from "@/components/site/commission-form";
 import { Button } from "@/components/ui/button";
@@ -13,39 +13,9 @@ import type { Place, Plan } from "@/lib/gallery/plan";
 import { useGallery } from "@/lib/gallery/store";
 import { cn } from "@/lib/utils";
 import { backToLanding } from "./address";
+import { closeGuide, Guide } from "./guide";
 import { rememberSound } from "./music";
 import { PiecePanel } from "./piece-panel";
-
-const HINT_SEEN = "gallery-hint-seen";
-const noSubscription = () => () => {};
-
-function hintSeen() {
-  try {
-    return localStorage.getItem(HINT_SEEN) === "yes";
-  } catch {
-    return false;
-  }
-}
-
-/** Shows once per browser, until the visitor first moves. */
-function Hint() {
-  const hasMoved = useGallery((state) => state.hasMoved);
-  const seenBefore = useSyncExternalStore(noSubscription, hintSeen, () => true);
-  useEffect(() => {
-    if (!hasMoved) return;
-    try {
-      localStorage.setItem(HINT_SEEN, "yes");
-    } catch {
-      // Private browsing: the hint simply shows again next time.
-    }
-  }, [hasMoved]);
-  if (seenBefore || hasMoved) return null;
-  return (
-    <p className="rounded-lg bg-foreground/85 px-4 py-2 text-center text-sm text-balance text-background">
-      Drag to look, tap the floor to walk, double-tap a doorway to go through
-    </p>
-  );
-}
 
 function SoundButton({ className }: { className?: string }) {
   const sound = useGallery((state) => state.sound);
@@ -59,6 +29,22 @@ function SoundButton({ className }: { className?: string }) {
       onClick={() => rememberSound(!sound)}
     >
       {sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5 text-muted-foreground" />}
+    </Button>
+  );
+}
+
+function HelpButton({ className }: { className?: string }) {
+  const open = useGallery((state) => state.guide);
+  return (
+    <Button
+      variant="outline"
+      aria-label="How to get around"
+      aria-pressed={open}
+      title="How to get around"
+      className={cn("pointer-events-auto size-11 bg-card shadow-sm aria-pressed:bg-card", className)}
+      onClick={() => (open ? closeGuide() : useGallery.getState().setGuide(true))}
+    >
+      <CircleHelp className="size-5" />
     </Button>
   );
 }
@@ -88,10 +74,9 @@ export function GalleryControls({ plan, onGo }: GalleryControlsProps) {
   }), [exit]);
 
   const move = useCallback((step: 1 | -1) => {
-    const { slug: current, here, closed, send, setHasMoved } = useGallery.getState();
+    const { slug: current, here, closed, send } = useGallery.getState();
     const next = neighbour(plan.hung, current, here, step, closed);
     if (next) send({ type: "PICK", slug: next.work.slug });
-    setHasMoved();
   }, [plan]);
 
   /** Gives the keyboard somewhere to start when the control or link last used has gone. */
@@ -167,8 +152,9 @@ export function GalleryControls({ plan, onGo }: GalleryControlsProps) {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-            {/* On a phone it would sit over the piece. */}
+            {/* On a phone these would sit over the piece. */}
             <SoundButton className={cn(piece && "hidden beside:inline-flex")} />
+            <HelpButton className={cn(piece && "hidden beside:inline-flex")} />
           </div>
         </div>
 
@@ -176,7 +162,7 @@ export function GalleryControls({ plan, onGo }: GalleryControlsProps) {
           className={cn("flex flex-col items-center gap-3 transition-opacity duration-300", !settled && "opacity-0", piece && "hidden beside:flex")}
           inert={!settled}
         >
-          <Hint />
+          <Guide settled={settled} />
           <div className="pointer-events-auto flex w-full max-w-md items-center gap-1 rounded-xl border bg-card p-1.5 shadow-md">
             <Button variant="ghost" aria-label="Previous piece" className="size-11 shrink-0" disabled={!plan.hung.length} onClick={() => move(-1)}>
               <ChevronLeft className="size-5" />

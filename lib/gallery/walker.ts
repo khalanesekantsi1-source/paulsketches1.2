@@ -19,7 +19,7 @@ const MAX_PITCH = (35 * Math.PI) / 180;
 const ENTER_SECONDS = 2.5;
 const LEAVE_SECONDS = 1.8;
 /** The veil takes this long to close, and again to open. Matches the page's CSS. */
-export const VEIL_SECONDS = 0.15;
+export const VEIL_SECONDS = 0.25;
 const OUTSIDE = 6.5;
 const HALF_ENTRANCE = 1.2;
 const START = 1.5;

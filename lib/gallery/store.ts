@@ -1,6 +1,8 @@
 import { create } from "zustand";
+import type { Lesson } from "./guide";
 import type { Closed } from "./motion";
 import type { Doorway, Place, Point } from "./plan";
+import type { Landmarks } from "./quad";
 import { nextStage, type StageEvent, type StageState } from "./stage";
 
 /** Something the page asks the visitor to do. */
@@ -34,8 +36,14 @@ type GalleryState = StageState & {
   place: Place;
   here: Point;
   closed: Closed | null;
-  /** The visitor has looked or walked around by themselves. */
-  hasMoved: boolean;
+  /** The visitor wants to be shown how to get around. */
+  guide: boolean;
+  /** What they have done by themselves since the guide opened. */
+  learned: Lesson[];
+  /** Where the entrance and the drawing beside it are on the screen, seen from the landing page. */
+  landmarks: Landmarks | null;
+  /** The drawing is on the wall, rather than on its way there from the loading screen. */
+  muralUp: boolean;
   request: WalkRequest | null;
   landingScroll: number;
   send(event: StageEvent): void;
@@ -52,7 +60,10 @@ type GalleryState = StageState & {
   setVeiled(veiled: boolean): void;
   setAspect(id: string, aspect: number): void;
   setWhereabouts(place: Place, here: Point): void;
-  setHasMoved(): void;
+  setGuide(guide: boolean): void;
+  learn(lesson: Lesson): void;
+  setLandmarks(landmarks: Landmarks | null): void;
+  setMuralUp(muralUp: boolean): void;
   setLandingScroll(y: number): void;
 };
 
@@ -73,7 +84,10 @@ export const useGallery = create<GalleryState>()((set) => ({
   place: 0,
   here: { x: 0, z: 0 },
   closed: null,
-  hasMoved: false,
+  guide: false,
+  learned: [],
+  landmarks: null,
+  muralUp: false,
   request: null,
   landingScroll: 0,
   send: (event) =>
@@ -98,6 +112,9 @@ export const useGallery = create<GalleryState>()((set) => ({
   setAspect: (id, aspect) =>
     set((state) => (state.aspects[id] === aspect ? state : { aspects: { ...state.aspects, [id]: aspect } })),
   setWhereabouts: (place, here) => set({ place, here }),
-  setHasMoved: () => set((state) => (state.hasMoved ? state : { hasMoved: true })),
+  setGuide: (guide) => set(guide ? { guide, learned: [] } : { guide }),
+  learn: (lesson) => set((state) => (state.learned.includes(lesson) ? state : { learned: [...state.learned, lesson] })),
+  setLandmarks: (landmarks) => set({ landmarks }),
+  setMuralUp: (muralUp) => set({ muralUp }),
   setLandingScroll: (landingScroll) => set({ landingScroll }),
 }));

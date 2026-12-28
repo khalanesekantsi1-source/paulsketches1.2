@@ -3,11 +3,10 @@
 import { useEffect, useRef } from "react";
 import type { ThreeEvent } from "@react-three/fiber";
 import { DoubleSide } from "three";
+import { DOUBLE_TAP_MS } from "@/lib/gallery/motion";
 import type { Doorway, Plan, Point } from "@/lib/gallery/plan";
 import { useGallery } from "@/lib/gallery/store";
 import { TAP_PIXELS } from "./artworks";
-
-const DOUBLE_TAP_MS = 320;
 
 type DoorwaysProps = { plan: Plan; onFloor: (point: Point) => void; onPick: (slug: string) => void };
 
@@ -30,7 +29,7 @@ export function Doorways({ plan, onFloor, onPick }: DoorwaysProps) {
     waiting.current = null;
     if (first?.id === meant.id) {
       useGallery.getState().ask({ through: meant });
-      useGallery.getState().setHasMoved();
+      useGallery.getState().learn("through");
       return;
     }
     waiting.current = {

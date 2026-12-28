@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { WorkImage } from "./work-image";
 
 export type ArtworkCardData = {
   id: string;
@@ -24,13 +25,15 @@ export function ArtworkCard({ work, priority = false }: { work: ArtworkCardData;
         className="relative block aspect-[4/5] overflow-hidden rounded-md bg-paper-deep outline-offset-4"
       >
         {work.image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={work.image}
-            alt={work.title}
-            loading={priority ? "eager" : "lazy"}
-            className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-          />
+          <WorkImage slug={work.slug}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={work.image}
+              alt={work.title}
+              loading={priority ? "eager" : "lazy"}
+              className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            />
+          </WorkImage>
         ) : (
           <span className="grid size-full place-items-center font-heading text-lg italic text-muted-foreground">
             Image coming soon

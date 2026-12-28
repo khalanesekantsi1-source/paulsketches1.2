@@ -10,6 +10,7 @@ import { imageUrl } from "@/lib/gallery/works";
 import { FRAME_DEPTH, frameFor, frameGeometry } from "./frames";
 import { Label, type LabelLine } from "./label";
 import type { Materials } from "./materials";
+import { loadPicture } from "./pictures";
 import { Shade } from "./shade";
 
 const SHADE = 0.45;
@@ -30,7 +31,6 @@ function useImages(hung: Hung[]) {
   }, [hung]);
 
   useEffect(() => {
-    const loader = new THREE.TextureLoader();
     const started = new Set<string>();
     const loaded: THREE.Texture[] = [];
     const waiting = new Set<ReturnType<typeof setTimeout>>();
@@ -58,21 +58,19 @@ function useImages(hung: Hung[]) {
     };
 
     const load = (path: string, attempt: number) => {
-      loader.load(
-        imageUrl(path, 1080),
+      loadPicture(imageUrl(path, 1080), true).then(
         (texture) => {
           if (stopped) return texture.dispose();
           texture.colorSpace = THREE.SRGBColorSpace;
           texture.anisotropy = 8;
           loaded.push(texture);
-          const { width, height } = texture.image as HTMLImageElement;
+          const { width, height } = texture.image as { width: number; height: number };
           const { setAspect } = useGallery.getState();
           latest.current.filter((h) => h.work.imagePath === path).forEach((h) => setAspect(h.work.id, width / height));
           setTextures((all) => ({ ...all, [path]: texture }));
           settle(path);
           next();
         },
-        undefined,
         () => {
           if (stopped) return;
           // Nobody is kept waiting for a picture that is slow to come.
@@ -113,14 +111,14 @@ function useSharper(slug: string | null, hung: Hung[]) {
     if (!path) return;
     let texture: THREE.Texture | null = null;
     let current = true;
-    new THREE.TextureLoader().load(imageUrl(path, 2048), (loaded) => {
+    loadPicture(imageUrl(path, 2048), true).then((loaded) => {
       if (!current) return loaded.dispose();
       loaded.colorSpace = THREE.SRGBColorSpace;
       loaded.anisotropy = 8;
       texture = loaded;
       setSharp({ path, texture: loaded });
       invalidate();
-    }, undefined, () => {});
+    }, () => {});
     return () => {
       current = false;
       setSharp(null);

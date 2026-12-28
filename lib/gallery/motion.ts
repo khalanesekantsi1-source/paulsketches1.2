@@ -2,6 +2,8 @@ import type { Hung, Point } from "./plan";
 import type { Size } from "./types";
 
 const WALKING_KEYS = new Set(["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"]);
+/** Two taps closer together than this are one double tap. */
+export const DOUBLE_TAP_MS = 320;
 const MARGIN = 1.15;
 /** Closer than this to where a piece was closed, the visitor is still standing at it. */
 const STILL_THERE = 0.5;

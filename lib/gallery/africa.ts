@@ -47,13 +47,38 @@ export const LESOTHO_ON_MAP = LESOTHO.map((value, i) =>
   i % 2 ? PLACE.y + (value - 500) * SCALE : PLACE.x + (value - 493) * SCALE,
 );
 
-/** Never quicker than this, so the drawing is seen. */
-const DRAWING_SECONDS = 1.8;
-/** Kept back until everything is ready. */
-const LAST_STROKE = 0.08;
+/** How long the outline takes when nothing hurries it. */
+export const OUTLINE_SECONDS = 3.4;
+/** The most it takes to finish once the gallery is ready. */
+export const FINISH_SECONDS = 0.9;
+const LESOTHO_SECONDS = 0.45;
+/** Shading slows as it fills, so there is always a little more to do. */
+const SHADING_SECONDS = 9;
 
-/** How much of the map should be drawn, 0 to 1. It keeps moving a little even when nothing has arrived. */
-export function drawnShare(seconds: number, loaded: number, ready: boolean): number {
-  const waiting = Math.max(loaded, 0.3 * (1 - Math.exp(-seconds / 3))) * (1 - LAST_STROKE);
-  return Math.min(ready ? 1 : waiting, seconds / DRAWING_SECONDS);
+const share = (v: number) => Math.min(1, Math.max(0, v));
+
+export type Drawn = {
+  /** Of the outline, 0 to 1. */
+  outline: number;
+  shading: number;
+  lesotho: number;
+};
+
+/**
+ * What has been drawn `seconds` after starting. It keeps its own pace rather than follow the download, which comes in
+ * jumps. `readyAt` is when the gallery was ready, or null while it is still on its way.
+ */
+export function drawnAt(seconds: number, readyAt: number | null): Drawn {
+  const outline = share(seconds / OUTLINE_SECONDS);
+  const shaded = (s: number) => 1 - Math.exp(-Math.max(0, s - OUTLINE_SECONDS) / SHADING_SECONDS);
+  if (readyAt === null || seconds < readyAt) return { outline, shading: shaded(seconds), lesotho: 0 };
+  const left = 1 - share(readyAt / OUTLINE_SECONDS);
+  // Never slower than it was going, so the pen only ever speeds up.
+  const finish = Math.min(FINISH_SECONDS, left * OUTLINE_SECONDS);
+  const since = seconds - readyAt;
+  return {
+    outline: finish ? 1 - left * (1 - share(since / finish)) : 1,
+    shading: shaded(readyAt),
+    lesotho: share((since - finish) / LESOTHO_SECONDS),
+  };
 }

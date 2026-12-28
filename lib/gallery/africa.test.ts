@@ -1,18 +1,37 @@
 import { expect, test } from "vitest";
-import { AFRICA, drawnShare, LESOTHO_ON_MAP } from "./africa";
+import { AFRICA, drawnAt, FINISH_SECONDS, LESOTHO_ON_MAP, OUTLINE_SECONDS } from "./africa";
 
-test("the map is only finished once everything is ready", () => {
-  expect(drawnShare(60, 1, false)).toBeLessThan(0.95);
-  expect(drawnShare(60, 1, true)).toBe(1);
+test("the outline is drawn at one steady pace", () => {
+  const at = (seconds: number) => drawnAt(seconds, null).outline;
+  expect(at(0)).toBe(0);
+  expect(at(OUTLINE_SECONDS / 2)).toBeCloseTo(0.5);
+  expect(at(OUTLINE_SECONDS)).toBe(1);
+  expect(at(60)).toBe(1);
 });
 
-test("the drawing is seen even when everything is ready at once", () => {
-  expect(drawnShare(0, 1, true)).toBe(0);
-  expect(drawnShare(0.9, 1, true)).toBeCloseTo(0.5);
+test("while the gallery is still on its way the pen goes on to shade, and never stops for long", () => {
+  expect(drawnAt(OUTLINE_SECONDS, null).shading).toBe(0);
+  for (let s = OUTLINE_SECONDS; s < 30; s++) expect(drawnAt(s + 1, null).shading).toBeGreaterThan(drawnAt(s, null).shading);
+  expect(drawnAt(1000, null).shading).toBeLessThanOrEqual(1);
 });
 
-test("the pen moves while nothing has arrived yet", () => {
-  expect(drawnShare(3, 0, false)).toBeGreaterThan(drawnShare(1, 0, false));
+test("once the gallery is ready the drawing is finished without a jump", () => {
+  const ready = 1;
+  const before = drawnAt(ready, null).outline;
+  expect(drawnAt(ready, ready).outline).toBeCloseTo(before);
+  expect(drawnAt(ready + FINISH_SECONDS / 2, ready).outline).toBeGreaterThan(before);
+  expect(drawnAt(ready + FINISH_SECONDS, ready).outline).toBeCloseTo(1);
+});
+
+test("shading stops where it is when the gallery is ready", () => {
+  const ready = OUTLINE_SECONDS + 3;
+  expect(drawnAt(ready + 5, ready).shading).toBeCloseTo(drawnAt(ready, null).shading);
+});
+
+test("Lesotho is marked only when the outline is finished", () => {
+  expect(drawnAt(20, null).lesotho).toBe(0);
+  expect(drawnAt(1.2, 1).lesotho).toBe(0);
+  expect(drawnAt(21, 20).lesotho).toBe(1);
 });
 
 test("Lesotho sits inside the southern end of the continent", () => {

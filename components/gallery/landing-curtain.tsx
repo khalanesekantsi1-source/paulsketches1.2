@@ -4,8 +4,9 @@ import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef } from "react";
 import { useGallery } from "@/lib/gallery/store";
 import { cn } from "@/lib/utils";
+import { DoorInvite } from "./door-invite";
 
-const FADE_MS = 250;
+const FADE_MS = 400;
 
 /**
  * Wraps the landing page. Any link to the gallery fades the page away to show the entrance behind it,
@@ -14,6 +15,7 @@ const FADE_MS = 250;
 export function LandingCurtain({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const open = useGallery((state) => state.stage === "landing");
+  const revealed = useGallery((state) => state.revealed);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useLayoutEffect(() => {
@@ -24,12 +26,7 @@ export function LandingCurtain({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  function enter(event: React.MouseEvent) {
-    const link = (event.target as HTMLElement).closest("a");
-    if (link?.getAttribute("href") !== "/gallery") return;
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    event.stopPropagation();
+  function enter() {
     if (timer.current) return;
     const { send, setLandingScroll } = useGallery.getState();
     setLandingScroll(window.scrollY);
@@ -37,13 +34,24 @@ export function LandingCurtain({ children }: { children: React.ReactNode }) {
     timer.current = setTimeout(() => router.push("/gallery", { scroll: false }), FADE_MS);
   }
 
+  function followLink(event: React.MouseEvent) {
+    const link = (event.target as HTMLElement).closest("a");
+    if (link?.getAttribute("href") !== "/gallery") return;
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    enter();
+  }
+
   return (
     <div
-      onClickCapture={enter}
+      onClickCapture={followLink}
       inert={!open}
       data-crossfade
-      className={cn("relative z-10 flex flex-1 flex-col transition-opacity duration-250", !open && "opacity-0")}
+      data-revealed={revealed || undefined}
+      className={cn("relative z-10 flex flex-1 flex-col transition-opacity duration-400", !open && "opacity-0")}
     >
+      <DoorInvite onEnter={enter} />
       {children}
     </div>
   );

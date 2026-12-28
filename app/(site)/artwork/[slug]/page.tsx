@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { InquiryForm } from "@/components/site/inquiry-form";
 import { priceLabel, sizeLabel, statusLabel } from "@/lib/artwork";
+import { WorkImage } from "@/components/site/work-image";
 import ShareButton from "@/components/site/share-button";
 
 type PageProps = { params: Promise<{ slug: string }> };
@@ -92,12 +93,14 @@ export default async function ArtworkPage({ params }: PageProps) {
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-16">
         <figure className="flex min-h-[360px] items-center justify-center rounded-xl bg-paper-deep p-4 sm:p-10">
           {image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={image}
-              alt={work.title}
-              className="max-h-[75vh] w-auto max-w-full object-contain shadow-[0_18px_40px_#29251d33]"
-            />
+            <WorkImage slug={work.slug}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={image}
+                alt={work.title}
+                className="max-h-[75vh] w-auto max-w-full object-contain shadow-[0_18px_40px_#29251d33]"
+              />
+            </WorkImage>
           ) : (
             <span className="font-heading text-xl italic text-muted-foreground">Image coming soon</span>
           )}

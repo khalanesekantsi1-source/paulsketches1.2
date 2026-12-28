@@ -12,3 +12,6 @@ out
 # Gallery source downloads and bakes
 gallery-source/raw
 gallery-source/work
+
+# Supabase CLI
+supabase/.temp

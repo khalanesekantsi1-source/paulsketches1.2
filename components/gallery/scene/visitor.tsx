@@ -50,7 +50,7 @@ export function Visitor({ plan }: { plan: Plan }) {
   }, [walker, invalidate]);
 
   useEffect(() => {
-    const { setHasMoved } = useGallery.getState();
+    const { learn } = useGallery.getState();
     let finger: { id: number; x: number; y: number; dragging: boolean } | null = null;
 
     const down = (event: PointerEvent) => {
@@ -63,7 +63,7 @@ export function Visitor({ plan }: { plan: Plan }) {
       if (!finger.dragging) canvas.setPointerCapture(event.pointerId);
       finger = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: true };
       walker.drag(dx, dy);
-      setHasMoved();
+      learn("look");
       invalidate();
     };
     const up = (event: PointerEvent) => {
@@ -74,7 +74,7 @@ export function Visitor({ plan }: { plan: Plan }) {
       event.preventDefault();
       const pixels = event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1);
       walker.scroll(pixels * METRES_PER_WHEEL_PIXEL);
-      setHasMoved();
+      learn("walk");
       invalidate();
     };
     const keyDown = (event: KeyboardEvent) => {
@@ -82,7 +82,7 @@ export function Visitor({ plan }: { plan: Plan }) {
       if ((stage !== "inside" && stage !== "viewing") || !shouldWalk(event)) return;
       event.preventDefault();
       walker.hold(event.key, true);
-      setHasMoved();
+      learn(event.key === "ArrowLeft" || event.key === "ArrowRight" ? "look" : "walk");
       invalidate();
     };
     const keyUp = (event: KeyboardEvent) => walker.hold(event.key, false);

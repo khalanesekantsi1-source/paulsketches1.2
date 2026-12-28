@@ -18,7 +18,7 @@ const MUTED = "#625c51";
 const PAPER = "#f7f3ea";
 
 /** The site's own fonts, which next/font exposes under generated names. */
-function siteFont(serif: boolean | undefined) {
+export function siteFont(serif: boolean | undefined) {
   const name = getComputedStyle(document.documentElement).getPropertyValue(serif ? "--font-playfair" : "--font-dm-sans");
   return name.trim() || (serif ? "Georgia, serif" : "sans-serif");
 }
