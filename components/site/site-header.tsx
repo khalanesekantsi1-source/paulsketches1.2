@@ -3,6 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { buttonVariants } from "@/components/ui/button";
 import PwaInstallButton from "@/app/pwa-install-button";
+import { HeaderSurface } from "./header-surface";
 import { NavLinks } from "./nav-links";
 import { MobileNav } from "./mobile-nav";
 
@@ -23,11 +24,13 @@ export function Wordmark({ className = "" }: { className?: string }) {
   );
 }
 
-export async function SiteHeader() {
+/** `overEntrance` is for the landing page, where the header sits on the 3D view. */
+export async function SiteHeader({ overEntrance = false }: { overEntrance?: boolean }) {
   const isAdmin = await getIsAdmin();
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-paper/90 backdrop-blur-md supports-[backdrop-filter]:bg-paper/80">
+    <header className="sticky top-0 isolate z-40">
+      <HeaderSurface overEntrance={overEntrance} />
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
         <Wordmark />
         <NavLinks />

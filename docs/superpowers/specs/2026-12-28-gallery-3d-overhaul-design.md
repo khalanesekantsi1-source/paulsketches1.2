@@ -2,6 +2,13 @@
 
 Status: approved 28 December 2026, with the growing corridor and development rooms added at approval. "Decided" means the site owner chose it. Everything else is our call, approved with the design.
 
+## Decided after walking the grey model
+
+- Corridor length, artwork size, walking speed, the way in and out, and the room layout are approved as built (decided).
+- The gallery must contrast with the landing page, and the walls must not read as white (decided). The landing page and the outside of the building stay pale paper. Inside is deeper and warmer, so the change happens at the doorway.
+- The landing page header blends into the 3D view instead of sitting on it as a bar (decided).
+- The building's look comes before the panels: steps 3 and 4 are done together, then step 2.
+
 ## Why
 
 The 3D gallery is the main thing that sets Paulssketches apart, but it looks generic and artificial, and it sits inside a box on a page. Visitors are expected to be high-end buyers on good phones. The space should make the work feel worth buying.
@@ -90,9 +97,9 @@ On a developer's machine only, all three rooms are open. A room with no works is
 | Space | Size | Surfaces | Contents |
 |---|---|---|---|
 | Entrance | Double-height doorway | Plaster, stone threshold | "Paulssketches" lettering on the wall. This view is also the landing page image. |
-| Corridor | 7 m wide, 4.4 m high, vaulted | Warm white plaster, pale oak planks | A continuous skylight strip along the vault, oak benches with leather cushions, a few pendant lamps over seating, track lights |
+| Corridor | 7 m wide, 4.4 m high, vaulted | Clay-toned plaster, darker oak planks | A continuous skylight strip along the vault, oak benches with leather cushions, a few pendant lamps over seating, track lights |
 | Rotunda | 14 m across, domed | Pale stone floor, plaster | Round skylight, one shallow litema relief band on the wall, bronze horse on a low plinth, two planters, room names over the doorways. No artwork for sale here. |
-| Rooms I to III | 12 × 12 m, 4.4 m high | Plaster, herringbone oak | Skylight, central bench. Room I has two armchairs, Room II a planter, Room III is the barest. |
+| Rooms I to III | 12 × 12 m, 4.4 m high | Plaster in a colour of its own for each room (ochre clay, highland green, dark earth), herringbone oak | Skylight, central bench. Room I has two armchairs, Room II a planter, Room III is the barest. |
 
 **Removed:** the walking figures, the torus-knot sculptures, sphere plants, painted-on shadows and glows, and floating "Tap the frame" sign.
 

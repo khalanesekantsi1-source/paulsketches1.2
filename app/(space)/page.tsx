@@ -38,7 +38,7 @@ export default async function HomePage() {
   const { works, artists } = await loadLanding();
   return (
     <LandingCurtain>
-      <SiteHeader />
+      <SiteHeader overEntrance />
       <Landing works={works} artists={artists} />
       <SiteFooter />
     </LandingCurtain>
