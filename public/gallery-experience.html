@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="en"><head><link rel="preconnect" href="https://cdnjs.cloudflare.com"><link rel="preconnect" href="https://cdn.jsdelivr.net"><meta charset="utf-8">
+<html lang="en"><head><link rel="preconnect" href="https://cdnjs.cloudflare.com"><link rel="preconnect" href="https://cdn.jsdelivr.net"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Playfair+Display:wght@400;500;600&display=swap"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Paulssketches</title>
 <style>
 :root{--pbg:#fff;--pfg:#111;--pmut:#666;--line:#ccc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pbg:#222;--pfg:#f2f2f2;--pmut:#aaa;--line:#444}}
 :root[data-theme="dark"]{--pbg:#222;--pfg:#f2f2f2;--pmut:#aaa;--line:#444}
-html,body{height:100%;margin:0;background:#29231f;font-family:Helvetica,Arial,sans-serif;color:#eee5d9;overflow:hidden}
+html,body{height:100%;margin:0;background:#29231f;font-family:"DM Sans",Helvetica,Arial,sans-serif;color:#eee5d9;overflow:hidden}
+#home h1,#cap h2,#p h3{font-family:"Playfair Display",Georgia,serif;font-weight:500}
 canvas.g{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 header{position:fixed;top:0;left:0;right:0;text-align:center;padding:calc(env(safe-area-inset-top,0px) + 10px) 8px 8px;background:linear-gradient(#29231fee,#29231f00);pointer-events:none}
 header b{letter-spacing:.3em;font-size:14px}
@@ -130,6 +131,15 @@ const fr=u=>{u=clamp(u,0,1);const p=curve.getPointAt(u),t=curve.getTangentAt(u);
 const L=curve.getLength();
 const S=(c,sd,r)=>new THREE.MeshStandardMaterial({color:c,side:sd||THREE.FrontSide,roughness:r==null?.9:r,metalness:0});
 const cvs=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),c);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t};
+const PSF={sans:'"DM Sans",Helvetica,Arial,sans-serif',serif:'"Playfair Display",Georgia,serif'};
+// Canvas text drawn before the web fonts arrive falls back to Helvetica, so keep
+// each text texture's draw function and repaint them all once the fonts load.
+let psFontsReady=!document.fonts;const psText=[];
+const liveTex=(tex,draw)=>{if(!psFontsReady)psText.push([tex,draw]);return tex};
+const textCvs=(w,h,f)=>{const tx=cvs(w,h,f),c=tx.image;return liveTex(tx,()=>f(c.getContext('2d'),c))};
+// Shrink the font until the text fits maxW, so long signs never get clipped.
+const fitText=(t,txt,x,y,maxW,font,size)=>{let s=size;t.font=font(s);while(s>10&&t.measureText(txt).width>maxW){s-=2;t.font=font(s)}t.fillText(txt,x,y)};
+if(document.fonts)Promise.all(['600 46px "DM Sans"','500 12px "DM Sans"','600 20px "Playfair Display"'].map(f=>document.fonts.load(f))).then(()=>{psFontsReady=true;psText.splice(0).forEach(([t,d])=>{d();t.needsUpdate=true})}).catch(()=>{psFontsReady=true;psText.length=0});
 const woodTex=cvs(512,512,g=>{const r=rnd(7);
  for(let k=0;k<8;k++){const y=k*64;let x=0;while(x<512){const w=120+r()*200,t=155+Math.floor(r()*28);g.fillStyle='rgb('+t+','+(t-34)+','+(t-68)+')';g.fillRect(x,y,w,64);
   for(let q=0;q<55;q++){g.fillStyle='rgba(70,38,16,'+(0.04+r()*.1)+')';g.fillRect(x+r()*w,y+r()*64,24+r()*70,1+r())}
@@ -204,11 +214,11 @@ function pictureLight(g,ww,hh){   // bronze bar light on two arms above the fram
  const gl=new THREE.Mesh(new THREE.PlaneGeometry(Math.max(ww*1.55,1.35),hh+1.15),glowMat);gl.position.set(0,.18,-.03);g.add(gl)}
 function makePlacard(wk){
  const c=document.createElement('canvas');c.width=288;c.height=108;const t=c.getContext('2d');
- t.fillStyle='#f3ede2';t.fillRect(0,0,288,108);t.strokeStyle='rgba(158,122,71,.5)';t.lineWidth=3;t.strokeRect(3,3,282,102);
- t.fillStyle='#211a14';t.font='bold 20px Georgia,serif';t.fillText(String(wk[0]||'Untitled').slice(0,22),16,38);
- t.fillStyle='#6c5a46';t.font='12px Helvetica,Arial';t.fillText(String((wk[5]&&(wk[5].artist_name||wk[5].artist_credit))||'Basotho artist').slice(0,28).toUpperCase(),16,64);
- t.fillStyle='#857666';t.font='11px Helvetica,Arial';t.fillText(String(wk[1]||'').slice(0,28),16,86);
- const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=4;
+ const draw=()=>{t.fillStyle='#f3ede2';t.fillRect(0,0,288,108);t.strokeStyle='rgba(158,122,71,.5)';t.lineWidth=3;t.strokeRect(3,3,282,102);
+ t.fillStyle='#211a14';fitText(t,String(wk[0]||'Untitled').slice(0,30),16,38,256,s=>'600 '+s+'px '+PSF.serif,20);
+ t.fillStyle='#6c5a46';fitText(t,String((wk[5]&&(wk[5].artist_name||wk[5].artist_credit))||'Basotho artist').slice(0,36).toUpperCase(),16,64,256,s=>'500 '+s+'px '+PSF.sans,12);
+ t.fillStyle='#857666';fitText(t,String(wk[1]||'').slice(0,40),16,86,256,s=>s+'px '+PSF.sans,11)};draw();
+ const tx=liveTex(new THREE.CanvasTexture(c),draw);tx.encoding=THREE.sRGBEncoding;tx.anisotropy=4;
  return new THREE.Mesh(new THREE.PlaneGeometry(.30,.112),new THREE.MeshStandardMaterial({map:tx,roughness:.75}))}
 function hang(parent,wk,pos,face,list,md,o){
  const m=/(\d+(?:\.\d+)?)\s*×\s*(\d+(?:\.\d+)?)/.exec(wk[1])||[0,30,40],kf=Math.min(1,2.6/(m[1]*.03),3/(m[2]*.03)),ww=m[1]*.03*kf,hh=m[2]*.03*kf,
@@ -226,8 +236,9 @@ function hang(parent,wk,pos,face,list,md,o){
  else g.add(new THREE.Mesh(geo,M(0xe9e6e0)));
  if(wk[4]!=null)pictureLight(g,ww,hh);
  parent.add(g)}
-function label(txt,pos,face,w){const c=document.createElement('canvas');c.width=640;c.height=96;const t=c.getContext('2d');t.fillStyle='#555';t.font='bold 46px Helvetica,Arial';t.textAlign='center';t.fillText(txt.toUpperCase(),320,64);
- const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*.15),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}));m.position.copy(pos);m.lookAt(face);sc.add(m)}
+function label(txt,pos,face,w){const c=document.createElement('canvas');c.width=640;c.height=96;const t=c.getContext('2d');
+ const draw=()=>{t.clearRect(0,0,640,96);t.fillStyle='#555';t.textAlign='center';fitText(t,txt.toUpperCase(),320,64,600,s=>'600 '+s+'px '+PSF.sans,46)};draw();
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,w*.15),new THREE.MeshBasicMaterial({map:liveTex(new THREE.CanvasTexture(c),draw),transparent:true}));m.position.copy(pos);m.lookAt(face);sc.add(m)}
 const ST=i=>.07,CEN=i=>.5;
 COLS.forEach((c,i)=>{
  const a=fr(ST(i)-.004),pr=a.p.clone().addScaledVector(a.n,W/2-.04);pr.y=3.3;label(c.n,pr,pr.clone().addScaledVector(a.n,-1),3);const right=a.p.clone().addScaledVector(a.n,-W/2+.04);right.y=3.3;label('Tap the frame for more info',right,right.clone().addScaledVector(a.n,1),4.8);
@@ -308,7 +319,7 @@ const DR=[];
  const leaf=bx(1.56,2.6,.06,0,1.3,-.01,dk);leaf.userData={door:room};
  bx(1.2,1.0,.02,0,1.85,.03,tr);bx(1.2,.9,.02,0,.8,.03,tr);                                                      // two inset panels
  const hd=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.16,12),brassMat);hd.rotation.x=Math.PI/2;hd.position.set(.6,1.1,.08);g.add(hd);   // brass handle
- const plq=new THREE.Mesh(new THREE.PlaneGeometry(.9,.22),new THREE.MeshBasicMaterial({map:cvs(256,64,c=>{c.fillStyle='#161412';c.fillRect(0,0,256,64);c.fillStyle='#f2e8d6';c.font='bold 34px Helvetica,Arial';c.textAlign='center';c.fillText(RNAMES[room].toUpperCase(),128,44)})}));
+ const plq=new THREE.Mesh(new THREE.PlaneGeometry(.9,.22),new THREE.MeshBasicMaterial({map:textCvs(256,64,c=>{c.fillStyle='#161412';c.fillRect(0,0,256,64);c.fillStyle='#f2e8d6';c.textAlign='center';fitText(c,RNAMES[room].toUpperCase(),128,44,232,s=>'600 '+s+'px '+PSF.sans,34)})}));
  plq.position.set(0,3.0,0);g.add(plq);sc.add(g);DR.push(leaf)});
 
 const tb=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,.4,24),wood);tb.position.set(RX+2.4,.2,2.4);sc.add(tb);
@@ -397,7 +408,7 @@ const PS_CONFIG={
  SHOW_PRICES:true,                 // false = every piece shows "Price on request"
  OPEN_SLOTS:6,                     // empty frames mixed in among the real works
  WATERMARK:'© Paulssketches',
- REPLY_TIME:'[within 48 hours]',
+ REPLY_TIME:'',
  REGIONS:['Elsewhere (please ask)'],
  TERMS_URL:'[FILL IN: link to your Terms page]',
  PRIVACY_URL:'[FILL IN: link to your Privacy page]',
@@ -513,7 +524,7 @@ function item(d){const x=d.w[5];if(!x)return item0(d);
  show('<div class="wm" data-t="'+esc(PS_CONFIG.WATERMARK)+'"><img class="im" src="'+(x.local||pubUrl(x.image_path))+'" alt="'+esc(x.title)+'" draggable="false" oncontextmenu="return false"></div><h3 style="margin-top:14px">'+esc(x.title)+'</h3>'+(x.artist_credit?'<p>'+(x.credited_profile_id?'<a id="va" style="cursor:pointer;text-decoration:underline">':'')+'by '+esc(x.artist_name||x.artist_credit)+(x.credited_profile_id?'</a>':'')+'</p>':'')+'<p>'+esc(d.w[1])+' · '+esc(x.medium||'')+(x.year?' · '+x.year:'')+'</p><p><span class="bd '+st+'"></span>'+STAT[st]+' · '+esc(d.w[2])+'</p>'+
   (st==='available'?'<button class="btn" id="bb">Request to Buy</button>':'')+'<button class="btn" id="ba">Ask about this piece</button><button class="btn" id="bl">Copy link</button><div id="pz" style="width:100%;max-width:420px"></div>'+terms(['Payment','Delivery','Returns']),1);
  if($('va'))$('va').onclick=()=>artistProfile({id:x.credited_profile_id,display_name:x.artist_name});
- const form=k=>{$('pz').innerHTML=FORM(k==='buy'?regionSel():'');wire(k,async f=>({artwork_id:x.id,title:x.title,details:{piece:x.title,slug:x.slug,region:f.get('region')||null}}))};
+ const form=k=>{$('pz').innerHTML=FORM(k==='buy'?regionSel():'');wire('artwork',async f=>({artwork_id:x.id,artist_id:x.artist_id,title:x.title,details:{request:k==='buy'?'Wants to buy':'Question',piece:x.title,slug:x.slug,region:f.get('region')||null}}))};
  if($('bb'))$('bb').onclick=()=>form('buy');$('ba').onclick=()=>form('ask');
  $('bl').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(location.href.split('#')[0]+'#piece='+encodeURIComponent(x.slug));$('bl').textContent='Link copied'}}
 // commission booking: keeps the charcoal sketch pad, adds details, reference photo and terms

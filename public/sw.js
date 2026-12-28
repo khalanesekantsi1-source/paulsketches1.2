@@ -1,4 +1,4 @@
-const CACHE_NAME = "pauls-sketches-static-v1";
+const CACHE_NAME = "pauls-sketches-static-v2";
 const OFFLINE_URL = "/offline.html";
 const STATIC_ASSETS = [OFFLINE_URL, "/icon.svg"];
 
@@ -23,6 +23,9 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
 
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
+
+  // Development builds reuse file names, so a cached script would run old code.
+  if (["localhost", "127.0.0.1"].includes(self.location.hostname) && url.pathname.startsWith("/_next/")) return;
 
   // Never cache sign-in, studio, admin, API, Supabase, or other private/dynamic pages.
   if (
