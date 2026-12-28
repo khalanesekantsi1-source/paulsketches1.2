@@ -53,6 +53,9 @@ export default async function AdminPage() {
     db.from("artworks")
       .select("id", { count: "exact", head: true })
       .eq("published", true),
+    db.from("community_posts")
+      .select("id,author_id,body,image_path,status,review_note,created_at,profiles!community_posts_author_id_fkey(display_name,district)")
+      .eq("status", "pending").order("created_at", { ascending: true }).limit(100),
   ]);
 
   const queryError = [
@@ -64,7 +67,8 @@ export default async function AdminPage() {
     viewsResult.error,
     creditedArtistsResult.error,
     approvedArtistsCount.error,
-    publishedArtworksCount.error,\n    communityPostsResult.error,
+    publishedArtworksCount.error,
+    communityPostsResult.error,
   ].find((error) => error)?.message || null;
 
   return (
@@ -78,6 +82,7 @@ export default async function AdminPage() {
       recentViews={viewsResult.count || 0}
       loadError={queryError}
       creditedArtists={creditedArtistsResult.data || []}
+      communityPosts={communityPostsResult.data || []}
     />
   );
 }
