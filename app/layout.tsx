@@ -56,7 +56,7 @@ async function SiteHeader() {
         {isAdmin ? (
           <>
             <Link className="header-cta header-cta-secondary" href="/studio">Artist Studio <span>↗</span></Link>
-            <Link className="header-cta" href="/admin">Admin Dashboard <span>↗</span></Link><Link className="header-cta header-cta-secondary" href="/admin/community">Community Review <span>↗</span></Link>
+            <Link className="header-cta" href="/admin">Admin Dashboard <span>↗</span></Link>
           </>
         ) : (
           <Link className="header-cta" href="/studio">Artist Studio <span>↗</span></Link>
