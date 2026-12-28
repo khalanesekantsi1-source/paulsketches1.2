@@ -627,3 +627,42 @@ body:has(.admin-workspace) .footer-mark{color:#fff}
 .admin-engagement-row b { color:#f3f5fa; }
 .admin-engagement-row small { color:#aebbd0; }
 .admin-engagement-row > strong { color:#ffad91; white-space:nowrap; font-variant-numeric:tabular-nums; }
+
+
+/* Accessible micro-interactions: restrained feedback, consistent across the public site. */
+:where(button,.button,.header-cta,a.text-link,.community-status) { -webkit-tap-highlight-color:transparent; }
+:where(button,.button,.header-cta,a.text-link) {
+ transition:transform 180ms cubic-bezier(.2,.75,.25,1),background-color 180ms ease,border-color 180ms ease,color 180ms ease,box-shadow 180ms ease,opacity 180ms ease;
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+ :where(button:not(:disabled),.button:not([aria-disabled="true"]),.header-cta,a.text-link):hover { transform:translateY(-2px); }
+ .art-card:hover,.artist-directory-card:hover { transform:translateY(-3px); }
+}
+:where(button,.button,.header-cta,a.text-link):active { transform:translateY(1px) scale(.985); transition-duration:90ms; }
+:where(button:disabled,.button[aria-disabled="true"]) { cursor:not-allowed; opacity:.58; }
+:where(button,a,input,textarea,select,[tabindex]):focus-visible { outline:2px solid var(--gold,#a77b42); outline-offset:3px; }
+:where(.form-message,[role="status"],[role="alert"]) { animation:ps-feedback-in 220ms cubic-bezier(.2,.75,.25,1) both; }
+.art-card,.artist-directory-card,.community-post { transition:transform 220ms cubic-bezier(.2,.75,.25,1),border-color 180ms ease,box-shadow 180ms ease; }
+@keyframes ps-feedback-in { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+@media (prefers-reduced-motion:reduce) {
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
+#cap div{position:relative}
+#cap button,#cap .gallery-collection-toggle{border-radius:999px;transition:transform 160ms ease,background-color 160ms ease,color 160ms ease}
+#cap button:hover,#cap .gallery-collection-toggle:hover{background:#ffffff18}
+#cap button:active,#cap .gallery-collection-toggle:active{transform:scale(.94)}
+#cap button:focus-visible,#cap .gallery-collection-toggle:focus-visible,#p .x:focus-visible,#p .btn:focus-visible{outline:2px solid #e6c99e;outline-offset:4px}
+#cap button[data-tooltip]::after{
+ content:attr(data-tooltip);position:absolute;left:50%;bottom:calc(100% + 9px);transform:translate(-50%,4px);
+ padding:7px 10px;border-radius:7px;background:#171512;color:#fff8ee;
+ font:10px/1.2 Helvetica,Arial,sans-serif;letter-spacing:.04em;white-space:nowrap;pointer-events:none;
+ opacity:0;visibility:hidden;transition:opacity 140ms ease 850ms,transform 140ms ease 850ms,visibility 0s linear 990ms
+}
+#cap button[data-tooltip]:hover::after,#cap button[data-tooltip]:focus-visible::after{
+ opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:850ms
+}
+#cap .gallery-collection-toggle{border:0;background:transparent;color:#eee5d9;cursor:pointer;padding:7px 10px;font:inherit;font-size:11px;letter-spacing:.15em;text-transform:uppercase}
+#p{animation:ps-panel-in 220ms cubic-bezier(.2,.75,.25,1) both}
+@keyframes ps-panel-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#p{animation:none}}

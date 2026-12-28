@@ -91,7 +91,7 @@ footer label{cursor:pointer;margin-left:10px}
 <canvas class="g" id="gl"></canvas>
 <div id="home"><canvas id="hc"></canvas><h1 aria-label="Paulssketches">PAULSSKETCHES</h1><svg id="ul" viewBox="0 0 300 12" aria-hidden="true"><path d="M4 8C60 2 120 11 180 5S270 7 296 4"/></svg><p>Basotho art · visual arts and crafts</p><button data-r="viewer">Enter the 3D gallery</button><form id="hl" autocomplete="on"><div id="hlt" style="font-size:12px;letter-spacing:.25em;text-transform:uppercase"></div><input id="hle" type="email" placeholder="Artist email" autocomplete="username"><input id="hlp" type="password" placeholder="Password" autocomplete="current-password" required><input id="hlc" type="password" placeholder="Repeat password" autocomplete="new-password"><div id="hlm" role="alert"></div><button type="submit">Enter</button><button type="button" id="hlb">Back</button><a id="hlr">Reset password</a><a id="hls2"></a></form></div>
 <header><b>PAULSSKETCHES</b><span id="role"></span><nav id="nav"></nav></header>
-<div id="cap"><small id="cs"></small><h2 id="cn"></h2><div><button id="pv">‹</button><u id="vw">View the collection</u><button id="nx">›</button></div></div>
+<div id="cap"><small id="cs"></small><h2 id="cn"></h2><div><button id="pv" type="button" aria-label="Previous collection" data-tooltip="Previous collection">‹</button><button id="vw" class="gallery-collection-toggle" type="button">View the collection</button><button id="nx" type="button" aria-label="Next collection" data-tooltip="Next collection">›</button></div></div>
 <footer><span id="ft"></span><label><input type="checkbox" id="vis" checked> Visitors</label></footer>
 <button id="ab">＋ Add artwork</button>
 <div id="fade"></div>
@@ -328,7 +328,7 @@ addEventListener('pointermove',e=>{if(!dn)return;const dx=e.clientX-lx,dy=e.clie
  if(mode==='c'){vel=-(dx+dy)*.0006;u=clamp(u+vel,.005,.985)}else if(mode==='s'){yaw-=dx*.006;const d=clamp(-dy*.02,-.5,.5);spos.x+=Math.sin(yaw)*d;spos.z-=Math.cos(yaw)*d;sv=clamp(d,-.3,.3)}else{yaw-=dx*.006;tgt=yaw}});
 addEventListener('pointerup',e=>{if(!dn)return;dn=0;if(mv<6)pick(e)});
 addEventListener('wheel',e=>{if(mode==='c'){tU=null;vel+=e.deltaY*.00002}else if(mode==='s')sv=clamp(sv+e.deltaY*.0008,-.3,.3)},{passive:true});
-addEventListener('keydown',e=>{if(mode==='c'){if(/Arrow(Up|Right)/.test(e.key))vel+=.0012;if(/Arrow(Down|Left)/.test(e.key))vel-=.0012}else if(mode==='s'){if(e.key==='ArrowUp')sv=clamp(sv+.04,-.3,.3);if(e.key==='ArrowDown')sv=clamp(sv-.04,-.3,.3);if(e.key==='ArrowLeft')yaw-=.05;if(e.key==='ArrowRight')yaw+=.05}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&pn.style.display!=='none'){close_();return}if(mode==='c'){if(/Arrow(Up|Right)/.test(e.key))vel+=.0012;if(/Arrow(Down|Left)/.test(e.key))vel-=.0012}else if(mode==='s'){if(e.key==='ArrowUp')sv=clamp(sv+.04,-.3,.3);if(e.key==='ArrowDown')sv=clamp(sv-.04,-.3,.3);if(e.key==='ArrowLeft')yaw-=.05;if(e.key==='ArrowRight')yaw+=.05}});
 const ray=new THREE.Raycaster();
 function pick(e){ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:-(e.clientY/innerHeight)*2+1},cam);const h=ray.intersectObjects(mode==='c'?P.concat(DR):mode==='s'?SP:RP)[0];if(h){const d=h.object.userData;if(d.door!=null)goDoor(d.door);else item(d)}}
 function near(){let b=0;COLS.forEach((c,i)=>{if(Math.abs(u-CEN(i))<Math.abs(u-CEN(b)))b=i});return b}
