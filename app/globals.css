@@ -567,3 +567,46 @@ body:has(.admin-workspace) .footer-mark{color:#eeeae2}
 .admin-workspace .dashboard-grid{gap:18px}
 @media(min-width:1000px){.admin-review-grid{grid-template-columns:1fr 1fr}.admin-review-grid>.panel{min-width:0}}
 @media(max-width:760px){.admin-command-head{align-items:start;flex-direction:column;padding:22px}.admin-secure-mark{white-space:normal}.admin-workspace{padding-left:14px;padding-right:14px}.admin-workspace .activity-strip{grid-template-columns:1fr 1fr}.admin-workspace .panel{padding:18px}}
+
+
+/* Brighter administrator palette: vivid cobalt, aqua and coral on lifted graphite. */
+body:has(.admin-workspace){background:#171b25;color:#f5f5fb}
+body:has(.admin-workspace) .site-header{background:#202638;border-bottom:1px solid #3c4968;color:#f5f5fb}
+body:has(.admin-workspace) .site-header nav{color:#d4dcf5}
+body:has(.admin-workspace) .wordmark{color:#fff}
+body:has(.admin-workspace) .wordmark span{color:#63e6d2}
+body:has(.admin-workspace) .header-cta{border-color:#63e6d2;color:#f5f5fb}
+body:has(.admin-workspace) .site-footer{background:#202638;border-color:#3c4968;color:#c4cce3}
+body:has(.admin-workspace) .footer-mark{color:#fff}
+.admin-workspace{color:#f5f5fb}
+.admin-command-head{border-color:#46547b;background:linear-gradient(118deg,#283b68 0%,#27304e 54%,#382b56 100%);box-shadow:0 18px 44px #080d1c55}
+.admin-command-head .section-kicker,.admin-workspace .admin-section-label{color:#aeece8}
+.admin-command-head .page-heading{color:#fff}
+.admin-command-head .page-heading em{color:#ffb19c}
+.admin-command-head p{color:#e0e6fa}
+.admin-secure-mark{border-color:#5975a8;background:#202d4a;color:#fff}
+.admin-secure-mark small{color:#b9c9ec}
+.admin-secure-dot{background:#63e6d2;box-shadow:0 0 0 4px #63e6d233}
+.admin-workspace .activity-strip{background:#222b40;border-color:#3d4b6b}
+.admin-workspace .activity-strip>div{background:#222b40;border-color:#3d4b6b}
+.admin-workspace .activity-strip b{color:#fff}
+.admin-workspace .activity-strip span{color:#c5d0eb}
+.admin-workspace .panel{background:#242d42;border-color:#435171;color:#f5f5fb;box-shadow:0 12px 30px #080d1c25}
+.admin-workspace .panel h2,.admin-workspace .panel h3{color:#fff}
+.admin-workspace .prose,.admin-workspace .community-empty p{color:#d0d8ec}
+.admin-workspace .art-row{border-color:#435171}
+.admin-workspace .art-row small{color:#c0cbe4}
+.admin-workspace .form-field{color:#e0e7f8}
+.admin-workspace input,.admin-workspace textarea,.admin-workspace select{background:#171f32;border-color:#53658c;color:#fff}
+.admin-workspace input::placeholder,.admin-workspace textarea::placeholder{color:#a9b7d5}
+.admin-workspace input:focus,.admin-workspace textarea:focus,.admin-workspace select:focus{outline:2px solid #63e6d2;outline-offset:2px;border-color:#63e6d2}
+.admin-workspace .button{background:#ff967f;border-color:#ff967f;color:#20243a;border-radius:11px;font-weight:750}
+.admin-workspace .button:hover{background:#ffb09e;border-color:#ffb09e}
+.admin-workspace .button.secondary{background:transparent;color:#dffaf6;border-color:#63cfc4}
+.admin-workspace .button.secondary:hover{background:#29465a}
+.admin-workspace .text-link{color:#79e9dc;border-color:#79e9dc}
+.admin-workspace .form-message{background:#203d4b;border:1px solid #438b91;color:#e9fffc;border-radius:12px}
+.admin-workspace .community-review-list .community-post{background:#242d42;border-color:#435171}
+.admin-workspace .community-status-pending{background:#554b2b;color:#ffe39a}
+.admin-workspace .community-status-rejected{background:#552f3b;color:#ffc0c5}
+.admin-workspace .community-post-body{color:#f5f5fb}
