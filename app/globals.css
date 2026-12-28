@@ -190,6 +190,10 @@
   animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
   z-index: 10;
 }
+/* Named only while pages change: a named header cannot blur what passes beneath it. */
+:root:active-view-transition [data-site-header] {
+  view-transition-name: site-header;
+}
 ::view-transition-group(site-header) {
   animation: none;
   z-index: 100;

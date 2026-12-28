@@ -40,7 +40,10 @@ export default async function HomePage() {
     <LandingCurtain>
       <SiteHeader overEntrance />
       <Landing works={works} artists={artists} />
-      <SiteFooter />
+      {/* Lies over the entrance, and the hand on it, as the rest of the page does. */}
+      <div className="relative">
+        <SiteFooter />
+      </div>
     </LandingCurtain>
   );
 }
