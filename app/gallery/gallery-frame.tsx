@@ -44,11 +44,17 @@ export default function GalleryFrame({ supabaseUrl, publishableKey }: Props) {
         ref={frame}
         title="Paulssketches 3D gallery"
         src={"/gallery-experience.html?embed=1" + hash}
-        className="gallery-frame"
+        className="block size-full border-0 bg-[#211f1a]"
         allow="fullscreen"
         onLoad={connectFrame}
       />
-      <div className="gallery-status" role="status"><span className="gallery-status-indicator" aria-hidden="true" />{status}</div>
+      <div
+        className="pointer-events-none absolute bottom-3 left-3 z-10 flex max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-full border border-white/20 bg-card/90 px-3 py-2 font-mono text-[10px] tracking-wide text-muted-foreground shadow-lg md:bottom-4 md:left-4"
+        role="status"
+      >
+        <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-[#4c9561]" aria-hidden="true" />
+        {status}
+      </div>
     </>
   );
 }

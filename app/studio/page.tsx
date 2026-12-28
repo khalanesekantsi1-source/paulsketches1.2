@@ -1,20 +1,21 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { buttonVariants } from "@/components/ui/button";
+import { PageIntro, PageShell } from "@/components/site/page-intro";
 import StudioClient from "./studio-client";
 
 export default async function StudioPage() {
   const supabase = await createClient();
   if (!supabase) {
     return (
-      <section className="page-shell">
-        <div className="page-intro">
-          <div className="section-kicker">Artist studio</div>
-          <h1 className="page-heading">Your work,<br />your space.</h1>
-          <p>Connect Supabase to enable secure artist accounts, portfolio uploads and private enquiries.</p>
-          <Link className="button" href="/sign-in">Account access ↗</Link>
-        </div>
-      </section>
+      <PageShell>
+        <PageIntro
+          title="Your work, your space"
+          description="Artist accounts aren’t available right now. Please try again later."
+          actions={<Link className={buttonVariants({ size: "lg" })} href="/sign-in">Go to sign in</Link>}
+        />
+      </PageShell>
     );
   }
 

@@ -1,5 +1,12 @@
 import Link from "next/link";
+import { Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { PageIntro, PageShell } from "@/components/site/page-intro";
+import { ArtworkCard } from "@/components/site/artwork-card";
+import { ArrowLink } from "@/components/site/arrow-link";
 
 const categories = [
   "Painting",
@@ -16,60 +23,24 @@ const categories = [
   "Other",
 ];
 
-function EmptyGallery({ filtered }: { filtered: boolean }) {
+function EmptyCollection({ filtered }: { filtered: boolean }) {
   return (
-    <section className="discover-empty" aria-labelledby="discover-empty-title">
-      <div className="discover-empty-art" aria-hidden="true">
-        <span className="discover-wall-label">A space for what comes next</span>
-        <div className="discover-frame discover-frame-one"><span /></div>
-        <div className="discover-frame discover-frame-two"><span /></div>
-        <div className="discover-frame discover-frame-three"><span /></div>
-        <div className="discover-gallery-plinth" />
+    <div className="rounded-xl border border-dashed border-input bg-card/60 px-6 py-16 text-center sm:px-12">
+      <h2 className="text-3xl">{filtered ? "Nothing matches those filters" : "The collection is just beginning"}</h2>
+      <p className="mx-auto mt-3 max-w-md text-muted-foreground">
+        {filtered
+          ? "Try a different title or material, or clear the filters to see everything."
+          : "Approved work appears here and in the 3D gallery. Artists can submit pieces from their studio."}
+      </p>
+      <div className="mt-7 flex flex-wrap items-center justify-center gap-5">
+        {filtered ? (
+          <Link href="/discover" className={buttonVariants({ size: "lg" })}>Clear filters</Link>
+        ) : (
+          <Link href="/studio" className={buttonVariants({ size: "lg" })}>Submit your work</Link>
+        )}
+        {filtered && <ArrowLink href="/studio">Are you an artist? Submit your work</ArrowLink>}
       </div>
-      <div className="discover-empty-copy">
-        <span className="section-kicker">{filtered ? "Refine your search" : "The collection begins with you"}</span>
-        <h2 id="discover-empty-title">
-          {filtered ? "No artworks found for these filters." : "No artworks yet — be the first to share your work"}
-        </h2>
-        <p>
-          {filtered
-            ? "Try another title, art form or material, or clear your filters to explore the full collection."
-            : "Approved submissions will appear here and in the 3D gallery."}
-        </p>
-        <div className="discover-empty-actions">
-          {filtered ? (
-            <Link className="button" href="/discover">Clear filters <span aria-hidden="true">→</span></Link>
-          ) : (
-            <Link className="button" href="/studio">Submit your work <span aria-hidden="true">→</span></Link>
-          )}
-          {filtered && <Link className="discover-text-link" href="/studio">Are you an artist? Submit your work</Link>}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function ArtworkSkeletons() {
-  return (
-    <section className="discover-preview" aria-label="Preview of the artwork collection layout">
-      <div className="discover-preview-heading">
-        <span className="section-kicker">A glimpse of the collection</span>
-        <p>Artwork cards will appear here as submissions are approved.</p>
-      </div>
-      <div className="discover-skeleton-grid" aria-hidden="true">
-        {[0, 1, 2, 3].map((item) => (
-          <div className="discover-skeleton-card" key={item}>
-            <div className={`discover-skeleton-image discover-skeleton-image-${item + 1}`}>
-              <span className="discover-skeleton-mark" />
-            </div>
-            <div className="discover-skeleton-lines">
-              <span className="discover-skeleton-title" />
-              <span className="discover-skeleton-artist" />
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
+    </div>
   );
 }
 
@@ -90,7 +61,7 @@ export default async function DiscoverPage({
     if (query) await db.from("art_searches").insert({ query, category: category || null });
     let q = db
       .from("artworks")
-      .select("id,title,slug,category,medium,description,image_path,thumb_path,status,artist_id,artist_credit")
+      .select("id,title,slug,category,medium,description,image_path,thumb_path,status,artist_id,artist_credit,price_amount,currency")
       .eq("published", true)
       .order("created_at", { ascending: false })
       .limit(60);
@@ -103,82 +74,78 @@ export default async function DiscoverPage({
   }
 
   return (
-    <section className="page-shell discover-page">
-      <div className="page-intro discover-intro">
-        <div className="section-kicker">Basotho visual arts & crafts</div>
-        <h1 className="page-heading">Discover the<br /><em>collection.</em></h1>
-        <p>Explore paintings, drawings, sculpture, textiles, ceramics, photography, digital art and more.</p>
-      </div>
+    <PageShell>
+      <PageIntro
+        title="Discover the collection"
+        description="Paintings, drawings, sculpture, textiles, ceramics, photography, digital art and more, all by Basotho artists."
+      />
 
-      <form className="discover-filters" action="/discover" role="search">
-        <label className="discover-search-field">
+      <form
+        action="/discover"
+        role="search"
+        className="mb-10 grid gap-3 rounded-xl border bg-card p-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+      >
+        <label className="sm:col-span-2 lg:col-span-1">
           <span className="sr-only">Search artworks</span>
-          <input
-            name="q"
-            type="search"
-            placeholder="Search artwork titles, artists or materials"
-            defaultValue={query}
-          />
+          <Input name="q" type="search" placeholder="Search by title" defaultValue={query} className="h-11 bg-background" />
         </label>
-        <label className="discover-category-field">
-          <span className="sr-only">Filter by art form</span>
-          <select name="category" defaultValue={category}>
-            <option value="">All art forms</option>
-            {categories.map((item) => <option key={item} value={item}>{item}</option>)}
-          </select>
+        <label>
+          <span className="sr-only">Art form</span>
+          <NativeSelect name="category" defaultValue={category} className="h-11 w-full bg-background">
+            <NativeSelectOption value="">All art forms</NativeSelectOption>
+            {categories.map((item) => <NativeSelectOption key={item} value={item}>{item}</NativeSelectOption>)}
+          </NativeSelect>
         </label>
-        {(Boolean(query) || Boolean(medium)) && (
-          <label className="discover-medium-field">
-            <span className="sr-only">Filter by material or medium</span>
-            <input
-              name="medium"
-              placeholder="Material or medium"
-              defaultValue={medium}
-            />
-          </label>
-        )}
-        <button className="button discover-submit" type="submit">Search <span aria-hidden="true">→</span></button>
-        {hasFilters && <Link className="discover-clear" href="/discover">Clear filters</Link>}
+        <label>
+          <span className="sr-only">Material or medium</span>
+          <Input name="medium" placeholder="Material, e.g. clay or wool" defaultValue={medium} className="h-11 bg-background" />
+        </label>
+        <Button type="submit" size="lg" className="sm:col-span-2 lg:col-span-1">
+          <Search data-icon="inline-start" />
+          Search
+        </Button>
       </form>
 
+      {hasFilters && (
+        <div className="-mt-4 mb-8 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+          <span>
+            {rows.length} {rows.length === 1 ? "result" : "results"}
+            {query ? <> for “<span className="text-foreground">{query}</span>”</> : null}
+          </span>
+          <Link href="/discover" className="underline underline-offset-4 hover:text-foreground">Clear filters</Link>
+        </div>
+      )}
+
       {rows.length > 0 ? (
-        <div className="art-grid discover-results">
-          {rows.map((artwork) => {
-            const image = artwork.thumb_path && db
-              ? db.storage.from("artworks").getPublicUrl(artwork.thumb_path).data.publicUrl
-              : null;
+        <div className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {rows.map((artwork, index) => {
+            const path = artwork.thumb_path || artwork.image_path;
+            const image = path && db ? db.storage.from("artworks").getPublicUrl(path).data.publicUrl : null;
+            const price =
+              artwork.status === "available" && artwork.price_amount != null
+                ? (artwork.currency || "LSL") + " " + Number(artwork.price_amount).toLocaleString("en")
+                : null;
             return (
-              <article className="art-card" key={artwork.id}>
-                <Link
-                  className="art-image"
-                  href={"/gallery#piece=" + encodeURIComponent(artwork.slug)}
-                  aria-label={"View " + artwork.title + " in the 3D gallery"}
-                >
-                  {image ? <img src={image} alt={artwork.title} /> : <div className="art-placeholder">Original work</div>}
-                </Link>
-                <div className="art-meta">
-                  <div>
-                    <h3><Link href={"/artwork/" + artwork.slug}>{artwork.title}</Link></h3>
-                    <p>
-                      {artwork.category}
-                      {artwork.medium ? " · " + artwork.medium : ""}
-                      {artwork.artist_credit ? " · by " + artwork.artist_credit : ""}
-                    </p>
-                  </div>
-                  <span className="art-price">
-                    {artwork.status === "sold" ? "Sold" : artwork.status === "reserved" ? "Reserved" : "View in 3D ↗"}
-                  </span>
-                </div>
-              </article>
+              <ArtworkCard
+                key={artwork.id}
+                priority={index < 4}
+                work={{
+                  id: artwork.id,
+                  slug: artwork.slug,
+                  title: artwork.title,
+                  image,
+                  artist: artwork.artist_credit,
+                  detail: [artwork.category, artwork.medium].filter(Boolean).join(", "),
+                  status: artwork.status,
+                  price,
+                }}
+              />
             );
           })}
         </div>
       ) : (
-        <>
-          <EmptyGallery filtered={hasFilters} />
-          <ArtworkSkeletons />
-        </>
+        <EmptyCollection filtered={hasFilters} />
       )}
-    </section>
+    </PageShell>
   );
 }

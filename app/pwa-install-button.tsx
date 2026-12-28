@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Download } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -38,7 +41,9 @@ export default function PwaInstallButton() {
 
   const install = async () => {
     if (isIos) {
-      window.alert('To install Pauls Sketches: tap the Share button in Safari, then choose “Add to Home Screen”.');
+      toast("Install Paulssketches", {
+        description: "In Safari, tap the Share button, then choose “Add to Home Screen”.",
+      });
       return;
     }
     if (!promptEvent) return;
@@ -49,8 +54,9 @@ export default function PwaInstallButton() {
   };
 
   return (
-    <button className="pwa-install-button" type="button" onClick={install}>
-      Install app <span aria-hidden="true">↓</span>
-    </button>
+    <Button variant="ghost" onClick={install} className="hidden sm:inline-flex">
+      <Download data-icon="inline-start" />
+      Install app
+    </Button>
   );
 }

@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Pauls Sketches",
-    short_name: "Pauls Sketches",
+    name: "Paulssketches",
+    short_name: "Paulssketches",
     description: "Discover and share Basotho art in a living gallery.",
     start_url: "/",
     scope: "/",
