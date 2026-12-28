@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import CommunityModerationClient from "./community/moderation-client";
 
 type Artist = {
   id: string;
@@ -31,6 +32,8 @@ type Work = {
   created_at: string;
 };
 
+type CommunityPost = { id:string; author_id:string; body:string; image_path:string|null; status:string; review_note:string|null; created_at:string; profiles:{display_name:string|null;district:string|null}[]|null };
+
 type Inquiry = {
   id: string;
   kind: string;
@@ -58,7 +61,7 @@ export default function AdminClient({
   artworks: Work[];
   publishedArtworks: Work[];
   stats: { publishedArtworks: number; approvedArtists: number };
-  creditedArtists: { id: string; display_name: string }[];
+  creditedArtists: { id: string; display_name: string }[];\n  communityPosts: CommunityPost[];
   inquiries: Inquiry[];
   recentSearches: string[];
   recentViews: number;
@@ -171,7 +174,7 @@ export default function AdminClient({
   }
 
   return (
-    <section className="page-shell">
+    <section className="page-shell admin-workspace">
       <div className="page-intro">
         <div className="section-kicker">Platform administration</div>
         <h1 className="page-heading">Admin<br /><em>dashboard.</em></h1>
@@ -180,7 +183,7 @@ export default function AdminClient({
       {loadError && <p className="form-message" role="alert">Some review information could not load: {loadError}</p>}
       {message && <p className="form-message" role="status">{message}</p>}
       {publishedNotice && <p className="form-message" role="status">{publishedNotice.title} is in {publishedNotice.room === 0 ? "the corridor" : "Room " + ["", "I", "II", "III"][publishedNotice.room]}, frame {publishedNotice.slot === null ? "—" : publishedNotice.slot + 1}. <Link className="text-link" href={"/gallery#piece=" + encodeURIComponent(publishedNotice.slug)}>Open this piece in the 3D gallery ↗</Link></p>}
-      <div className="activity-strip">
+      <div className="admin-section-label">Platform overview</div>\n      <div className="activity-strip">
         <div><b>{stats.publishedArtworks}</b><span>Published artworks</span></div>
         <div><b>{stats.approvedArtists}</b><span>Approved artists</span></div>
         <div><b>{artists.length}</b><span>Artist applications awaiting review</span></div>
@@ -265,7 +268,7 @@ export default function AdminClient({
           </div>
         )) : <p className="prose">Published artworks will appear here with a direct link to their gallery location.</p>}
       </div>
-      <div className="dashboard-grid" style={{ marginTop: 24 }}>
+      </div>\n      <div className="admin-review-section"><div className="admin-section-label">Community submissions · moderation queue</div><CommunityModerationClient posts={communityPosts} loadError="" /></div>\n      <div className="dashboard-grid admin-lower-grid">
         <div className="panel">
           <h2>Enquiries from the gallery ({inquiries.length})</h2>
           {inquiries.length ? inquiries.map((inquiry) => (
