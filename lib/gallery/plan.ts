@@ -79,6 +79,9 @@ function corridorPosition(p: Point) {
   return { s: Math.atan2(-p.z, x) * CORRIDOR_RADIUS, offset: CORRIDOR_RADIUS - Math.hypot(x, p.z) };
 }
 
+/** Metres along the corridor for a point in or beside it. */
+export const corridorDistance = (p: Point) => corridorPosition(p).s;
+
 // Each walkable area returns its closest point. Together they are everywhere a visitor can stand.
 type Area = (p: Point) => Point;
 
