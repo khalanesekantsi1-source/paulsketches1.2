@@ -23,9 +23,11 @@ export const VEIL_SECONDS = 0.15;
 const OUTSIDE = 6.5;
 const HALF_ENTRANCE = 1.2;
 const START = 1.5;
-/** The share of the screen the controls cover while a piece is in view. */
-const COVERED_TOP = 0.08;
-const COVERED_BOTTOM = 0.18;
+/** Pixels the controls cover while a piece is in view, with a little air. */
+const COVERED_TOP = 70;
+const COVERED_BOTTOM = 124;
+/** On a very short screen the piece still gets this share of it. */
+const LEAST_FREE = 0.4;
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -280,11 +282,11 @@ export class Walker {
   /** Square on to a piece, as close as shows all of it in the part of the screen left clear. */
   private viewOf(piece: Hung): Eye {
     const { fov, screen } = this;
-    const free = 1 - COVERED_TOP - COVERED_BOTTOM;
+    const free = Math.max(LEAST_FREE, 1 - (COVERED_TOP + COVERED_BOTTOM) / screen.height);
     const back = Math.max(1.1, viewDistance(piece.size, fov, screen.width / screen.height, 1, free));
     const stand = nearestStand(this.plan, offsetFrom({ ...piece.at, heading: piece.facing }, back));
     const height = (piece.y - EYE_HEIGHT) / (gap(stand, piece.at) * Math.tan((fov * Math.PI) / 360));
-    return { ...stand, heading: piece.facing + Math.PI, pitch: 0, shift: COVERED_BOTTOM - COVERED_TOP - height };
+    return { ...stand, heading: piece.facing + Math.PI, pitch: 0, shift: (COVERED_BOTTOM - COVERED_TOP) / screen.height - height };
   }
 
   private cancelMoves() {

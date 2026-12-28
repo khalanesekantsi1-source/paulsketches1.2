@@ -180,11 +180,29 @@ describe("looking at a piece", () => {
     expect(eye.pitch).toBeCloseTo(0);
     const height = (piece.y - 1.65) / (gap(eye, piece.at) * Math.tan((fov * Math.PI) / 360));
     // -1 is the bottom of the screen and 1 the top. The controls cover more of the bottom.
-    expect(height + eye.shift).toBeCloseTo(0.1, 2);
+    expect(height + eye.shift).toBeGreaterThan(0.04);
     v.walker.hold("s", true);
     v.run(2);
     expect(v.walker.eye.shift).toBeCloseTo(0, 2);
   });
+
+  test.each([["wide", WIDE], ["tall", TALL], ["sideways phone", { width: 844, height: 390 }]])(
+    "the controls never cover a piece on a %s screen",
+    (_, screen) => {
+      const v = visit({ screen });
+      for (const slug of ["0-0", "0-4", "1-0"]) {
+        v.send({ type: "VIEW", slug });
+        v.run(5);
+        const piece = v.plan.hung.find((h) => h.work.slug === slug)!;
+        const { eye, fov } = v.walker;
+        const pixels = screen.height / (2 * gap(eye, piece.at) * Math.tan((fov * Math.PI) / 360));
+        const centre = screen.height / 2 - (piece.y - 1.65) * pixels - (eye.shift * screen.height) / 2;
+        const half = (piece.size.height / 2) * pixels;
+        expect(centre - half).toBeGreaterThan(60);
+        expect(centre + half).toBeLessThan(screen.height - 106);
+      }
+    },
+  );
 
   test("a piece that isn't hung leaves the visitor in place", () => {
     const v = visit();
