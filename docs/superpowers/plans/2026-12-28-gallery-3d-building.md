@@ -30,11 +30,11 @@
 
 ## Tasks
 
-- [ ] **1. Header and decisions.** `components/site/header-surface.tsx`, `SiteHeader overEntrance`. Clear over the entrance until 30% of a screen is scrolled.
-- [ ] **2. Source files.** `gallery-source/fetch.py` downloads the listed textures and models at 1K. `gallery-source/ASSETS.md` lists source and licence.
-- [ ] **3. Building.** `gallery-source/build.py`: modules `entrance`, `section`, `rotunda`, `room`; material slots `wall`, `ceiling`, `outside`, `oak`, `parquet`, `stone`, `trim`, `glow`; first UV set in metres, second for the baked light. Skylight strip along the vault, round skylight in the rotunda with a patch of sun, skylights in rooms, skirting, oak door linings, one litema relief band in the rotunda.
-- [ ] **4. Baked light.** Quick quality first (64 samples, denoised). Light only, without surface colour, so wall colours can change without rebaking.
-- [ ] **5. In the app.** `components/gallery/scene/building.tsx` draws the modules; `materials.ts` holds the palette. Measurements are checked against `plan.ts` by a test that reads the exported models.
-- [ ] **6. Artworks.** Frames and mats by category, a soft shadow behind and a gentle wash of light on the wall. `frameFor(category)` tested.
-- [ ] **7. Furniture and walking.** Benches, plinth and horse, planters, armchairs. `plan.ts` gains obstacles; `canStand`, `nearestStand` and `route` respect them, tested.
-- [ ] **8. Check.** Seams at 3 and 7 sections, colours of artworks, frames a second, download size, phone and laptop views.
+- [x] **1. Header and decisions.** `components/site/header-surface.tsx`, `SiteHeader overEntrance`. Clear over the entrance until 30% of a screen is scrolled.
+- [x] **2. Source files.** `gallery-source/fetch.py` downloads the listed textures and models at 1K. `gallery-source/ASSETS.md` lists source and licence.
+- [x] **3. Building.** `gallery-source/build.py`: modules `entrance`, `section`, `rotunda`, `room`; material slots `wall`, `ceiling`, `outside`, `oak`, `parquet`, `stone`, `trim`, `glow`; first UV set in metres, second for the baked light. Skylight strip along the vault, round skylight in the rotunda with a patch of sun, skylights in rooms, skirting, oak door linings, one litema relief band in the rotunda.
+- [x] **4. Baked light.** Quick quality first (64 samples, denoised). Light only, without surface colour, so wall colours can change without rebaking.
+- [x] **5. In the app.** `components/gallery/scene/building.tsx` draws the modules; `materials.ts` holds the palette. Measurements are checked against `plan.ts` by a test that reads the exported models.
+- [x] **6. Artworks.** Frames and mats by category, a soft shadow behind and a gentle wash of light on the wall. `frameFor(category)` tested.
+- [x] **7. Furniture and walking.** Benches, plinth and horse, planters, armchairs. `plan.ts` gains obstacles; `canStand`, `nearestStand` and `route` respect them, tested.
+- [x] **8. Check.** Seams at 3 and 7 sections, colours of artworks, frames a second, download size, phone and laptop views.

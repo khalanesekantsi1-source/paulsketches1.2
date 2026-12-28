@@ -1,6 +1,6 @@
 # Paulssketches — platform upgrade
 
-A Next.js App Router platform for original art, independent artist profiles and an immersive 3D gallery. The existing standalone gallery is preserved at `public/gallery-experience.html`.
+A Next.js App Router platform for original art, independent artist profiles and an immersive 3D gallery. The earlier standalone gallery is still at `public/gallery-experience.html` until the new one is approved.
 
 ## Stack
 
@@ -52,7 +52,7 @@ Add the two public Supabase values to the Vercel project's Development, Preview 
 - `/sign-in` — artist account creation and sign-in
 - `/studio` — artist profile, artwork upload, status and enquiries
 - `/admin` — artist approvals and artwork moderation
-- `/gallery` — preserved 3D gallery
+- `/gallery` — the 3D gallery (built from `gallery-source/`, see `gallery-source/ASSETS.md`)
 
 ## Security notes
 
