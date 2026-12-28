@@ -15,6 +15,33 @@ export default function AnalyticsPanel({ engagement, setupReady, recordedViews, 
   const [visitors, setVisitors] = useState(0);
   const [sections, setSections] = useState<Record<string, number>>({});
   const [connected, setConnected] = useState(false);
+  const [dailyStats, setDailyStats] = useState(siteVisitStats);
+
+  useEffect(() => {
+    const db = createClient();
+    if (!db) return;
+    let active = true;
+
+    async function refreshDailyStats() {
+      const { data, error } = await db.rpc("get_site_visit_stats");
+      if (!active || error) return;
+      const row = Array.isArray(data) ? data[0] : null;
+      setDailyStats({
+        visits: Number(row?.visits ?? 0),
+        uniqueVisitors: Number(row?.unique_visitors ?? 0),
+        ready: true,
+      });
+    }
+
+    const interval = window.setInterval(() => {
+      void refreshDailyStats();
+    }, 30000);
+
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, []);
 
   useEffect(() => {
     const db = createClient();
@@ -54,8 +81,8 @@ export default function AnalyticsPanel({ engagement, setupReady, recordedViews, 
     <div className="admin-section-label">Audience intelligence</div>
     <h2>Visits today</h2>
     <div className="activity-strip admin-daily-visits">
-      <div><b>{siteVisitStats.ready ? siteVisitStats.visits.toLocaleString() : "—"}</b><span>Visits today</span></div>
-      <div><b>{siteVisitStats.ready ? siteVisitStats.uniqueVisitors.toLocaleString() : "—"}</b><span>Unique visitors today</span></div>
+      <div><b>{dailyStats.ready ? dailyStats.visits.toLocaleString() : "—"}</b><span>Visits today</span></div>
+      <div><b>{dailyStats.ready ? dailyStats.uniqueVisitors.toLocaleString() : "—"}</b><span>Unique visitors today</span></div>
     </div>
     <p className="prose">Visits count one browser session per tab each day. Unique visitors are estimated with an anonymous browser ID, not names or contact details. Totals roll over at midnight Lesotho time; previous days remain stored.</p>
     <div className="admin-section-label" style={{marginTop:28}}>Live audience</div>
