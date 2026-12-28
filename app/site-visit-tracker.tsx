@@ -22,6 +22,10 @@ export default function SiteVisitTracker() {
     let cancelled = false;
 
     async function recordVisit() {
+      // Only the public production domains should contribute to audience totals.
+      const productionHosts = ["paulsketches12.vercel.app", "paulsketches12-pauls-sketches.vercel.app"];
+      if (!productionHosts.includes(window.location.hostname)) return;
+
       const db = createClient();
       if (!db) return;
 
