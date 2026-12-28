@@ -58,6 +58,24 @@ export default async function AdminPage() {
       .eq("status", "pending").order("created_at", { ascending: true }).limit(100),
   ]);
 
+  const engagementResult = await db.from("artwork_engagement_events")
+    .select("artwork_id,duration_ms,artworks(title)")
+    .order("created_at", { ascending: false })
+    .limit(5000);
+  const engagementReady = !engagementResult.error;
+  const engagementMap = new Map<string, { artwork_id: string; title: string; opens: number; totalMs: number }>();
+  for (const event of engagementResult.data || []) {
+    const artwork = Array.isArray(event.artworks) ? event.artworks[0] : event.artworks;
+    const current = engagementMap.get(event.artwork_id) || { artwork_id: event.artwork_id, title: artwork?.title || "Untitled artwork", opens: 0, totalMs: 0 };
+    current.opens += 1;
+    current.totalMs += Number(event.duration_ms || 0);
+    engagementMap.set(event.artwork_id, current);
+  }
+  const engagement = [...engagementMap.values()]
+    .map((item) => ({ artwork_id: item.artwork_id, title: item.title, opens: item.opens, averageSeconds: Math.round(item.totalMs / Math.max(1, item.opens) / 1000), totalSeconds: Math.round(item.totalMs / 1000) }))
+    .sort((a, b) => b.opens - a.opens || b.totalSeconds - a.totalSeconds)
+    .slice(0, 12);
+
   const queryError = [
     artistsResult.error,
     worksResult.error,
@@ -83,6 +101,8 @@ export default async function AdminPage() {
       loadError={queryError}
       creditedArtists={creditedArtistsResult.data || []}
       communityPosts={communityPostsResult.data || []}
+      engagement={engagement}
+      engagementReady={engagementReady}
     />
   );
 }
