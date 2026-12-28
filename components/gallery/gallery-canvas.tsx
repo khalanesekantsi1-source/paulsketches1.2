@@ -16,11 +16,19 @@ function walkToFloor(event: ThreeEvent<MouseEvent>) {
   setHasMoved();
 }
 
-const viewPiece = (slug: string) => useGallery.getState().send({ type: "VIEW", slug });
+const viewPiece = (slug: string) => useGallery.getState().send({ type: "PICK", slug });
 
-export default function GalleryCanvas({ plan }: { plan: Plan }) {
+export default function GalleryCanvas({ plan, active }: { plan: Plan; active: boolean }) {
   return (
-    <Canvas flat frameloop="demand" dpr={[1, 2]} gl={{ powerPreference: "high-performance" }} camera={{ near: 0.1, far: 150, fov: 60 }}>
+    <Canvas
+      flat
+      frameloop="demand"
+      dpr={[1, 2]}
+      gl={{ powerPreference: "high-performance" }}
+      camera={{ near: 0.1, far: 150, fov: 60 }}
+      // Canvas takes pointer events unless told otherwise, even inside something that doesn't.
+      style={{ pointerEvents: active ? "auto" : "none" }}
+    >
       <color attach="background" args={["#f3f0e9"]} />
       <Building plan={plan} onSurface={walkToFloor} />
       <Artworks plan={plan} onPick={viewPiece} />

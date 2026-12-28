@@ -61,18 +61,26 @@ export function GalleryControls({ plan, onGo }: GalleryControlsProps) {
   }, [router]);
 
   const move = useCallback((step: 1 | -1) => {
-    const { stage: now, slug: current, here, send, setHasMoved } = useGallery.getState();
-    if (now !== "inside" && now !== "viewing") return;
-    const next = neighbour(plan.hung, current, here, step);
-    if (next) send({ type: "VIEW", slug: next.work.slug });
+    const { slug: current, here, closed, send, setHasMoved } = useGallery.getState();
+    const next = neighbour(plan.hung, current, here, step, closed);
+    if (next) send({ type: "PICK", slug: next.work.slug });
     setHasMoved();
   }, [plan]);
 
+  /** Gives the keyboard somewhere to start when the control or link last used has gone. */
+  const focusControls = useCallback(() => {
+    root.current?.focus({ preventScroll: true });
+  }, []);
+
+  const close = () => {
+    useGallery.getState().send({ type: "CLOSE" });
+    focusControls();
+  };
+
   useEffect(() => {
     router.prefetch("/");
-    // The link that opened the gallery is gone, so give the keyboard somewhere to start.
-    root.current?.focus({ preventScroll: true });
-  }, [router]);
+    focusControls();
+  }, [router, focusControls]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -110,7 +118,8 @@ export function GalleryControls({ plan, onGo }: GalleryControlsProps) {
             <MapIcon data-icon="inline-start" />
             Map
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-44">
+          {/* Back on the Map button, the arrow keys would open it again instead of walking. */}
+          <DropdownMenuContent align="end" className="min-w-44" finalFocus={focusControls}>
             {places.map((name) => (
               <DropdownMenuItem key={name} className="min-h-11 px-3 text-base" onClick={() => onGo(name)}>
                 {placeName(name)}
@@ -137,7 +146,7 @@ export function GalleryControls({ plan, onGo }: GalleryControlsProps) {
             )}
           </div>
           {piece && (
-            <Button variant="ghost" aria-label="Step back from this piece" className="size-11 shrink-0" onClick={() => useGallery.getState().send({ type: "CLOSE" })}>
+            <Button variant="ghost" aria-label="Step back from this piece" className="size-11 shrink-0" onClick={close}>
               <X className="size-5" />
             </Button>
           )}

@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { nextStage, pieceFromHash, type StageEvent, type StageState } from "./stage";
 
 const view = (slug: string): StageEvent => ({ type: "VIEW", slug });
-type Step = Exclude<StageEvent["type"], "VIEW"> | StageEvent;
+type Step = Exclude<StageEvent["type"], "VIEW" | "PICK"> | StageEvent;
 
 function run(...steps: Step[]) {
   let state: StageState = { stage: "landing", slug: null };
@@ -27,6 +27,16 @@ test("the piece in view is remembered, then forgotten", () => {
   expect(nextStage(viewing, view("b")).slug).toBe("b");
   expect(nextStage(viewing, { type: "CLOSE" }).slug).toBeNull();
   expect(nextStage(viewing, { type: "LEAVE" }).slug).toBeNull();
+});
+
+test("artworks can only be picked from inside", () => {
+  const pick: StageEvent = { type: "PICK", slug: "a" };
+  for (const stage of ["landing", "entering", "leaving"] as const) {
+    const state = { stage, slug: null };
+    expect(nextStage(state, pick)).toBe(state);
+  }
+  expect(nextStage({ stage: "inside", slug: null }, pick)).toEqual({ stage: "viewing", slug: "a" });
+  expect(nextStage({ stage: "viewing", slug: "b" }, pick)).toEqual({ stage: "viewing", slug: "a" });
 });
 
 test("late or repeated events change nothing", () => {

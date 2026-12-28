@@ -52,7 +52,7 @@ function useIdle() {
 }
 
 /** The address decides whether the visitor is inside. Opening and closing pieces updates it in turn. */
-function useAddress(inGallery: boolean, works: GalleryWork[]) {
+function useAddress(inGallery: boolean, works: GalleryWork[], failed: boolean) {
   const wasInGallery = useRef<boolean | null>(null);
   const cameByHistory = useRef(false);
 
@@ -67,8 +67,10 @@ function useAddress(inGallery: boolean, works: GalleryWork[]) {
         send({ type: "VIEW", slug });
         return;
       }
+      const named = window.location.hash.startsWith("#piece=");
       send({ type: "CLOSE" });
-      if (window.location.hash.startsWith("#piece=")) {
+      // When no works loaded, the link may be fine: keep it for "Try again".
+      if (named && !failed) {
         // The message outlives the address, which is tidied so that reloading doesn't repeat it.
         setMissingPiece(true);
         clearPieceFromAddress();
@@ -87,6 +89,8 @@ function useAddress(inGallery: boolean, works: GalleryWork[]) {
       setMissingPiece(false);
     } else {
       if (wasInGallery.current === false && !cameByHistory.current) noteLandingBehind();
+      // Arriving afresh: an earlier visit's message no longer applies.
+      if (!wasInGallery.current) setMissingPiece(false);
       send({ type: "ENTER" });
       read();
     }
@@ -103,22 +107,23 @@ function useAddress(inGallery: boolean, works: GalleryWork[]) {
       window.removeEventListener("popstate", onHistory);
       unsubscribe();
     };
-  }, [inGallery, works]);
+  }, [inGallery, works, failed]);
 
   // Leaving for another page ends the visit, so the next one starts at the entrance.
   useEffect(() => () => {
-    const { send, setReady, setVeiled } = useGallery.getState();
+    const { send, setReady, setVeiled, setLandingScroll } = useGallery.getState();
     send({ type: "LEAVE" });
     send({ type: "LEFT" });
     setReady(false);
     setVeiled(false);
+    setLandingScroll(0);
   }, []);
 }
 
 type GalleryShellProps = { works: GalleryWork[]; failed: boolean; children: React.ReactNode };
 
 /** Holds the one 3D view behind both the landing page and the gallery, so moving between them never reloads it. */
-export function GalleryShell({ works, failed, children }: GalleryShellProps) {
+export function GalleryShell({ works, failed: worksFailed, children }: GalleryShellProps) {
   const inGallery = usePathname() === "/gallery";
   const idle = useIdle();
   const { aspects, stage, ready, broken, missingPiece, veiled } = useGallery(
@@ -127,9 +132,9 @@ export function GalleryShell({ works, failed, children }: GalleryShellProps) {
   const { ask, setMissingPiece } = useGallery.getState();
   const supported = useSyncExternalStore(noSubscription, supportsWebGL, () => true);
   // The building is fixed when a visit starts, so it never changes around someone inside.
-  const [hanging] = useState(works);
+  const [{ hanging, failed }] = useState({ hanging: works, failed: worksFailed });
   const plan = useMemo(() => buildPlan(hanging, aspects), [hanging, aspects]);
-  useAddress(inGallery, hanging);
+  useAddress(inGallery, hanging, failed);
   const inside = inGallery || stage !== "landing";
   const canShow = supported && !broken;
 
@@ -138,10 +143,11 @@ export function GalleryShell({ works, failed, children }: GalleryShellProps) {
       <div className={cn("fixed inset-0 z-0 bg-paper", inGallery ? "touch-none" : "pointer-events-none")}>
         {canShow && (inside || idle) && (
           <Guard>
-            <GalleryCanvas plan={plan} />
+            <GalleryCanvas plan={plan} active={inGallery} />
           </Guard>
         )}
         <div
+          data-crossfade
           className={cn(
             "pointer-events-none absolute inset-0 bg-paper transition-opacity duration-150",
             veiled ? "opacity-100" : "opacity-0",

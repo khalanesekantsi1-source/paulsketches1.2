@@ -92,8 +92,9 @@ export function Visitor({ plan }: { plan: Plan }) {
 
     canvas.addEventListener("pointerdown", down);
     canvas.addEventListener("pointermove", move);
-    canvas.addEventListener("pointerup", up);
-    canvas.addEventListener("pointercancel", up);
+    // The press may end over a control rather than the canvas.
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
     canvas.addEventListener("wheel", wheel, { passive: false });
     window.addEventListener("keydown", keyDown);
     window.addEventListener("keyup", keyUp);
@@ -101,8 +102,8 @@ export function Visitor({ plan }: { plan: Plan }) {
     return () => {
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointermove", move);
-      canvas.removeEventListener("pointerup", up);
-      canvas.removeEventListener("pointercancel", up);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
       canvas.removeEventListener("wheel", wheel);
       window.removeEventListener("keydown", keyDown);
       window.removeEventListener("keyup", keyUp);

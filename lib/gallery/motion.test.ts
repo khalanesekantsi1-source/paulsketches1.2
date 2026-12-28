@@ -43,9 +43,18 @@ describe("next and previous", () => {
     expect(neighbour(hung, null, { x: 11.5, z: 0 }, 1)?.work.slug).toBe("b"));
 
   test("next after closing a piece moves on from it", () => {
-    expect(neighbour(hung, null, { x: 10.2, z: 0 }, 1)?.work.slug).toBe("c");
-    expect(neighbour(hung, null, { x: 10.2, z: 0 }, -1)?.work.slug).toBe("a");
+    // Large pieces are seen from well beyond their usual spot.
+    const from = { x: 10, z: 1.4 };
+    const closed = { slug: "b", at: from };
+    expect(neighbour(hung, null, from, 1, closed)?.work.slug).toBe("c");
+    expect(neighbour(hung, null, from, -1, closed)?.work.slug).toBe("a");
   });
+
+  test("after walking away from a closed piece, next is the nearest again", () =>
+    expect(neighbour(hung, null, { x: 19, z: 0 }, 1, { slug: "b", at: { x: 10, z: 0 } })?.work.slug).toBe("c"));
+
+  test("a piece stood at but never opened is not skipped", () =>
+    expect(neighbour(hung, null, { x: 10.2, z: 0 }, 1)?.work.slug).toBe("b"));
 
   test("a piece that is no longer hung counts as nowhere", () =>
     expect(neighbour(hung, "gone", { x: 11.5, z: 0 }, 1)?.work.slug).toBe("b"));
@@ -61,6 +70,9 @@ describe("walking keys", () => {
     ["w", "A", "s", "d", "ArrowUp", "ArrowLeft"].forEach((name) => expect(shouldWalk(key(name))).toBe(true));
     ["Enter", "x", "Tab"].forEach((name) => expect(shouldWalk(key(name))).toBe(false));
   });
+
+  test("a key a menu has already used doesn't walk", () =>
+    expect(shouldWalk(key("ArrowUp", { defaultPrevented: true }))).toBe(false));
 
   test("keys are ignored while typing or with shortcuts", () => {
     expect(shouldWalk(key("w", { target: { tagName: "INPUT" } }))).toBe(false);

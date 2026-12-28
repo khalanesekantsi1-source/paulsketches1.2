@@ -108,7 +108,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    *, *::before, *::after {
+    /* A plain cross-fade is what replaces movement, so those keep their timing. */
+    *:not([data-crossfade]), *::before, *::after {
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }

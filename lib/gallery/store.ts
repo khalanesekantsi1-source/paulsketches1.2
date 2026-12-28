@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { Closed } from "./motion";
 import type { Place, Point } from "./plan";
 import { nextStage, type StageEvent, type StageState } from "./stage";
 
@@ -18,6 +19,7 @@ type GalleryState = StageState & {
   aspects: Record<string, number>;
   place: Place;
   here: Point;
+  closed: Closed | null;
   /** The visitor has looked or walked around by themselves. */
   hasMoved: boolean;
   request: WalkRequest | null;
@@ -44,10 +46,17 @@ export const useGallery = create<GalleryState>()((set) => ({
   aspects: {},
   place: 0,
   here: { x: 0, z: 0 },
+  closed: null,
   hasMoved: false,
   request: null,
   landingScroll: 0,
-  send: (event) => set((state) => nextStage(state, event)),
+  send: (event) =>
+    set((state) => {
+      const next = nextStage(state, event);
+      if (next === state) return state;
+      if (next.stage !== "inside") return { ...next, closed: null };
+      return state.slug ? { ...next, closed: { slug: state.slug, at: state.here } } : next;
+    }),
   ask: (request) => set({ request }),
   setReady: (ready) => set({ ready }),
   setBroken: () => set({ broken: true, ready: false }),

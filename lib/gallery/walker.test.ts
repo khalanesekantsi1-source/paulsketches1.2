@@ -125,6 +125,24 @@ describe("going in and out", () => {
   });
 });
 
+describe("with reduced motion, the view only changes behind the veil", () => {
+  test.each([["from inside", true], ["from the landing page", false]])("opening a piece %s", (_, inside) => {
+    const v = visit({ reducedMotion: true });
+    v.run(0.1);
+    if (inside) {
+      v.send({ type: "ENTER" });
+      v.run(1);
+    }
+    const before = { ...v.walker.eye };
+    v.send({ type: "VIEW", slug: "3-0" });
+    v.run(0.12);
+    expect(v.walker.eye).toEqual(before);
+    v.run(0.4);
+    expectFacing(v.walker, v.plan, "3-0");
+    expect(v.veiled()).toBe(false);
+  });
+});
+
 describe("looking at a piece", () => {
   test("a direct link starts in front of it", () => {
     const v = visit();

@@ -17,7 +17,8 @@ export function LandingCurtain({ children }: { children: React.ReactNode }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useLayoutEffect(() => {
-    window.scrollTo({ top: useGallery.getState().landingScroll, behavior: "instant" });
+    const { landingScroll } = useGallery.getState();
+    if (landingScroll) window.scrollTo({ top: landingScroll, behavior: "instant" });
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
@@ -40,6 +41,7 @@ export function LandingCurtain({ children }: { children: React.ReactNode }) {
     <div
       onClickCapture={enter}
       inert={!open}
+      data-crossfade
       className={cn("relative z-10 flex flex-1 flex-col transition-opacity duration-250", !open && "opacity-0")}
     >
       {children}

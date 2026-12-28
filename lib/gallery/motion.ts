@@ -3,8 +3,11 @@ import type { Size } from "./types";
 
 const WALKING_KEYS = new Set(["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"]);
 const MARGIN = 1.15;
-/** Close enough to a piece's viewing spot to count as standing at it. */
-const AT_PIECE = 0.5;
+/** Closer than this to where a piece was closed, the visitor is still standing at it. */
+const STILL_THERE = 0.5;
+
+/** The piece last closed, and where the visitor stood. */
+export type Closed = { slug: string; at: Point };
 
 /** 4 metres a second, but never abrupt and never a long wait. */
 export function travelSeconds(metres: number): number {
@@ -34,21 +37,28 @@ export function turn(from: number, to: number): number {
   return Math.atan2(Math.sin(to - from), Math.cos(to - from));
 }
 
-/** The piece before or after `slug`, going round at the ends. With no piece in view, the nearest one. */
-export function neighbour(hung: Hung[], slug: string | null, from: Point, step: 1 | -1): Hung | null {
+/**
+ * The piece before or after the one in view, going round at the ends. With none in view it carries on
+ * from the piece just closed, or starts at the nearest.
+ */
+export function neighbour(
+  hung: Hung[],
+  slug: string | null,
+  from: Point,
+  step: 1 | -1,
+  closed: Closed | null = null,
+): Hung | null {
   if (!hung.length) return null;
-  let index = hung.findIndex((h) => h.work.slug === slug);
-  if (index < 0) {
-    const distance = (h: Hung) => Math.hypot(h.stand.x - from.x, h.stand.z - from.z);
-    index = hung.reduce((best, h, i) => (distance(h) < distance(hung[best]) ? i : best), 0);
-    if (distance(hung[index]) > AT_PIECE) return hung[index];
-  }
+  const distance = (p: Point) => Math.hypot(p.x - from.x, p.z - from.z);
+  const current = slug ?? (closed && distance(closed.at) < STILL_THERE ? closed.slug : null);
+  const index = hung.findIndex((h) => h.work.slug === current);
+  if (index < 0) return hung.reduce((best, h) => (distance(h.stand) < distance(best.stand) ? h : best));
   return hung[(index + step + hung.length) % hung.length];
 }
 
 /** Whether a key press should move the visitor, rather than type, scroll a menu or run a shortcut. */
 export function shouldWalk(event: KeyboardEvent): boolean {
-  if (event.ctrlKey || event.metaKey || event.altKey) return false;
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return false;
   if (!WALKING_KEYS.has(event.key.toLowerCase())) return false;
   const target = event.target as HTMLElement | null;
   if (!target) return true;

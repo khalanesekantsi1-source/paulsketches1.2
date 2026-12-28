@@ -156,7 +156,10 @@ export class Walker {
     if (this.glide) this.runGlide(dt);
     else if (this.state.stage === "landing") this.place(this.landingEye());
     else if (this.travel) this.runTravel(dt);
-    else if (this.framed) this.runFramed(dt);
+    else if (this.framed) {
+      // During a fade the view holds still until the veil has closed.
+      if (!this.fade?.middle) this.runFramed(dt);
+    }
     else if (this.canMove()) this.runWalk(dt);
 
     if (!this.glide) {
