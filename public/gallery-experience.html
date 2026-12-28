@@ -374,7 +374,15 @@ requestAnimationFrame(tick);
 // ---------- panels ----------
 const pn=$('p');
 function show(h,f){pn.innerHTML='<button class="x" aria-label="Close">×</button>'+h;pn.className=f?'f':'';pn.style.display=f?'flex':'block';pn.querySelector('.x').onclick=close_}
-function close_(){pn.style.display='none';pn.innerHTML='';if(/^#piece=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)}
+let activeArtworkView=null;
+function close_(){
+ if(activeArtworkView&&PS.sb){
+  const v=activeArtworkView;activeArtworkView=null;
+  const duration=Math.min(86400000,Math.max(0,Date.now()-v.startedAt));
+  if(v.artworkId&&duration>0)PS.sb.from('artwork_engagement_events').insert({artwork_id:v.artworkId,session_key:vkey,duration_ms:duration}).then(()=>{},()=>{});
+ }
+ pn.style.display='none';pn.innerHTML='';if(/^#piece=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)
+}
 const mail=(s,b)=>'mailto:'+EMAIL+'?subject='+encodeURIComponent(s)+'&body='+encodeURIComponent(b);
 function item0(d){const[a,b,c,e]=d.w;
  show('<img class="im" src="'+d.cv.toDataURL()+'" alt="'+a+'"><h3 style="margin-top:14px">'+a+'</h3><p>'+b+' · '+c+' · '+e+'</p><a class="btn" href="'+mail('Enquiry: '+a,'Hi Paul, I’m interested in “'+a+'” ('+b+', '+c+').')+'">Enquire</a>',1)}
@@ -425,6 +433,15 @@ window.addEventListener('message',async e=>{
  try{
   PS_CONFIG.SUPABASE_URL=url;PS_CONFIG.SUPABASE_ANON_KEY=key;
   PS.sb=window.supabase.createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  try{
+   if(window.psPresenceChannel)await PS.sb.removeChannel(window.psPresenceChannel);
+   const presenceKey='gallery-'+vkey+'-'+Math.random().toString(36).slice(2);
+   window.psPresenceChannel=PS.sb.channel('ps-live-visitors',{config:{presence:{key:presenceKey}}});
+   const syncPresence=()=>{if(!window.psPresenceChannel)return;if(document.hidden){window.psPresenceChannel.untrack();return}window.psPresenceChannel.track({section:'3D Gallery',joinedAt:Date.now()})};
+   window.psPresenceChannel.subscribe(status=>{if(status==='SUBSCRIBED')syncPresence()});
+   document.addEventListener('visibilitychange',syncPresence);
+   window.addEventListener('pagehide',()=>{if(window.psPresenceChannel)window.psPresenceChannel.untrack()});
+  }catch(e){}
   clearGalleryWorks();
   await PS.load();
   try{
@@ -507,6 +524,8 @@ function wire(kind,get){const f=$('pf');f.onsubmit=async e=>{e.preventDefault();
  $('pm').textContent=ok?'Thank you! I’ll reply '+(isB(PS_CONFIG.REPLY_TIME)?'soon':PS_CONFIG.REPLY_TIME)+'.':'Sorry, something went wrong. Please try again.';if(ok)f.reset()}}
 // piece detail: status, price, watermark, buy / ask / share
 function item(d){const x=d.w[5];if(!x)return item0(d);
+ if(activeArtworkView)close_();
+ if(!(PS.me&&PS.me.uid&&x.artist_id===PS.me.uid))activeArtworkView={artworkId:x.id,startedAt:Date.now()};
  trackView(x);
  history.replaceState(null,'','#piece='+encodeURIComponent(x.slug));
  const st=x.status;
