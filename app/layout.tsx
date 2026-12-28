@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import PwaRegister from "./pwa-register";
 import PwaInstallButton from "./pwa-install-button";
 import ShareWebsiteButton from "./share-website-button";
+import SiteVisitTracker from "./site-visit-tracker";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -78,6 +79,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body>
         <PwaRegister />
+        <SiteVisitTracker />
         <SiteHeader />
         <main>{children}</main>
         <footer className="site-footer">
