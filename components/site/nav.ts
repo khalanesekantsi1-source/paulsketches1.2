@@ -2,7 +2,7 @@ export const mainNav = [
   { href: "/gallery", label: "3D gallery" },
   { href: "/discover", label: "Discover" },
   { href: "/artists", label: "Artists" },
-  { href: "/community.html", label: "Community" },
+  { href: "/community", label: "Community" },
 ] as const;
 
 export const contact = {

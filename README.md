@@ -49,6 +49,7 @@ Add the two public Supabase values to the Vercel project's Development, Preview 
 - `/discover` — searchable artwork collection
 - `/artwork/[slug]` — artwork details and enquiry form
 - `/artists` and `/artists/[id]` — approved artist directory and profiles
+- `/community` — newest work by day, the artists, and how to take part
 - `/sign-in` — artist account creation and sign-in
 - `/studio` — artist profile, artwork upload, status and enquiries
 - `/admin` — artist approvals and artwork moderation
