@@ -13,7 +13,7 @@ export default async function AdminPage() {
   if (profile?.role !== "admin") redirect("/studio");
 
   const since = new Date(Date.now() - 30 * 86400000).toISOString();
-  const [artistsResult, worksResult, publishedWorksResult, inquiriesResult, searchesResult, viewsResult, creditedArtistsResult, approvedArtistsCount, publishedArtworksCount] = await Promise.all([
+  const [artistsResult, worksResult, publishedWorksResult, inquiriesResult, searchesResult, viewsResult, creditedArtistsResult, approvedArtistsCount, publishedArtworksCount, communityPostsResult] = await Promise.all([
     db.from("profiles")
       .select("id,display_name,bio,district,mediums,art_forms,approved,created_at")
       .eq("role", "artist")
@@ -64,7 +64,7 @@ export default async function AdminPage() {
     viewsResult.error,
     creditedArtistsResult.error,
     approvedArtistsCount.error,
-    publishedArtworksCount.error,
+    publishedArtworksCount.error,\n    communityPostsResult.error,
   ].find((error) => error)?.message || null;
 
   return (
