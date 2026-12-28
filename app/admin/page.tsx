@@ -58,6 +58,19 @@ export default async function AdminPage() {
       .eq("status", "pending").order("created_at", { ascending: true }).limit(100),
   ]);
 
+  const viewBreakdownResult = await db.from("art_views")
+    .select("artwork_id,artworks(title)")
+    .order("created_at", { ascending: false })
+    .limit(5000);
+  const viewCountsMap = new Map<string, { artwork_id: string; title: string; count: number }>();
+  for (const view of viewBreakdownResult.data || []) {
+    const artwork = Array.isArray(view.artworks) ? view.artworks[0] : view.artworks;
+    const current = viewCountsMap.get(view.artwork_id) || { artwork_id: view.artwork_id, title: artwork?.title || "Untitled artwork", count: 0 };
+    current.count += 1;
+    viewCountsMap.set(view.artwork_id, current);
+  }
+  const recordedViews = [...viewCountsMap.values()].sort((a,b) => b.count-a.count).slice(0,12);
+
   const engagementResult = await db.from("artwork_engagement_events")
     .select("artwork_id,duration_ms,artworks(title)")
     .order("created_at", { ascending: false })
@@ -103,6 +116,7 @@ export default async function AdminPage() {
       communityPosts={communityPostsResult.data || []}
       engagement={engagement}
       engagementReady={engagementReady}
+      recordedViews={recordedViews}
     />
   );
 }
