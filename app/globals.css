@@ -610,3 +610,20 @@ body:has(.admin-workspace) .footer-mark{color:#fff}
 .admin-workspace .community-status-pending{background:#554b2b;color:#ffe39a}
 .admin-workspace .community-status-rejected{background:#552f3b;color:#ffc0c5}
 .admin-workspace .community-post-body{color:#f5f5fb}
+
+
+/* Admin analytics: intentionally scoped to the restricted admin workspace. */
+.admin-analytics-panel { margin-top: 26px; }
+.admin-live-count { display:flex; align-items:center; gap:18px; margin:16px 0 8px; }
+.admin-live-count strong { font-size:clamp(42px,7vw,64px); line-height:1; letter-spacing:-.06em; color:#63e6d2; font-variant-numeric:tabular-nums; }
+.admin-live-count span { display:flex; align-items:center; gap:8px; color:#b9c4d7; font-size:12px; }
+.admin-live-dot { width:8px; height:8px; border-radius:50%; background:#63e6d2; box-shadow:0 0 0 5px #63e6d21c; }
+.admin-live-sections { display:flex; flex-wrap:wrap; gap:9px; margin-top:16px; }
+.admin-live-sections > div { display:flex; gap:18px; align-items:center; min-width:150px; padding:11px 14px; border:1px solid #46516a; border-radius:14px; background:#202a3b; color:#dce6f5; }
+.admin-live-sections b { color:#63e6d2; font-variant-numeric:tabular-nums; }
+.admin-engagement-list { margin-top:12px; }
+.admin-engagement-row { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:13px 0; border-bottom:1px solid #3b465b; }
+.admin-engagement-row > div { display:flex; flex-direction:column; gap:5px; min-width:0; }
+.admin-engagement-row b { color:#f3f5fa; }
+.admin-engagement-row small { color:#aebbd0; }
+.admin-engagement-row > strong { color:#ffad91; white-space:nowrap; font-variant-numeric:tabular-nums; }
