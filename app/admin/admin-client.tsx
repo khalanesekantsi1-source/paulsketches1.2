@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import CommunityModerationClient from "./community/moderation-client";
+import AnalyticsPanel from "./analytics-panel";
 
 type Artist = {
   id: string;
@@ -57,6 +58,8 @@ export default function AdminClient({
   loadError,
   creditedArtists,
   communityPosts,
+  engagement,
+  engagementReady,
 }: {
   artists: Artist[];
   artworks: Work[];
@@ -64,6 +67,8 @@ export default function AdminClient({
   stats: { publishedArtworks: number; approvedArtists: number };
   creditedArtists: { id: string; display_name: string }[];
   communityPosts: CommunityPost[];
+  engagement: { artwork_id: string; title: string; opens: number; averageSeconds: number; totalSeconds: number }[];
+  engagementReady: boolean;
   inquiries: Inquiry[];
   recentSearches: string[];
   recentViews: number;
@@ -267,6 +272,7 @@ export default function AdminClient({
           </div>
         )) : <p className="prose">Published artworks will appear here with a direct link to their gallery location.</p>}
       </div>
+      <AnalyticsPanel engagement={engagement} setupReady={engagementReady} />
       <div id="community-review" className="admin-review-section"><div className="admin-section-label">Community submissions · moderation queue</div><CommunityModerationClient posts={communityPosts} loadError="" /></div>
       <div className="dashboard-grid admin-lower-grid">
         <div className="panel">
