@@ -113,17 +113,19 @@ export function Visitor({ plan }: { plan: Plan }) {
   useFrame(({ camera }, delta) => {
     // A long gap means the tab was hidden or the scene was loading: don't leap ahead.
     const moving = walker.update(Math.min(delta, 0.05));
-    const { x, z, heading, pitch } = walker.eye;
+    const { x, z, heading, pitch, shift } = walker.eye;
     camera.position.set(x, EYE_HEIGHT, z);
     camera.rotation.set(pitch, -heading, 0, "YXZ");
-    if (camera instanceof PerspectiveCamera && camera.fov !== walker.fov) {
+    if (camera instanceof PerspectiveCamera) {
+      const { width, height } = size;
       camera.fov = walker.fov;
-      camera.updateProjectionMatrix();
+      camera.setViewOffset(width, height, 0, (shift * height) / 2, width, height);
     }
 
     frames.current++;
     if (frames.current === FRAMES_BEFORE_READY) useGallery.getState().setReady(true);
-    if (frames.current % FRAMES_BETWEEN_REPORTS === 0) {
+    // Drawing stops when nothing moves, so the last frame always reports.
+    if (!moving || frames.current % FRAMES_BETWEEN_REPORTS === 0) {
       const { place, here, setWhereabouts } = useGallery.getState();
       const now = placeAt(plan, walker.eye);
       if (now !== place || Math.hypot(here.x - x, here.z - z) > 0.1) setWhereabouts(now, { x, z });

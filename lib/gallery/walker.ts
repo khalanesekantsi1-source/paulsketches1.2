@@ -5,8 +5,11 @@ import {
 } from "./plan";
 import type { StageEvent, StageState } from "./stage";
 
-/** Radians. Heading is clockwise from -z, pitch is up from level. */
-export type Eye = Pose & { pitch: number };
+/**
+ * Heading and pitch are radians, clockwise from -z and up from level. `shift` slides the picture up
+ * the screen, in half screens, without tilting it: upright frames stay upright.
+ */
+export type Eye = Pose & { pitch: number; shift: number };
 export type ScreenSize = { width: number; height: number };
 
 export const EYE_HEIGHT = 1.65;
@@ -53,7 +56,7 @@ export class Walker {
   private state: StageState = { stage: "landing", slug: null };
   private started = false;
   /** Where the visitor means to look. The eye follows a moment behind. */
-  private aim = { heading: 0, pitch: 0 };
+  private aim = { heading: 0, pitch: 0, shift: 0 };
   private keys = new Set<string>();
   private pace = { ahead: 0, right: 0 };
   private scrolled = 0;
@@ -68,7 +71,7 @@ export class Walker {
     this.plan = options.plan;
     this.screen = options.screen;
     this.eye = this.landingEye();
-    this.aim = { heading: this.eye.heading, pitch: this.eye.pitch };
+    this.lookStraight();
   }
 
   /** Vertical, in degrees. Tall screens need a wider view to see both walls. */
@@ -155,7 +158,9 @@ export class Walker {
     else if (this.canMove()) this.runWalk(dt);
 
     if (!this.glide) {
+      if (!this.framed && !this.travel) this.aim.shift -= this.aim.shift * settle(dt, 0.2);
       const follow = settle(dt, 0.06);
+      this.eye.shift += (this.aim.shift - this.eye.shift) * follow;
       this.eye.heading += turn(this.eye.heading, this.aim.heading) * follow;
       this.eye.pitch += (this.aim.pitch - this.eye.pitch) * follow;
     }
@@ -163,7 +168,8 @@ export class Walker {
       Boolean(this.fade || this.glide || this.travel || this.keys.size) ||
       gap(before, this.eye) > 1e-4 ||
       Math.abs(before.heading - this.eye.heading) > 1e-4 ||
-      Math.abs(before.pitch - this.eye.pitch) > 1e-4
+      Math.abs(before.pitch - this.eye.pitch) > 1e-4 ||
+      Math.abs(before.shift - this.eye.shift) > 1e-4
     );
   }
 
@@ -171,9 +177,15 @@ export class Walker {
     return this.state.stage === "inside" || this.state.stage === "viewing";
   }
 
+  /** Means to look exactly where the eye already does. */
+  private lookStraight() {
+    const { heading, pitch, shift } = this.eye;
+    this.aim = { heading, pitch, shift };
+  }
+
   private place(eye: Eye) {
     this.eye = { ...eye };
-    this.aim = { heading: eye.heading, pitch: eye.pitch };
+    this.lookStraight();
     this.pace = { ahead: 0, right: 0 };
     this.scrolled = 0;
     this.travel = null;
@@ -195,19 +207,19 @@ export class Walker {
   private landingEye(): Eye {
     const tall = this.screen.width < this.screen.height;
     return tall
-      ? { x: 0, z: OUTSIDE, heading: 0, pitch: -0.2 }
-      : { x: 0, z: OUTSIDE, heading: -0.3, pitch: 0.03 };
+      ? { x: 0, z: OUTSIDE, heading: 0, pitch: -0.2, shift: 0 }
+      : { x: 0, z: OUTSIDE, heading: -0.3, pitch: 0.03, shift: 0 };
   }
 
   private startEye(): Eye {
-    return { ...alongCorridor(START), pitch: 0 };
+    return { ...alongCorridor(START), pitch: 0, shift: 0 };
   }
 
   private arrivalIn(place: Place): Eye {
     if (place === 0) return this.startEye();
-    if (place === "rotunda") return { ...this.plan.rotunda, ...offsetFrom(this.plan.rotunda, -5.4), pitch: 0 };
+    if (place === "rotunda") return { ...this.plan.rotunda, ...offsetFrom(this.plan.rotunda, -5.4), pitch: 0, shift: 0 };
     const { centre } = this.plan.rooms.find((room) => room.id === place)!;
-    return { ...centre, ...nearestStand(this.plan, offsetFrom(centre, -5)), pitch: 0 };
+    return { ...centre, ...nearestStand(this.plan, offsetFrom(centre, -5)), pitch: 0, shift: 0 };
   }
 
   private enter() {
@@ -271,9 +283,8 @@ export class Walker {
     const free = 1 - COVERED_TOP - COVERED_BOTTOM;
     const back = Math.max(1.1, viewDistance(piece.size, fov, screen.width / screen.height, 1, free));
     const stand = nearestStand(this.plan, offsetFrom({ ...piece.at, heading: piece.facing }, back));
-    const lift = (COVERED_BOTTOM - COVERED_TOP) * Math.tan((fov * Math.PI) / 360);
-    const pitch = Math.atan2(piece.y - EYE_HEIGHT, gap(stand, piece.at)) - Math.atan(lift);
-    return { ...stand, heading: piece.facing + Math.PI, pitch };
+    const height = (piece.y - EYE_HEIGHT) / (gap(stand, piece.at) * Math.tan((fov * Math.PI) / 360));
+    return { ...stand, heading: piece.facing + Math.PI, pitch: 0, shift: COVERED_BOTTOM - COVERED_TOP - height };
   }
 
   private cancelMoves() {
@@ -299,8 +310,9 @@ export class Walker {
       z: mix(from.z, to.z, t),
       heading: from.heading + turn(from.heading, to.heading) * t,
       pitch: mix(from.pitch, to.pitch, t),
+      shift: mix(from.shift, to.shift, t),
     };
-    this.aim = { heading: this.eye.heading, pitch: this.eye.pitch };
+    this.lookStraight();
     if (glide.elapsed < glide.seconds) return;
     this.glide = null;
     glide.done();
@@ -360,16 +372,17 @@ export class Walker {
     const ahead = far ? Math.atan2(next.x - here.x, here.z - next.z) : this.aim.heading;
     const piece = this.piece();
     let heading = ahead;
-    let pitch = 0;
+    let shift = 0;
     if (piece) {
       const view = this.viewOf(piece);
       const arriving = far ? smooth(0.5, 1, t) : 1;
       heading = ahead + turn(ahead, view.heading) * arriving;
-      pitch = view.pitch * arriving;
+      shift = view.shift * arriving;
     }
     const follow = settle(dt, 0.22);
     this.aim.heading += turn(this.aim.heading, heading) * follow;
-    this.aim.pitch += (pitch - this.aim.pitch) * follow;
+    this.aim.pitch -= this.aim.pitch * follow;
+    this.aim.shift += (shift - this.aim.shift) * follow;
     if (travel.elapsed >= travel.seconds) this.travel = null;
   }
 
@@ -382,6 +395,7 @@ export class Walker {
     this.eye.z += (view.z - this.eye.z) * follow;
     this.aim.heading += turn(this.aim.heading, view.heading) * follow;
     this.aim.pitch += (view.pitch - this.aim.pitch) * follow;
+    this.aim.shift += (view.shift - this.aim.shift) * follow;
   }
 
   private runWalk(dt: number) {

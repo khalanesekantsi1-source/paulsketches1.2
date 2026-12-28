@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { mainNav } from "./nav";
 
 export function isActive(pathname: string, href: string) {
-  return href === "/gallery" ? pathname === "/gallery" || pathname === "/" : pathname.startsWith(href);
+  return pathname.startsWith(href);
 }
 
 export function NavLinks() {

@@ -171,6 +171,21 @@ describe("looking at a piece", () => {
     expect(gap(v.walker.eye, v.plan.hung[4].at)).not.toBeCloseTo(before, 1);
   });
 
+  test("a piece is seen square on, raised clear of the controls", () => {
+    const v = visit({ screen: TALL });
+    v.send({ type: "VIEW", slug: "0-4" });
+    v.run(2);
+    const piece = v.plan.hung[4];
+    const { eye, fov } = v.walker;
+    expect(eye.pitch).toBeCloseTo(0);
+    const height = (piece.y - 1.65) / (gap(eye, piece.at) * Math.tan((fov * Math.PI) / 360));
+    // -1 is the bottom of the screen and 1 the top. The controls cover more of the bottom.
+    expect(height + eye.shift).toBeCloseTo(0.1, 2);
+    v.walker.hold("s", true);
+    v.run(2);
+    expect(v.walker.eye.shift).toBeCloseTo(0, 2);
+  });
+
   test("a piece that isn't hung leaves the visitor in place", () => {
     const v = visit();
     v.send({ type: "ENTER" });

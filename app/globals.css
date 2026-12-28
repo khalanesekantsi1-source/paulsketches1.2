@@ -8,6 +8,13 @@
 */
 
 @theme inline {
+  --animate-gallery-loading: gallery-loading 1.4s ease-in-out infinite;
+
+  @keyframes gallery-loading {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(300%); }
+  }
+
   --font-sans: var(--font-dm-sans);
   --font-heading: var(--font-playfair);
   --font-serif: var(--font-playfair);

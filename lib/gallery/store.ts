@@ -8,6 +8,10 @@ export type WalkRequest = { walkTo: Point } | { goTo: Place };
 type GalleryState = StageState & {
   /** The scene has drawn its first frames. */
   ready: boolean;
+  /** The graphics stopped working and could not be brought back. */
+  broken: boolean;
+  /** The address named a piece that isn't hung. */
+  missingPiece: boolean;
   /** A plain cover fades over the view, hiding a jump. */
   veiled: boolean;
   /** Width over height of images that have loaded, by work id. */
@@ -21,6 +25,8 @@ type GalleryState = StageState & {
   send(event: StageEvent): void;
   ask(request: WalkRequest): void;
   setReady(ready: boolean): void;
+  setBroken(): void;
+  setMissingPiece(missingPiece: boolean): void;
   setVeiled(veiled: boolean): void;
   setAspect(id: string, aspect: number): void;
   setWhereabouts(place: Place, here: Point): void;
@@ -32,6 +38,8 @@ export const useGallery = create<GalleryState>()((set) => ({
   stage: "landing",
   slug: null,
   ready: false,
+  broken: false,
+  missingPiece: false,
   veiled: false,
   aspects: {},
   place: 0,
@@ -42,6 +50,8 @@ export const useGallery = create<GalleryState>()((set) => ({
   send: (event) => set((state) => nextStage(state, event)),
   ask: (request) => set({ request }),
   setReady: (ready) => set({ ready }),
+  setBroken: () => set({ broken: true, ready: false }),
+  setMissingPiece: (missingPiece) => set({ missingPiece }),
   setVeiled: (veiled) => set({ veiled }),
   setAspect: (id, aspect) =>
     set((state) => (state.aspects[id] === aspect ? state : { aspects: { ...state.aspects, [id]: aspect } })),

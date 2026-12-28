@@ -6,6 +6,7 @@ import type { ThreeEvent } from "@react-three/fiber";
 import {
   DOOR_WIDTH, ROOM_DISTANCE, ROTUNDA_RADIUS, type Plan, type Pose, type Room,
 } from "@/lib/gallery/plan";
+import { placeName } from "@/lib/gallery/names";
 import { ROOM_SIZE, SECTION_LENGTH } from "@/lib/gallery/layout";
 import {
   dome, DOOR_HEIGHT, floorProfile, leftWallProfile, mouthArch, rightWallProfile, ROOM_HEIGHT, rotundaWall, sweep,
@@ -13,7 +14,6 @@ import {
 } from "./geometry";
 import { Label } from "./label";
 
-const NUMERALS = { 1: "I", 2: "II", 3: "III" } as const;
 const FACADE_DEPTH = 0.5;
 const flat = [-Math.PI / 2, 0, 0] as const;
 
@@ -42,7 +42,7 @@ function Corridor({ length }: { length: number }) {
       <mesh geometry={parts.vault}><Plaster /></mesh>
       {parts.ribs.map((rib, i) => <mesh key={i} geometry={rib}><Trim /></mesh>)}
       <mesh geometry={parts.front}><Plaster /></mesh>
-      <mesh rotation={flat} position={[0, -0.01, 15]} userData={{ floor: true }}>
+      <mesh rotation={flat} position={[0, 0, 15]} userData={{ floor: true }}>
         <planeGeometry args={[60, 30]} />
         <Floor />
       </mesh>
@@ -72,7 +72,7 @@ function Rotunda({ pose }: { pose: Pose }) {
 function RoomShell({ room }: { room: Room }) {
   const half = ROOM_SIZE / 2;
   const front = useMemo(() => wallWithDoorway(ROOM_SIZE, ROOM_HEIGHT, DOOR_WIDTH, DOOR_HEIGHT, 0), []);
-  const name = `Room ${NUMERALS[room.id]}`;
+  const name = placeName(room.id);
   // The passage runs through the thickness between the rotunda's wall and the room.
   const rotundaWallAt = ROOM_DISTANCE - Math.sqrt(ROTUNDA_RADIUS ** 2 - (DOOR_WIDTH / 2) ** 2);
   const passage = rotundaWallAt - half;

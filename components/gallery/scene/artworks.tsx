@@ -33,7 +33,8 @@ function useImages(hung: Hung[]) {
     let stopped = false;
 
     const next = () => {
-      if (stopped) return;
+      // Seen through the entrance, the first few are plenty. The rest wait until someone goes in.
+      if (stopped || (started.size >= AT_ONCE && useGallery.getState().stage === "landing")) return;
       const distance = (h: Hung) => Math.hypot(h.at.x - camera.position.x, h.at.z - camera.position.z);
       const nearest = latest.current
         .filter((h) => h.work.imagePath && !started.has(h.work.imagePath))
@@ -70,9 +71,16 @@ function useImages(hung: Hung[]) {
         },
       );
     };
-    for (let i = 0; i < AT_ONCE; i++) next();
+    const fill = () => {
+      for (let i = 0; i < AT_ONCE; i++) next();
+    };
+    fill();
+    const unsubscribe = useGallery.subscribe((state, previous) => {
+      if (previous.stage === "landing" && state.stage !== "landing") fill();
+    });
     return () => {
       stopped = true;
+      unsubscribe();
       waiting.forEach(clearTimeout);
       loaded.forEach((texture) => texture.dispose());
     };
