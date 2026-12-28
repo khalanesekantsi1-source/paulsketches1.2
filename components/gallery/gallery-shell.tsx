@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 import { clearPieceFromAddress, noteLandingBehind, showPieceInAddress } from "./address";
 import { GalleryControls } from "./gallery-controls";
 import { GalleryMessage } from "./gallery-message";
+import { Loader } from "./loader";
+import { startMusic } from "./music";
 import { useLiveWorks } from "./use-live-works";
 import { useViewCounts } from "./use-view-counts";
 
@@ -37,20 +39,6 @@ class Guard extends Component<{ children: React.ReactNode }, { failed: boolean }
   render() {
     return this.state.failed ? null : this.props.children;
   }
-}
-
-/** True once the page has settled, so the 3D never competes with the landing page's own content. */
-function useIdle() {
-  const [idle, setIdle] = useState(false);
-  useEffect(() => {
-    if ("requestIdleCallback" in window) {
-      const id = requestIdleCallback(() => setIdle(true), { timeout: 3000 });
-      return () => cancelIdleCallback(id);
-    }
-    const id = setTimeout(() => setIdle(true), 1000);
-    return () => clearTimeout(id);
-  }, []);
-  return idle;
 }
 
 /** The address decides whether the visitor is inside. Opening and closing pieces updates it in turn. */
@@ -113,10 +101,13 @@ function useAddress(inGallery: boolean, works: GalleryWork[], failed: boolean) {
 
   // Leaving for another page ends the visit, so the next one starts at the entrance.
   useEffect(() => () => {
-    const { send, setReady, setVeiled, setLandingScroll } = useGallery.getState();
+    const { send, setReady, setRevealed, setDoorsOpen, setWalkedOut, setVeiled, setLandingScroll } = useGallery.getState();
     send({ type: "LEAVE" });
     send({ type: "LEFT" });
     setReady(false);
+    setRevealed(false);
+    setDoorsOpen(false);
+    setWalkedOut(false);
     setVeiled(false);
     setLandingScroll(0);
   }, []);
@@ -127,9 +118,8 @@ type GalleryShellProps = { works: GalleryWork[]; failed: boolean; children: Reac
 /** Holds the one 3D view behind both the landing page and the gallery, so moving between them never reloads it. */
 export function GalleryShell({ works, failed: worksFailed, children }: GalleryShellProps) {
   const inGallery = usePathname() === "/gallery";
-  const idle = useIdle();
-  const { aspects, stage, ready, broken, missingPiece, veiled } = useGallery(
-    useShallow(({ aspects, stage, ready, broken, missingPiece, veiled }) => ({ aspects, stage, ready, broken, missingPiece, veiled })),
+  const { aspects, stage, ready, revealed, broken, missingPiece, veiled } = useGallery(
+    useShallow(({ aspects, stage, ready, revealed, broken, missingPiece, veiled }) => ({ aspects, stage, ready, revealed, broken, missingPiece, veiled })),
   );
   const { ask, setMissingPiece } = useGallery.getState();
   const supported = useSyncExternalStore(noSubscription, supportsWebGL, () => true);
@@ -140,23 +130,34 @@ export function GalleryShell({ works, failed: worksFailed, children }: GallerySh
   useAddress(inGallery, hanging, failed);
   const inside = inGallery || stage !== "landing";
   const canShow = supported && !broken;
+  const shown = canShow && ready;
+  // Only fetched for a visitor who would otherwise see bare paper.
+  const [needsStill, setNeedsStill] = useState(false);
+  if (!needsStill && revealed && !shown) setNeedsStill(true);
+
+  useEffect(startMusic, []);
+  useEffect(() => {
+    if (!canShow) useGallery.getState().setRevealed(true);
+  }, [canShow]);
 
   return (
     <>
       <div className={cn("fixed inset-0 z-0 bg-paper", inGallery ? "touch-none" : "pointer-events-none")}>
-        {canShow && (inside || idle) && (
+        {canShow && (
           <Guard>
             <GalleryCanvas plan={plan} active={inGallery} />
           </Guard>
         )}
         {/* Taken from where the 3D view starts, and cropped the way its camera is, so the two line up. */}
-        <picture
-          data-crossfade
-          className={cn("pointer-events-none absolute inset-0 transition-opacity duration-500", canShow && ready && "opacity-0")}
-        >
-          <source media="(orientation: portrait)" srcSet="/gallery/entrance-tall.webp" />
-          <img src="/gallery/entrance-wide.webp" alt="" fetchPriority="high" className="size-full object-cover" />
-        </picture>
+        {needsStill && (
+          <picture
+            data-crossfade
+            className={cn("pointer-events-none absolute inset-0 transition-opacity duration-500", shown && "opacity-0")}
+          >
+            <source media="(orientation: portrait)" srcSet="/gallery/entrance-tall.webp" />
+            <img src="/gallery/entrance-wide.webp" alt="" className="size-full object-cover" />
+          </picture>
+        )}
         <div
           data-crossfade
           className={cn(
@@ -164,7 +165,7 @@ export function GalleryShell({ works, failed: worksFailed, children }: GallerySh
             veiled ? "opacity-100" : "opacity-0",
           )}
         />
-        {inside && canShow && !ready && (
+        {revealed && inside && canShow && !ready && (
           <div role="status" className="absolute inset-x-0 top-0 h-0.5 overflow-hidden bg-border">
             <div className="h-full w-1/3 animate-gallery-loading bg-ochre" />
             <span className="sr-only">Opening the gallery</span>
@@ -188,6 +189,7 @@ export function GalleryShell({ works, failed: worksFailed, children }: GallerySh
           ) : null}
         </div>
       )}
+      <Loader inGallery={inGallery} />
     </>
   );
 }

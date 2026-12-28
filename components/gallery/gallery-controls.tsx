@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ChevronLeft, ChevronRight, Map as MapIcon, PenLine } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Map as MapIcon, PenLine, Volume2, VolumeX } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useShallow } from "zustand/react/shallow";
@@ -13,6 +13,7 @@ import type { Place, Plan } from "@/lib/gallery/plan";
 import { useGallery } from "@/lib/gallery/store";
 import { cn } from "@/lib/utils";
 import { backToLanding } from "./address";
+import { rememberSound } from "./music";
 import { PiecePanel } from "./piece-panel";
 
 const HINT_SEEN = "gallery-hint-seen";
@@ -40,7 +41,25 @@ function Hint() {
   }, [hasMoved]);
   if (seenBefore || hasMoved) return null;
   return (
-    <p className="rounded-lg bg-foreground/85 px-4 py-2 text-sm text-background">Drag to look, tap the floor to walk</p>
+    <p className="rounded-lg bg-foreground/85 px-4 py-2 text-center text-sm text-balance text-background">
+      Drag to look, tap the floor to walk, double-tap a doorway to go through
+    </p>
+  );
+}
+
+function SoundButton({ className }: { className?: string }) {
+  const sound = useGallery((state) => state.sound);
+  return (
+    <Button
+      variant="outline"
+      aria-label="Music"
+      aria-pressed={sound}
+      title={sound ? "Turn the music off" : "Turn the music on"}
+      className={cn("pointer-events-auto size-11 bg-card shadow-sm aria-pressed:bg-card", className)}
+      onClick={() => rememberSound(!sound)}
+    >
+      {sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5 text-muted-foreground" />}
+    </Button>
   );
 }
 
@@ -60,6 +79,13 @@ export function GalleryControls({ plan, onGo }: GalleryControlsProps) {
     useGallery.getState().send({ type: "LEAVE" });
     if (!backToLanding()) router.push("/");
   }, [router]);
+
+  // Walking out through the entrance leaves, just as the Exit button does.
+  useEffect(() => useGallery.subscribe((state, before) => {
+    if (!state.walkedOut || before.walkedOut) return;
+    state.setWalkedOut(false);
+    exit();
+  }), [exit]);
 
   const move = useCallback((step: 1 | -1) => {
     const { slug: current, here, closed, send, setHasMoved } = useGallery.getState();
@@ -112,7 +138,7 @@ export function GalleryControls({ plan, onGo }: GalleryControlsProps) {
             <ArrowLeft data-icon="inline-start" />
             <span>Exit<span className="max-sm:sr-only"> gallery</span></span>
           </Button>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button
               variant="outline"
               size="lg"
@@ -141,6 +167,8 @@ export function GalleryControls({ plan, onGo }: GalleryControlsProps) {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
+            {/* On a phone it would sit over the piece. */}
+            <SoundButton className={cn(piece && "hidden beside:inline-flex")} />
           </div>
         </div>
 

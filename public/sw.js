@@ -56,7 +56,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request).catch(async () => {
         const cached = await caches.match(OFFLINE_URL);
-        return cached || new Response("You are offline. Reconnect to continue using Pauls Sketches.", {
+        return cached || new Response("You are offline. Reconnect to continue using Paulssketches.", {
           status: 503,
           headers: { "Content-Type": "text/plain; charset=utf-8" },
         });

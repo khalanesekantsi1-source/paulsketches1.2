@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Furniture, FurnitureKind } from "@/lib/gallery/furniture";
 import { placeAt, type Plan } from "@/lib/gallery/plan";
+import { useGallery } from "@/lib/gallery/store";
 import type { Materials } from "./materials";
 import type { Space } from "./palette";
 import { Shade } from "./shade";
@@ -28,12 +29,13 @@ function useModels(kinds: string) {
   useEffect(() => {
     let current = true;
     const loader = new GLTFLoader();
-    for (const kind of kinds.split(",") as FurnitureKind[])
-      loader.load(`/gallery/${kind}.glb`, ({ scene }) => {
+    const all = (kinds.split(",") as FurnitureKind[]).map((kind) =>
+      loader.loadAsync(`/gallery/${kind}.glb`).then(({ scene }) => {
         if (!current) return;
-        setModels((all) => ({ ...all, [kind]: scene }));
+        setModels((others) => ({ ...others, [kind]: scene }));
         invalidate();
-      }, undefined, () => {});
+      }, () => {}));
+    Promise.all(all).then(() => current && useGallery.getState().setArrived("furniture"));
     return () => {
       current = false;
     };

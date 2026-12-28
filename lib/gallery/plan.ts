@@ -22,6 +22,9 @@ export type Hung = {
 
 export type Room = { id: 1 | 2 | 3; open: boolean; centre: Pose; door: Point };
 
+/** An opening between two spaces. Its heading points away from the rotunda, or out of the building. */
+export type Doorway = Pose & { id: 1 | 2 | 3 | "corridor" | "entrance"; width: number; height: number };
+
 export type Plan = {
   sections: number;
   length: number;
@@ -31,6 +34,8 @@ export type Plan = {
   /** In visiting order. */
   hung: Hung[];
   furniture: Furniture[];
+  /** Openings a visitor can go through. */
+  doorways: Doorway[];
 };
 
 export type Place = 0 | 1 | 2 | 3 | "rotunda";
@@ -42,6 +47,10 @@ export const DOOR_WIDTH = 2.4;
 /** From the rotunda's centre to the opening where the corridor meets it. */
 export const ROTUNDA_MOUTH = Math.sqrt(ROTUNDA_RADIUS ** 2 - (CORRIDOR_WIDTH / 2) ** 2);
 export const ROOM_DISTANCE = 14.5;
+export const ENTRANCE_WIDTH = 3;
+export const ENTRANCE_HEIGHT = 3.6;
+const DOOR_HEIGHT = 3;
+const VAULT_HEIGHT = 4.4;
 
 const HALF_CORRIDOR = CORRIDOR_WIDTH / 2;
 const HALF_ROOM = ROOM_SIZE / 2;
@@ -124,7 +133,14 @@ function allAreas(plan: Plan): Area[] {
   return [corridor, ring, mouth, ...rooms.flatMap((r) => [r.floor, r.passage])];
 }
 
-const blocksIn = (plan: Plan): Block[] => plan.furniture.flatMap(({ block }) => block ?? []);
+/** The entrance doors, standing open along the sides of the way in. */
+const OPEN_DOORS: Block[] = [-1, 1].map((side) => ({
+  a: { x: (side * ENTRANCE_WIDTH) / 2, z: -0.1 },
+  b: { x: (side * ENTRANCE_WIDTH) / 2, z: -ENTRANCE_WIDTH / 2 },
+  reach: 0.4,
+}));
+
+const blocksIn = (plan: Plan): Block[] => [...OPEN_DOORS, ...plan.furniture.flatMap(({ block }) => block ?? [])];
 
 export function canStand(plan: Plan, p: Point): boolean {
   return allAreas(plan).some((area) => holds(area, p)) && !isBlocked(blocksIn(plan), p);
@@ -285,8 +301,14 @@ export function buildPlan(works: GalleryWork[], aspects: Record<string, number>)
       door: offsetFrom(direction, ROTUNDA_RADIUS),
     };
   });
-  const plan: Plan = { sections, length, end, rotunda, rooms, hung: [], furniture: [] };
+  const plan: Plan = { sections, length, end, rotunda, rooms, hung: [], furniture: [], doorways: [] };
   plan.furniture = furnish(plan, corridor.length);
+  plan.doorways = [
+    { id: "entrance", x: 0, z: 0, heading: Math.PI, width: ENTRANCE_WIDTH, height: ENTRANCE_HEIGHT },
+    { id: "corridor", ...point(end), heading: end.heading + Math.PI, width: CORRIDOR_WIDTH, height: VAULT_HEIGHT },
+    ...rooms.filter((room) => room.open).map((room): Doorway =>
+      ({ id: room.id, ...room.door, heading: room.centre.heading, width: DOOR_WIDTH, height: DOOR_HEIGHT })),
+  ];
 
   corridorSpots(corridor.length).forEach(({ s, side }, i) => {
     const wall = alongCorridor(s, side * HALF_CORRIDOR);

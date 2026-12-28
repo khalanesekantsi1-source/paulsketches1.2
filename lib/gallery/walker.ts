@@ -1,7 +1,7 @@
 import { panelCover, travelSeconds, turn, viewDistance } from "./motion";
 import {
   alongCorridor, canStand, CORRIDOR_RADIUS, corridorDistance, nearestStand, offsetFrom, placeAt, route,
-  type Hung, type Place, type Plan, type Point, type Pose,
+  type Doorway, type Hung, type Place, type Plan, type Point, type Pose,
 } from "./plan";
 import type { StageEvent, StageState } from "./stage";
 
@@ -23,6 +23,10 @@ export const VEIL_SECONDS = 0.15;
 const OUTSIDE = 6.5;
 const HALF_ENTRANCE = 1.2;
 const START = 1.5;
+/** Someone this close to the entrance, still heading out, has left. */
+const WAY_OUT = 0.65;
+/** How far beyond a doorway going through it leads. */
+const PAST_DOORWAY = 2.6;
 /** Pixels the controls cover while a piece is in view, with a little air. */
 const COVERED_TOP = 70;
 const COVERED_BOTTOM = 124;
@@ -40,7 +44,7 @@ const gap = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 
 type Glide = { from: Eye; to: Eye; elapsed: number; seconds: number; done: () => void };
 type Fade = { elapsed: number; middle: (() => void) | null; done?: () => void };
-type Travel = { points: Point[]; total: number; elapsed: number; seconds: number };
+type Travel = { points: Point[]; total: number; elapsed: number; seconds: number; done?: () => void };
 
 type WalkerOptions = {
   plan: Plan;
@@ -48,6 +52,8 @@ type WalkerOptions = {
   reducedMotion: () => boolean;
   send: (event: StageEvent) => void;
   setVeiled: (veiled: boolean) => void;
+  /** The visitor walked out through the entrance. */
+  exit: () => void;
 };
 
 /** Where the visitor is and what they see. Knows nothing about how it is drawn. */
@@ -104,6 +110,7 @@ export class Walker {
 
   walkTo(point: Point) {
     if (!this.canMove()) return;
+    if (point.z > 0 && Math.abs(point.x) < 20) return this.walkOut();
     if (this.state.stage === "viewing") this.options.send({ type: "CLOSE" });
     if (this.options.reducedMotion()) {
       const stand = nearestStand(this.plan, point);
@@ -118,6 +125,25 @@ export class Walker {
     if (!this.canMove()) return;
     if (this.state.stage === "viewing") this.options.send({ type: "CLOSE" });
     this.startFade(() => this.place(this.arrivalIn(place)));
+  }
+
+  /** Walks through a doorway to the space on its other side. */
+  passThrough(doorway: Doorway) {
+    if (!this.canMove()) return;
+    if (doorway.id === "entrance") return this.walkOut();
+    if (this.state.stage === "viewing") this.options.send({ type: "CLOSE" });
+    const { x, z, heading } = doorway;
+    const beyond = (this.eye.x - x) * Math.sin(heading) - (this.eye.z - z) * Math.cos(heading) > 0;
+    const to = nearestStand(this.plan, offsetFrom(doorway, beyond ? -PAST_DOORWAY : PAST_DOORWAY));
+    if (this.options.reducedMotion())
+      this.startFade(() => this.place({ ...to, heading: heading + (beyond ? Math.PI : 0), pitch: 0, shift: 0, side: 0 }));
+    else this.startTravel(to);
+  }
+
+  private walkOut() {
+    if (this.state.stage === "viewing") this.options.send({ type: "CLOSE" });
+    if (this.options.reducedMotion()) return this.options.exit();
+    this.startTravel(alongCorridor(0), () => this.options.exit());
   }
 
   drag(dx: number, dy: number) {
@@ -252,7 +278,8 @@ export class Walker {
   private leave() {
     this.cancelMoves();
     const left = () => this.options.send({ type: "LEFT" });
-    if (this.options.reducedMotion()) {
+    // Already heading out: carry on into the page rather than turn round and back away.
+    if (this.options.reducedMotion() || Math.cos(this.eye.heading) < 0) {
       this.startFade(() => this.place(this.landingEye()), left);
     } else if (this.canBackOut()) {
       this.startGlide(this.landingEye(), LEAVE_SECONDS, left);
@@ -354,11 +381,11 @@ export class Walker {
     fade.done?.();
   }
 
-  private startTravel(to: Point) {
+  private startTravel(to: Point, done?: () => void) {
     this.scrolled = 0;
     const points = [{ x: this.eye.x, z: this.eye.z }, ...route(this.plan, this.eye, to)];
     const total = points.slice(1).reduce((sum, p, i) => sum + gap(p, points[i]), 0);
-    this.travel = { points, total, elapsed: 0, seconds: travelSeconds(total) };
+    this.travel = { points, total, elapsed: 0, seconds: travelSeconds(total), done };
   }
 
   private pointAlong(points: Point[], metres: number): Point {
@@ -401,7 +428,9 @@ export class Walker {
     this.aim.pitch -= this.aim.pitch * follow;
     this.aim.shift += (shift - this.aim.shift) * follow;
     this.aim.side += (side - this.aim.side) * follow;
-    if (travel.elapsed >= travel.seconds) this.travel = null;
+    if (travel.elapsed < travel.seconds) return;
+    this.travel = null;
+    travel.done?.();
   }
 
   private runFramed(dt: number) {
@@ -438,7 +467,13 @@ export class Walker {
 
     const from = { x: this.eye.x, z: this.eye.z };
     // Beyond a wall, the closest open spot is alongside it, so visitors slide rather than stick.
-    const to = nearestStand(this.plan, offsetFrom(this.eye, ahead, right));
+    const wanted = offsetFrom(this.eye, ahead, right);
+    if (wanted.z > -WAY_OUT && wanted.z > from.z && Math.abs(wanted.x) < HALF_ENTRANCE) {
+      this.releaseKeys();
+      this.options.exit();
+      return;
+    }
+    const to = nearestStand(this.plan, wanted);
     this.eye.x = to.x;
     this.eye.z = to.z;
     if (placeAt(this.plan, from) === 0 && placeAt(this.plan, to) === 0) {

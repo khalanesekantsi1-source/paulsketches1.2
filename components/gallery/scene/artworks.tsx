@@ -36,13 +36,21 @@ function useImages(hung: Hung[]) {
     const waiting = new Set<ReturnType<typeof setTimeout>>();
     let stopped = false;
 
+    const inCorridor = new Set(latest.current.flatMap((h) => (h.work.room === 0 && h.work.imagePath) || []));
+    const settle = (path?: string) => {
+      if (path) inCorridor.delete(path);
+      if (!stopped && !inCorridor.size) useGallery.getState().setArrived("art");
+    };
+    settle();
+
     const next = () => {
-      // Seen through the entrance, the first few are plenty. The rest wait until someone goes in.
-      if (stopped || (started.size >= AT_ONCE && useGallery.getState().stage === "landing")) return;
+      // The corridor is hung before the gallery is shown. The rooms wait until someone goes in.
+      if (stopped || (!inCorridor.size && useGallery.getState().stage === "landing")) return;
       const distance = (h: Hung) => Math.hypot(h.at.x - camera.position.x, h.at.z - camera.position.z);
       const nearest = latest.current
         .filter((h) => h.work.imagePath && !started.has(h.work.imagePath))
-        .sort((a, b) => distance(a) - distance(b))[0];
+        .sort((a, b) => Number(a.work.room !== 0) - Number(b.work.room !== 0) || distance(a) - distance(b))
+        .find((h) => h.work.room === 0 || !inCorridor.size || useGallery.getState().stage !== "landing");
       const path = nearest?.work.imagePath;
       if (!path) return;
       started.add(path);
@@ -61,11 +69,14 @@ function useImages(hung: Hung[]) {
           const { setAspect } = useGallery.getState();
           latest.current.filter((h) => h.work.imagePath === path).forEach((h) => setAspect(h.work.id, width / height));
           setTextures((all) => ({ ...all, [path]: texture }));
+          settle(path);
           next();
         },
         undefined,
         () => {
           if (stopped) return;
+          // Nobody is kept waiting for a picture that is slow to come.
+          settle(path);
           if (attempt >= RETRY_AFTER.length) return next();
           const timer = setTimeout(() => {
             waiting.delete(timer);
@@ -154,6 +165,7 @@ const Artwork = memo(function Artwork({ hung, texture, materials, onPick }: Artw
       position={[hung.at.x, hung.y, hung.at.z]}
       rotation={[0, Math.PI - hung.facing, 0]}
       onClick={pick}
+      userData={{ slug: hung.work.slug }}
       onPointerOver={(event) => cursor(event, true)}
       onPointerOut={(event) => cursor(event, false)}
     >

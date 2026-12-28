@@ -2,14 +2,18 @@
 
 import { Suspense, use, useEffect, useMemo, useState } from "react";
 import { Canvas, type ThreeEvent } from "@react-three/fiber";
-import { NeutralToneMapping } from "three";
-import type { Plan } from "@/lib/gallery/plan";
+import { DefaultLoadingManager, NeutralToneMapping } from "three";
+import type { Plan, Point } from "@/lib/gallery/plan";
 import { useGallery } from "@/lib/gallery/store";
+import { Arrival } from "./scene/arrival";
 import { Artworks, TAP_PIXELS } from "./scene/artworks";
 import { Building } from "./scene/building";
 import { ContextGuard } from "./scene/context-guard";
+import { EntranceDoors } from "./scene/doors";
+import { Doorways } from "./scene/doorways";
 import { Furnishings } from "./scene/furnishings";
 import { loadBuilding, Materials } from "./scene/materials";
+import { People } from "./scene/people";
 import { Reflections } from "./scene/reflections";
 import { Resolution } from "./scene/resolution";
 import { Visitor } from "./scene/visitor";
@@ -17,8 +21,12 @@ import { Visitor } from "./scene/visitor";
 function walkToFloor(event: ThreeEvent<MouseEvent>) {
   event.stopPropagation();
   if (event.delta >= TAP_PIXELS || !event.object.userData.floor) return;
+  walkTo(event.point);
+}
+
+function walkTo({ x, z }: Point) {
   const { ask, setHasMoved } = useGallery.getState();
-  ask({ walkTo: { x: event.point.x, z: event.point.z } });
+  ask({ walkTo: { x, z } });
   setHasMoved();
 }
 
@@ -37,14 +45,21 @@ function Scene({ plan, building }: SceneProps) {
       <Reflections plan={plan} materials={materials} />
       <Furnishings plan={plan} materials={materials} onSurface={walkToFloor} />
       <Artworks plan={plan} materials={materials} onPick={viewPiece} />
+      <EntranceDoors materials={materials} />
+      <Doorways plan={plan} onFloor={walkTo} onPick={viewPiece} />
+      <People plan={plan} materials={materials} />
       <Visitor plan={plan} />
+      <Arrival />
       <Resolution />
     </>
   );
 }
 
 export default function GalleryCanvas({ plan, active }: { plan: Plan; active: boolean }) {
-  const [building] = useState(loadBuilding);
+  const [building] = useState(() => {
+    DefaultLoadingManager.onProgress = (_, loaded, total) => useGallery.getState().setProgress(loaded / total);
+    return loadBuilding();
+  });
   return (
     <Canvas
       frameloop="demand"

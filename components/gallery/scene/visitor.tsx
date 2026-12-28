@@ -10,7 +10,6 @@ import { EYE_HEIGHT, Walker } from "@/lib/gallery/walker";
 import { TAP_PIXELS } from "./artworks";
 
 const METRES_PER_WHEEL_PIXEL = 0.006;
-const FRAMES_BEFORE_READY = 3;
 const FRAMES_BETWEEN_REPORTS = 12;
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -23,7 +22,8 @@ export function Visitor({ plan }: { plan: Plan }) {
   const frames = useRef(0);
   const [walker] = useState(() => {
     const { send, setVeiled } = useGallery.getState();
-    return new Walker({ plan, screen: size, reducedMotion, send, setVeiled });
+    const exit = () => useGallery.getState().setWalkedOut(true);
+    return new Walker({ plan, screen: size, reducedMotion, send, setVeiled, exit });
   });
 
   useEffect(() => {
@@ -42,6 +42,7 @@ export function Visitor({ plan }: { plan: Plan }) {
       if (state.stage !== previous.stage || state.slug !== previous.slug) walker.follow(state);
       if (state.request && state.request !== previous.request) {
         if ("walkTo" in state.request) walker.walkTo(state.request.walkTo);
+        else if ("through" in state.request) walker.passThrough(state.request.through);
         else walker.goTo(state.request.goTo);
       }
       invalidate();
@@ -112,8 +113,11 @@ export function Visitor({ plan }: { plan: Plan }) {
   }, [walker, canvas, invalidate]);
 
   useFrame(({ camera }, delta) => {
+    // Nobody walks in until the doors are open.
+    const { stage, doorsOpen } = useGallery.getState();
+    const waiting = stage === "entering" && !doorsOpen;
     // A long gap means the tab was hidden or the scene was loading: don't leap ahead.
-    const moving = walker.update(Math.min(delta, 0.05));
+    const moving = !waiting && walker.update(Math.min(delta, 0.05));
     const { x, z, heading, pitch, shift, side } = walker.eye;
     camera.position.set(x, EYE_HEIGHT, z);
     camera.rotation.set(pitch, -heading, 0, "YXZ");
@@ -124,14 +128,13 @@ export function Visitor({ plan }: { plan: Plan }) {
     }
 
     frames.current++;
-    if (frames.current === FRAMES_BEFORE_READY) useGallery.getState().setReady(true);
     // Drawing stops when nothing moves, so the last frame always reports.
     if (!moving || frames.current % FRAMES_BETWEEN_REPORTS === 0) {
       const { place, here, setWhereabouts } = useGallery.getState();
       const now = placeAt(plan, walker.eye);
       if (now !== place || Math.hypot(here.x - x, here.z - z) > 0.1) setWhereabouts(now, { x, z });
     }
-    if (moving || frames.current < FRAMES_BEFORE_READY) invalidate();
+    if (moving) invalidate();
   });
 
   return null;

@@ -20,13 +20,14 @@ function works(room: RoomId, n: number): GalleryWork[] {
 function visit({ reducedMotion = false, plan = buildPlan([...works(0, 9), ...works(1, 4), ...works(3, 4)], {}), screen = WIDE } = {}) {
   let state: StageState = { stage: "landing", slug: null };
   let veiled = false;
+  let exits = 0;
   const send = (event: StageEvent) => {
     const next = nextStage(state, event);
     if (next === state) return;
     state = next;
     walker.follow(state);
   };
-  const walker = new Walker({ plan, screen, reducedMotion: () => reducedMotion, send, setVeiled: (on) => { veiled = on; } });
+  const walker = new Walker({ plan, screen, reducedMotion: () => reducedMotion, send, setVeiled: (on) => { veiled = on; }, exit: () => { exits++; send({ type: "LEAVE" }); } });
   const trail: Point[] = [];
   const run = (seconds: number) => {
     for (let t = 0; t < seconds; t += FRAME) {
@@ -34,7 +35,7 @@ function visit({ reducedMotion = false, plan = buildPlan([...works(0, 9), ...wor
       trail.push({ x: walker.eye.x, z: walker.eye.z });
     }
   };
-  return { walker, send, run, trail, plan, stage: () => state.stage, veiled: () => veiled };
+  return { walker, send, run, trail, plan, stage: () => state.stage, veiled: () => veiled, exits: () => exits };
 }
 
 const gap = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -330,5 +331,94 @@ describe("walking about", () => {
     expect(v.walker.update(FRAME)).toBe(false);
     v.walker.drag(50, 0);
     expect(v.walker.update(FRAME)).toBe(true);
+  });
+});
+
+describe("doorways", () => {
+  const facing = (heading: number) => Math.cos(heading);
+  const face = (walker: Walker, heading: number) => {
+    const perPixel = (walker.fov * Math.PI) / 180 / WIDE.height;
+    walker.drag((walker.eye.heading - heading) / perPixel, 0);
+  };
+
+  test("walking back out of the entrance asks to leave, once", () => {
+    const v = visit();
+    v.send({ type: "ENTER" });
+    v.run(3);
+    v.walker.hold("s", true);
+    v.run(3);
+    expect(v.exits()).toBe(1);
+  });
+
+  test("walking into the wall beside the entrance does not", () => {
+    const v = visit();
+    v.send({ type: "ENTER" });
+    v.run(3);
+    v.walker.walkTo({ x: 2.7, z: -2.6 });
+    v.run(3);
+    face(v.walker, 0);
+    v.run(1);
+    v.walker.hold("s", true);
+    v.run(3);
+    expect(v.exits()).toBe(0);
+  });
+
+  test("leaving while facing the way out never spins the view round", () => {
+    const v = visit();
+    v.send({ type: "ENTER" });
+    v.run(3);
+    face(v.walker, Math.PI);
+    v.run(1);
+    v.send({ type: "LEAVE" });
+    const seen: number[] = [];
+    for (let i = 0; i < 120; i++) {
+      v.walker.update(FRAME);
+      seen.push(facing(v.walker.eye.heading));
+    }
+    expect(seen.some((c) => c > -0.9 && c < 0.9)).toBe(false);
+    expect(v.stage()).toBe("landing");
+  });
+
+  test.each([1, 3] as const)("going through the doorway of room %i leads in, and again leads out", (id) => {
+    const v = visit();
+    v.send({ type: "ENTER" });
+    v.run(3);
+    v.walker.goTo("rotunda");
+    v.run(1);
+    const door = v.plan.doorways.find((d) => d.id === id)!;
+    v.walker.passThrough(door);
+    v.run(5);
+    expect(placeAt(v.plan, v.walker.eye)).toBe(id);
+    expect(biggestStep(v.trail.slice(-280))).toBeLessThan(0.15);
+    v.walker.passThrough(door);
+    v.run(5);
+    expect(placeAt(v.plan, v.walker.eye)).toBe("rotunda");
+  });
+
+  test("the corridor's end leads both ways too", () => {
+    const v = visit();
+    v.send({ type: "ENTER" });
+    v.run(3);
+    const mouth = v.plan.doorways.find((d) => d.id === "corridor")!;
+    v.walker.passThrough(mouth);
+    v.run(5);
+    expect(placeAt(v.plan, v.walker.eye)).toBe("rotunda");
+    v.walker.passThrough(mouth);
+    v.run(5);
+    expect(placeAt(v.plan, v.walker.eye)).toBe(0);
+  });
+
+  test("going through the entrance walks out and asks to leave", () => {
+    const v = visit();
+    v.send({ type: "ENTER" });
+    v.run(3);
+    v.walker.passThrough(v.plan.doorways.find((d) => d.id === "entrance")!);
+    v.run(4);
+    expect(v.exits()).toBe(1);
+  });
+
+  test("closed rooms have no doorway to go through", () => {
+    const { plan } = visit();
+    expect(plan.doorways.map((d) => d.id)).toEqual(["entrance", "corridor", 1, 3]);
   });
 });

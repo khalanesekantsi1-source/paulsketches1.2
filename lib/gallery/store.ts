@@ -1,14 +1,28 @@
 import { create } from "zustand";
 import type { Closed } from "./motion";
-import type { Place, Point } from "./plan";
+import type { Doorway, Place, Point } from "./plan";
 import { nextStage, type StageEvent, type StageState } from "./stage";
 
 /** Something the page asks the visitor to do. */
-export type WalkRequest = { walkTo: Point } | { goTo: Place };
+export type WalkRequest = { walkTo: Point } | { goTo: Place } | { through: Doorway };
+
+/** What has to arrive before the gallery is shown, besides the building itself. */
+export type Part = "furniture" | "people" | "art";
 
 type GalleryState = StageState & {
-  /** The scene has drawn its first frames. */
+  parts: Record<Part, boolean>;
+  /** How much has arrived, 0 to 1. */
+  progress: number;
+  /** Everything has arrived and been drawn once. */
   ready: boolean;
+  /** The loading screen has gone. */
+  revealed: boolean;
+  /** The entrance doors are open wide enough to walk through. */
+  doorsOpen: boolean;
+  /** The visitor has walked out through the entrance. */
+  walkedOut: boolean;
+  /** The visitor wants music. */
+  sound: boolean;
   /** The graphics stopped working and could not be brought back. */
   broken: boolean;
   /** The address named a piece that isn't hung. */
@@ -26,7 +40,13 @@ type GalleryState = StageState & {
   landingScroll: number;
   send(event: StageEvent): void;
   ask(request: WalkRequest): void;
+  setArrived(part: Part): void;
+  setProgress(progress: number): void;
   setReady(ready: boolean): void;
+  setRevealed(revealed: boolean): void;
+  setDoorsOpen(doorsOpen: boolean): void;
+  setWalkedOut(walkedOut: boolean): void;
+  setSound(sound: boolean): void;
   setBroken(): void;
   setMissingPiece(missingPiece: boolean): void;
   setVeiled(veiled: boolean): void;
@@ -39,7 +59,13 @@ type GalleryState = StageState & {
 export const useGallery = create<GalleryState>()((set) => ({
   stage: "landing",
   slug: null,
+  parts: { furniture: false, people: false, art: false },
+  progress: 0,
   ready: false,
+  revealed: false,
+  doorsOpen: false,
+  walkedOut: false,
+  sound: true,
   broken: false,
   missingPiece: false,
   veiled: false,
@@ -58,7 +84,14 @@ export const useGallery = create<GalleryState>()((set) => ({
       return state.slug ? { ...next, closed: { slug: state.slug, at: state.here } } : next;
     }),
   ask: (request) => set({ request }),
-  setReady: (ready) => set({ ready }),
+  setArrived: (part) => set((state) => (state.parts[part] ? state : { parts: { ...state.parts, [part]: true } })),
+  // More is asked for as files name others, so the share that has arrived can drop. What is shown never does.
+  setProgress: (progress) => set((state) => (progress > state.progress ? { progress } : state)),
+  setReady: (ready) => set(ready ? { ready } : { ready, progress: 0, parts: { furniture: false, people: false, art: false } }),
+  setRevealed: (revealed) => set({ revealed }),
+  setDoorsOpen: (doorsOpen) => set({ doorsOpen }),
+  setWalkedOut: (walkedOut) => set({ walkedOut }),
+  setSound: (sound) => set({ sound }),
   setBroken: () => set({ broken: true, ready: false }),
   setMissingPiece: (missingPiece) => set({ missingPiece }),
   setVeiled: (veiled) => set({ veiled }),
