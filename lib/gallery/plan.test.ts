@@ -92,7 +92,7 @@ describe("where visitors can stand", () => {
     const plan = buildPlan(everyRoom(9), {});
     plan.rooms.forEach((room) => {
       expect(room.open).toBe(true);
-      expect(canStand(plan, room.centre)).toBe(true);
+      expect(canStand(plan, step(room.centre, room.centre.heading, 3))).toBe(true);
       expect(canStand(plan, room.door)).toBe(true);
     });
   });
@@ -152,6 +152,59 @@ describe("walking", () => {
     const plan = buildPlan(corridor(9), {});
     const path = route(plan, alongCorridor(5), plan.rooms[2].centre);
     expect(distance(path.at(-1)!, plan.rooms[2].door)).toBeLessThan(1);
+  });
+});
+
+describe("furniture", () => {
+  const everything = () => buildPlan([...corridor(13), ...room(1, 4), ...room(2, 9), ...room(3, 24)], {});
+  const inRoom = (plan: Plan, id: number) =>
+    plan.furniture.filter((f) => distance(f, plan.rooms[id - 1].centre) < 6);
+
+  test("nobody can stand in it", () => {
+    const plan = everything();
+    expect(plan.furniture.length).toBeGreaterThan(5);
+    plan.furniture.forEach((f) => expect(canStand(plan, f)).toBe(false));
+  });
+
+  test("closed rooms have none", () => {
+    const plan = buildPlan(corridor(9), {});
+    plan.rooms.forEach((r) => expect(inRoom(plan, r.id)).toEqual([]));
+    expect(plan.furniture.some((f) => f.kind === "bench")).toBe(true);
+  });
+
+  test("tapping it leads to a place beside it", () => {
+    const plan = everything();
+    for (const f of plan.furniture) {
+      const beside = nearestStand(plan, f);
+      expect(canStand(plan, beside)).toBe(true);
+      expect(distance(beside, f)).toBeLessThan(1.7);
+    }
+  });
+
+  test("visitors walk round it to the far side", () => {
+    const plan = everything();
+    for (const { centre } of plan.rooms)
+      for (const turn of [0, 0.4, Math.PI / 2, 2]) {
+        const from = step(centre, centre.heading + turn, 3), to = step(centre, centre.heading + turn + Math.PI, 3);
+        const path = [from, ...route(plan, from, to)];
+        expect(path.at(-1)).toEqual({ x: to.x, z: to.z });
+        expectClear(plan, path);
+        const walked = path.slice(1).reduce((sum, p, i) => sum + distance(p, path[i]), 0);
+        expect(walked).toBeLessThan(9);
+      }
+  });
+
+  test("corridor benches face an artwork and block neither walls' works", () => {
+    for (const n of [1, 2, 6, 13, 14]) {
+      const plan = buildPlan(corridor(n), {});
+      const benches = plan.furniture.filter((f) => f.kind === "bench");
+      expect(benches.length).toBeGreaterThan(0);
+      for (const bench of benches) {
+        const seen = plan.hung.filter((h) => distance(h.at, step(bench, bench.heading, 6.7)) < 0.1);
+        expect(seen).toHaveLength(1);
+        plan.hung.forEach((h) => expect(distance(h.at, bench)).toBeGreaterThan(1.6));
+      }
+    }
   });
 });
 

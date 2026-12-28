@@ -1,15 +1,18 @@
 "use client";
 
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import type { Hung, Plan } from "@/lib/gallery/plan";
 import { useGallery } from "@/lib/gallery/store";
 import { imageUrl } from "@/lib/gallery/works";
+import { FRAME_DEPTH, frameFor, frameGeometry } from "./frames";
 import { Label, type LabelLine } from "./label";
+import type { Materials } from "./materials";
+import { Shade } from "./shade";
 
-const FRAME = 0.04;
-const DEPTH = 0.05;
+const SHADE = 0.45;
+const RECESS = 0.012;
 const AT_ONCE = 6;
 /** Large originals can time out the first time they are resized, so failures are tried again. */
 const RETRY_AFTER = [2000, 6000];
@@ -101,10 +104,16 @@ function placard({ work }: Hung): LabelLine[] {
   ];
 }
 
-type ArtworkProps = { hung: Hung; texture: THREE.Texture | undefined; onPick?: (slug: string) => void };
+type ArtworkProps = { hung: Hung; texture: THREE.Texture | undefined; materials: Materials; onPick?: (slug: string) => void };
 
-const Artwork = memo(function Artwork({ hung, texture, onPick }: ArtworkProps) {
+const Artwork = memo(function Artwork({ hung, texture, materials, onPick }: ArtworkProps) {
   const { width, height } = hung.size;
+  const { finish, width: moulding, mat } = frameFor(hung.work.category);
+  const frame = useMemo(() => frameGeometry(width + mat * 2, height + mat * 2, moulding), [width, height, mat, moulding]);
+  useEffect(() => () => frame.dispose(), [frame]);
+  const border = mat + moulding;
+  // The corridor's outer wall curves towards the visitor, so the shade starts clear of it.
+  const clear = 0.004 + (hung.work.room === 0 ? (width / 2 + border + SHADE) ** 2 / 88 : 0);
   const pick = (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation();
     if (event.delta < TAP_PIXELS) onPick?.(hung.work.slug);
@@ -120,11 +129,23 @@ const Artwork = memo(function Artwork({ hung, texture, onPick }: ArtworkProps) {
       onPointerOver={(event) => cursor(event, true)}
       onPointerOut={(event) => cursor(event, false)}
     >
-      <mesh position={[0, 0, DEPTH / 2]}>
-        <boxGeometry args={[width + FRAME * 2, height + FRAME * 2, DEPTH]} />
-        <meshLambertMaterial color="#2b2925" />
-      </mesh>
-      <mesh position={[0, 0, DEPTH + 0.004]}>
+      <Shade
+        width={width + border * 2}
+        height={height + border * 2}
+        spread={SHADE}
+        strength={0.42}
+        drop={0.05}
+        glow={0.1}
+        position={[0, 0, clear]}
+      />
+      <mesh geometry={frame} material={materials.finish(finish, hung.work.room || "corridor")} />
+      {mat > 0 && (
+        <mesh position={[0, 0, FRAME_DEPTH - RECESS - 0.003]}>
+          <planeGeometry args={[width + mat * 2, height + mat * 2]} />
+          <meshBasicMaterial color="#ece6da" toneMapped={false} />
+        </mesh>
+      )}
+      <mesh position={[0, 0, FRAME_DEPTH - RECESS]}>
         <planeGeometry args={[width, height]} />
         <meshBasicMaterial
           key={texture ? "image" : "mat"}
@@ -133,18 +154,21 @@ const Artwork = memo(function Artwork({ hung, texture, onPick }: ArtworkProps) {
           toneMapped={false}
         />
       </mesh>
-      <Label lines={placard(hung)} width={0.36} height={0.17} position={[0, -height / 2 - FRAME - 0.17, 0.03]} />
+      <Label lines={placard(hung)} width={0.36} height={0.17} position={[0, -height / 2 - border - 0.17, 0.03]} />
     </group>
   );
 });
 
-export function Artworks({ plan, onPick }: { plan: Plan; onPick?: (slug: string) => void }) {
+type ArtworksProps = { plan: Plan; materials: Materials; onPick?: (slug: string) => void };
+
+export function Artworks({ plan, materials, onPick }: ArtworksProps) {
   const textures = useImages(plan.hung);
   return plan.hung.map((hung) => (
     <Artwork
       key={hung.work.id}
       hung={hung}
       texture={hung.work.imagePath ? textures[hung.work.imagePath] : undefined}
+      materials={materials}
       onPick={onPick}
     />
   ));

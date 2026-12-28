@@ -1,4 +1,5 @@
 import { corridorSpots, inOrder, isRoomOpen, ROOM_SIZE, roomSpots, SECTION_LENGTH, sectionsFor, sizeOnWall } from "./layout";
+import { besideBlocks, isBlocked, wayRound, type Block, type Furniture } from "./furniture";
 import type { GalleryWork, Size, Wall } from "./types";
 
 /** Metres on the floor, seen from above. The visitor starts at the origin facing -z. */
@@ -29,6 +30,7 @@ export type Plan = {
   rooms: Room[];
   /** In visiting order. */
   hung: Hung[];
+  furniture: Furniture[];
 };
 
 export type Place = 0 | 1 | 2 | 3 | "rotunda";
@@ -122,16 +124,21 @@ function allAreas(plan: Plan): Area[] {
   return [corridor, ring, mouth, ...rooms.flatMap((r) => [r.floor, r.passage])];
 }
 
+const blocksIn = (plan: Plan): Block[] => plan.furniture.flatMap(({ block }) => block ?? []);
+
 export function canStand(plan: Plan, p: Point): boolean {
-  return allAreas(plan).some((area) => holds(area, p));
+  return allAreas(plan).some((area) => holds(area, p)) && !isBlocked(blocksIn(plan), p);
 }
 
 export function nearestStand(plan: Plan, p: Point): Point {
   const all = allAreas(plan);
-  if (all.some((area) => holds(area, p))) return { x: p.x, z: p.z };
-  const candidates = all.map((area) => area(p));
-  const best = candidates.reduce((a, b) => (distance(b, p) < distance(a, p) ? b : a));
-  return { x: best.x, z: best.z };
+  const inside = (q: Point) => all.some((area) => holds(area, q));
+  const best = inside(p) ? p : all.map((area) => area(p)).reduce((a, b) => (distance(b, p) < distance(a, p) ? b : a));
+  const blocks = blocksIn(plan);
+  const { x, z } = isBlocked(blocks, best)
+    ? (besideBlocks(blocks, best).find((q) => inside(q) && !isBlocked(blocks, q)) ?? best)
+    : best;
+  return { x, z };
 }
 
 export function placeAt(plan: Plan, p: Point): Place {
@@ -140,11 +147,11 @@ export function placeAt(plan: Plan, p: Point): Place {
   return rooms.find((r) => holds(r.floor, p) || holds(r.passage, p))?.id ?? 0;
 }
 
-function straightLineIsClear(all: Area[], a: Point, b: Point): boolean {
+function straightLineIsClear(all: Area[], blocks: Block[], a: Point, b: Point): boolean {
   const steps = Math.max(1, Math.ceil(distance(a, b) / 0.05));
   for (let i = 0; i <= steps; i++) {
     const p = { x: a.x + ((b.x - a.x) * i) / steps, z: a.z + ((b.z - a.z) * i) / steps };
-    if (!all.some((area) => holds(area, p, 1e-5))) return false;
+    if (!all.some((area) => holds(area, p, 1e-5)) || isBlocked(blocks, p)) return false;
   }
   return true;
 }
@@ -165,7 +172,9 @@ export function route(plan: Plan, from: Point, to: Point): Point[] {
   const start = nearestStand(plan, from);
   const goal = nearestStand(plan, to);
   const all = allAreas(plan);
-  if (straightLineIsClear(all, start, goal)) return [goal];
+  const blocks = blocksIn(plan);
+  const isClear = (a: Point, b: Point) => straightLineIsClear(all, blocks, a, b);
+  if (isClear(start, goal)) return [goal];
 
   const { rooms } = areas(plan);
   const bearing = (p: Point) => {
@@ -202,9 +211,10 @@ export function route(plan: Plan, from: Point, to: Point): Point[] {
   }
 
   // Set off, and arrive, without doubling back to a point already within reach.
-  while (path.length > 1 && straightLineIsClear(all, start, path[1])) path.shift();
-  while (path.length > 1 && straightLineIsClear(all, path[path.length - 2], goal)) path.pop();
-  return [...path, goal];
+  while (path.length > 1 && isClear(start, path[1])) path.shift();
+  while (path.length > 1 && isClear(path[path.length - 2], goal)) path.pop();
+  const stops = [start, ...path, goal];
+  return stops.slice(1).flatMap((to, i) => (isClear(stops[i], to) ? [to] : [...wayRound(blocks, stops[i], to, isClear), to]));
 }
 
 function hang(work: GalleryWork, size: Size, at: Point, facing: number, plan: Plan): Hung {
@@ -221,6 +231,40 @@ const WALLS: Record<Wall, { turn: number; centre: number }> = {
   frontLeft: { turn: Math.PI, centre: FRONT_WALL_CENTRE },
   left: { turn: -Math.PI / 2, centre: 0 },
 };
+
+function furnish(plan: Plan, corridorWorks: number): Furniture[] {
+  const around = (pose: Pose, half: number, reach: number): Block =>
+    ({ a: offsetFrom(pose, 0, -half), b: offsetFrom(pose, 0, half), reach });
+  const put = (kind: Furniture["kind"], pose: Pose, half: number, reach: number): Furniture =>
+    ({ ...pose, kind, block: around(pose, half, reach) });
+
+  // The wall opposite each corridor work is always free. Benches stand there, inside the margin visitors keep from walls.
+  const benches = corridorSpots(corridorWorks)
+    .filter((_, i) => i % 3 === 1 || corridorWorks === 1)
+    .map(({ s, side }): Furniture => {
+      const wall = alongCorridor(s, -side * (HALF_CORRIDOR - 0.3));
+      return { x: wall.x, z: wall.z, heading: wall.heading + (side * Math.PI) / 2, kind: "bench" };
+    });
+
+  const { rotunda, rooms } = plan;
+  const planters = [-1, 1].map((side) => {
+    const heading = rotunda.heading + (side * Math.PI) / 4;
+    return put("plant-tall", { ...offsetFrom({ ...rotunda, heading }, 6.1), heading }, 0, 0.7);
+  });
+
+  const inRooms = rooms.filter((room) => room.open).flatMap(({ id, centre }): Furniture[] => {
+    if (id === 1)
+      return [-1, 1].map((side) => {
+        const { heading } = centre;
+        const chair = { ...offsetFrom(centre, 0, side * 0.75), heading: heading - side * 0.25 };
+        return { ...chair, kind: "armchair", block: around(centre, 0.8, 0.8) };
+      });
+    const bench = put("bench", centre, 0.55, 0.65);
+    if (id === 3) return [bench];
+    return [bench, put("plant-low", { ...offsetFrom(centre, 5.35, 5.35), heading: centre.heading }, 0, 0.75)];
+  });
+  return [{ ...rotunda, kind: "horse" }, ...planters, ...benches, ...inRooms];
+}
 
 /** `aspects` holds the width over height of images that have loaded, by work id. */
 export function buildPlan(works: GalleryWork[], aspects: Record<string, number>): Plan {
@@ -241,7 +285,8 @@ export function buildPlan(works: GalleryWork[], aspects: Record<string, number>)
       door: offsetFrom(direction, ROTUNDA_RADIUS),
     };
   });
-  const plan: Plan = { sections, length, end, rotunda, rooms, hung: [] };
+  const plan: Plan = { sections, length, end, rotunda, rooms, hung: [], furniture: [] };
+  plan.furniture = furnish(plan, corridor.length);
 
   corridorSpots(corridor.length).forEach(({ s, side }, i) => {
     const wall = alongCorridor(s, side * HALF_CORRIDOR);

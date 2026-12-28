@@ -23,7 +23,7 @@ function shorten(context: CanvasRenderingContext2D, text: string, width: number)
   return short.trimEnd() + "…";
 }
 
-async function draw(lines: LabelLine[], width: number, height: number, centred: boolean) {
+async function draw(lines: LabelLine[], width: number, height: number, centred: boolean, card: boolean) {
   const fonts = lines.map((line) => `500 ${line.size}px ${siteFont(line.serif)}`);
   await Promise.allSettled(fonts.map((font) => document.fonts.load(font)));
   const canvas = document.createElement("canvas");
@@ -31,8 +31,10 @@ async function draw(lines: LabelLine[], width: number, height: number, centred: 
   canvas.height = Math.round((512 * height) / width);
   const context = canvas.getContext("2d");
   if (!context) return null;
-  context.fillStyle = PAPER;
-  context.fillRect(0, 0, canvas.width, canvas.height);
+  if (card) {
+    context.fillStyle = PAPER;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+  }
   context.textBaseline = "middle";
   context.textAlign = centred ? "center" : "left";
   const total = lines.reduce((sum, line) => sum + line.size * 1.3, 0);
@@ -54,16 +56,18 @@ type LabelProps = Omit<ThreeElements["mesh"], "args"> & {
   width: number;
   height: number;
   centred?: boolean;
+  /** False prints straight onto the wall behind. */
+  card?: boolean;
 };
 
-/** A printed card. Line sizes are out of a 512-wide card. */
-export function Label({ lines, width, height, centred = false, ...mesh }: LabelProps) {
+/** A printed card, or lettering on a wall. Line sizes are out of a width of 512. */
+export function Label({ lines, width, height, centred = false, card = true, ...mesh }: LabelProps) {
   const [texture, setTexture] = useState<THREE.Texture | null>(null);
   const content = JSON.stringify(lines);
   useEffect(() => {
     let current = true;
     let drawn: THREE.Texture | null = null;
-    draw(JSON.parse(content), width, height, centred).then((result) => {
+    draw(JSON.parse(content), width, height, centred, card).then((result) => {
       drawn = result;
       if (current) setTexture(result);
       else result?.dispose();
@@ -72,12 +76,19 @@ export function Label({ lines, width, height, centred = false, ...mesh }: LabelP
       current = false;
       drawn?.dispose();
     };
-  }, [content, width, height, centred]);
+  }, [content, width, height, centred, card]);
 
   return (
     <mesh {...mesh}>
       <planeGeometry args={[width, height]} />
-      <meshBasicMaterial key={texture ? "drawn" : "blank"} map={texture} color={texture ? "#ffffff" : PAPER} toneMapped={false} />
+      <meshBasicMaterial
+        key={texture ? "drawn" : "blank"}
+        map={texture}
+        color={texture ? "#ffffff" : PAPER}
+        toneMapped={false}
+        transparent={!card}
+        opacity={card || texture ? 1 : 0}
+      />
     </mesh>
   );
 }

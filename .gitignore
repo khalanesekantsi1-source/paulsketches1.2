@@ -8,3 +8,7 @@ out
 .DS_Store
 *.log
 *.tsbuildinfo
+
+# Gallery source downloads and bakes
+gallery-source/raw
+gallery-source/work
