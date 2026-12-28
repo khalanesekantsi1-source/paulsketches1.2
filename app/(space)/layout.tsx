@@ -1,12 +1,14 @@
-import { SiteHeader } from "@/components/site/site-header";
-import { SiteFooter } from "@/components/site/site-footer";
+import { GalleryShell } from "@/components/gallery/gallery-shell";
+import { withPreviewRooms } from "@/lib/gallery/preview-rooms";
+import { loadWorks } from "@/lib/gallery/works";
+import { createClient } from "@/lib/supabase/server";
 
-export default function SpaceLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function SpaceLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const db = await createClient();
+  const { works, failed } = db ? await loadWorks(db) : { works: [], failed: true };
   return (
-    <>
-      <SiteHeader />
-      <main className="flex-1">{children}</main>
-      <SiteFooter />
-    </>
+    <GalleryShell works={withPreviewRooms(works, process.env.NODE_ENV)} failed={failed}>
+      {children}
+    </GalleryShell>
   );
 }
