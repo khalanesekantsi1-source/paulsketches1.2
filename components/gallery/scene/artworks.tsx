@@ -4,9 +4,10 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { sizeLabel } from "@/lib/artwork";
-import type { Hung, Plan } from "@/lib/gallery/plan";
+import { EASEL_LEAN, type Hung, type Plan } from "@/lib/gallery/plan";
 import { useGallery } from "@/lib/gallery/store";
 import { imageUrl } from "@/lib/gallery/works";
+import { Easel } from "./easel";
 import { FRAME_DEPTH, frameFor, frameGeometry } from "./frames";
 import { Label, type LabelLine } from "./label";
 import type { Materials } from "./materials";
@@ -149,6 +150,8 @@ const Artwork = memo(function Artwork({ hung, texture, materials, onPick }: Artw
   const frame = useMemo(() => frameGeometry(width + mat * 2, height + mat * 2, moulding), [width, height, mat, moulding]);
   useEffect(() => () => frame.dispose(), [frame]);
   const border = mat + moulding;
+  const outer = [width + border * 2, height + border * 2] as const;
+  const space = hung.work.room || "corridor";
   // The corridor's outer wall curves towards the visitor, so the shade starts clear of it.
   const clear = 0.004 + (hung.work.room === 0 ? (width / 2 + border + SHADE) ** 2 / 88 : 0);
   const pick = (event: ThreeEvent<MouseEvent>) => {
@@ -167,16 +170,18 @@ const Artwork = memo(function Artwork({ hung, texture, materials, onPick }: Artw
       onPointerOver={(event) => cursor(event, true)}
       onPointerOut={(event) => cursor(event, false)}
     >
-      <Shade
-        width={width + border * 2}
-        height={height + border * 2}
-        spread={SHADE}
-        strength={0.34}
-        drop={0.05}
-        glow={0.1}
-        position={[0, 0, clear]}
-      />
-      <mesh geometry={frame} material={materials.finish(finish, hung.work.room || "corridor")} />
+      {hung.easel ? (
+        <Easel width={outer[0]} height={outer[1]} centre={hung.y} space={space} materials={materials} />
+      ) : (
+        <Shade width={outer[0]} height={outer[1]} spread={SHADE} strength={0.34} drop={0.05} glow={0.1} position={[0, 0, clear]} />
+      )}
+      <group rotation={[hung.easel ? -EASEL_LEAN : 0, 0, 0]}>
+      <mesh geometry={frame} material={materials.finish(finish, space)} />
+      {hung.easel && (
+        <mesh rotation={[0, Math.PI, 0]} material={materials.finish("blackOak", space)}>
+          <planeGeometry args={[...outer]} />
+        </mesh>
+      )}
       {mat > 0 && (
         <mesh position={[0, 0, FRAME_DEPTH - RECESS - 0.003]}>
           <planeGeometry args={[width + mat * 2, height + mat * 2]} />
@@ -193,6 +198,7 @@ const Artwork = memo(function Artwork({ hung, texture, materials, onPick }: Artw
         />
       </mesh>
       <Label lines={placard(hung)} width={0.36} height={0.17} position={[0, -height / 2 - border - 0.17, 0.03]} />
+      </group>
     </group>
   );
 });

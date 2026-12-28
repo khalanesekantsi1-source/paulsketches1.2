@@ -10,12 +10,12 @@ const work = (id: string, room: RoomId, category: string): GalleryWork => ({
 const nineCorridorWorks = Array.from({ length: 9 }, (_, i) => work(`w${i}`, 0, i % 3 ? "Drawing" : "Painting"));
 const inRoom = (room: RoomId) => work("real", room, "Sculpture");
 
-test("development fills empty rooms with 4, 9 and 16 copies", () => {
+test("development fills empty rooms with 7, 12 and 19 copies", () => {
   const all = withPreviewRooms(nineCorridorWorks, "development");
-  expect([1, 2, 3].map((r) => all.filter((x) => x.room === r).length)).toEqual([4, 9, 16]);
-  expect(all.filter((x) => x.isCopy)).toHaveLength(29);
-  expect(new Set(all.map((x) => x.id)).size).toBe(38);
-  expect(all.filter((x) => x.room === 1).map((x) => x.category)).toEqual(Array(4).fill("Drawing"));
+  expect([1, 2, 3].map((r) => all.filter((x) => x.room === r).length)).toEqual([7, 12, 19]);
+  expect(all.filter((x) => x.isCopy)).toHaveLength(38);
+  expect(new Set(all.map((x) => x.id)).size).toBe(47);
+  expect(all.filter((x) => x.room === 1).map((x) => x.category)).toEqual([...Array(6).fill("Drawing"), "Painting"]);
 });
 
 test("copies come after the real works, which are unchanged", () =>
@@ -31,7 +31,7 @@ test("nothing published means nothing to copy", () => expect(withPreviewRooms([]
 
 test("each copy can be visited on its own but links to the real page", () => {
   const all = withPreviewRooms(nineCorridorWorks, "development");
-  expect(new Set(all.map((x) => x.slug)).size).toBe(38);
+  expect(new Set(all.map((x) => x.slug)).size).toBe(47);
   const pages = new Set(nineCorridorWorks.map((x) => x.slug));
   all.forEach((x) => expect(pages.has(pageSlug(x))).toBe(true));
   const ids = new Set(nineCorridorWorks.map((x) => x.id));

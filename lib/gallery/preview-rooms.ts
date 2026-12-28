@@ -1,6 +1,6 @@
 import type { GalleryWork } from "./types";
 
-const COPIES = [[1, 4], [2, 9], [3, 16]] as const;
+const COPIES = [[1, 7], [2, 12], [3, 19]] as const;
 
 /**
  * On a developer's machine, fills empty rooms with copies of published works so

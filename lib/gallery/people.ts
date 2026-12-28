@@ -1,5 +1,5 @@
 import { turn } from "./motion";
-import { alongCorridor, CORRIDOR_WIDTH, corridorDistance, offsetFrom, ROTUNDA_MOUTH, type Plan, type Point, type Pose } from "./plan";
+import { alongCorridor, CORRIDOR_WIDTH, corridorDistance, offsetFrom, ROTUNDA_MOUTH, type Hung, type Plan, type Point, type Pose } from "./plan";
 
 /** How far either side of the corridor's middle people stroll. */
 const LANE = 0.5;
@@ -8,6 +8,9 @@ const STEP = 1.75;
 const RING = 3.4;
 const LOOK_FROM = 2.1;
 const APART = 0.42;
+const EASEL_FROM = 1.6;
+/** How many people stand at each easel in a room. */
+const AT_EASELS: Record<number, number[]> = { 1: [2, 1, 1], 2: [1, 2, 1], 3: [1, 1, 2] };
 
 const STROLL_SPEED = 0.8;
 const LOOK_SECONDS = 9;
@@ -22,12 +25,29 @@ export type Company = {
   seated: Pose[];
   /** Two people talking about a piece. */
   viewing: { slug: string; poses: [Pose, Pose] } | null;
+  /** At the easels, one or two to each. `who` tells apart the people in one room. */
+  gathered: { slug: string; people: { who: number; pose: Pose }[] }[];
   /** A closed walk down the corridor, round the rotunda and back. */
   stroll: Point[];
   /** Pieces to stop at along the way, for each of two strollers. */
   stops: [Stop[], Stop[]];
 };
 type Stop = { metres: number; look: Point };
+
+/** Standing before a piece, `aside` metres to one side of it and turned towards it. */
+const before = ({ at, facing }: Hung, back: number, aside: number): Pose =>
+  ({ ...offsetFrom({ ...at, heading: facing }, back, aside), heading: facing + Math.PI + Math.atan(aside / back) * 0.65 });
+
+function gather(plan: Plan): Company["gathered"] {
+  return plan.rooms.flatMap(({ id }) => {
+    let who = 0;
+    return plan.hung.filter((h) => h.easel && h.work.room === id).map((piece, i) => {
+      const pair = AT_EASELS[id][i] === 2;
+      const asides = pair ? [-APART, APART] : [i % 2 ? 0.28 : -0.28];
+      return { slug: piece.work.slug, people: asides.map((aside) => ({ who: who++, pose: before(piece, EASEL_FROM + (pair ? aside * 0.25 : 0), aside) })) };
+    });
+  });
+}
 
 /** Who is in the gallery, and where. */
 export function companyIn(plan: Plan): Company {
@@ -38,10 +58,7 @@ export function companyIn(plan: Plan): Company {
   const seen = corridor.length > 1 ? corridor[Math.floor(corridor.length / 2)] : undefined;
   const viewing = seen ? {
     slug: seen.work.slug,
-    poses: [-1, 1].map((side): Pose => ({
-      ...offsetFrom({ ...seen.at, heading: seen.facing }, LOOK_FROM, side * APART),
-      heading: seen.facing + Math.PI + side * 0.12,
-    })) as [Pose, Pose],
+    poses: [before(seen, LOOK_FROM, -APART), before(seen, LOOK_FROM, APART)] as [Pose, Pose],
   } : null;
 
   const steps = Math.ceil((plan.length - TURN_BACK) / STEP);
@@ -77,7 +94,7 @@ export function companyIn(plan: Plan): Company {
   // As many for one as the other, so neither catches up with the other.
   const each = Math.floor(all.length / 2);
   const stops: Company["stops"] = [all.filter((_, i) => i % 2 === 0).slice(0, each), all.filter((_, i) => i % 2 === 1).slice(0, each)];
-  return { seated, viewing, stroll, stops };
+  return { seated, viewing, gathered: gather(plan), stroll, stops };
 }
 
 type Path = { points: Point[]; starts: number[]; total: number };

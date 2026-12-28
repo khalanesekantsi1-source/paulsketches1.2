@@ -78,6 +78,20 @@ export function roomSpots(sizes: Size[]): { wall: Wall; x: number; scale: number
   return spots;
 }
 
+const MOST_EASELS = 3;
+const EASEL_WIDTH = 1.1;
+const EASEL_HEIGHT = 1.2;
+
+/** How many of a room's works stand on easels. The walls come first, so there is never an easel without a work. */
+export function onEasels(count: number): number {
+  return Math.min(MOST_EASELS, Math.max(0, Math.floor((count - 1) / 2)));
+}
+
+export function sizeOnEasel({ width, height }: Size): Size {
+  const fit = Math.min(1, EASEL_WIDTH / width, EASEL_HEIGHT / height);
+  return { width: width * fit, height: height * fit };
+}
+
 /** Slot order, with unplaced works last. */
 export function inOrder(works: GalleryWork[]): GalleryWork[] {
   return [...works].sort((a, b) => (a.slot ?? Infinity) - (b.slot ?? Infinity) || 0);

@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 export function initials(name: string) {
-  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase() || "A";
+  return name.replace(/[^\p{L}\p{N}\s]/gu, "").trim().split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase() || "A";
 }
 
 /** Initials set in the serif face on a warm paper disc, used where artists have no photo. */

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Globe, MapPin } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { isBy } from "@/lib/artists";
 import { PageShell } from "@/components/site/page-intro";
 import { ArtistInitials } from "@/components/site/artist-initials";
 import { ArtworkCard } from "@/components/site/artwork-card";
@@ -26,20 +27,22 @@ export default async function ArtistPage({ params }: PageProps) {
 
   if (!artist) notFound();
 
-  const { data: works } = await db
+  const name = (artist.display_name || "").trim() || "Independent artist";
+  const published = () => db
     .from("artworks")
     .select("id,title,slug,category,medium,thumb_path,image_path,artist_credit,artist_id,credited_profile_id,status,price_amount,currency,created_at")
     .eq("published", true)
-    .or("artist_id.eq." + id + ",credited_profile_id.eq." + id)
     .order("created_at", { ascending: false })
     .limit(60);
-
-  const name = artist.display_name || "Independent artist";
-  const pieces = (works || []).filter((work) =>
-    work.credited_profile_id === id ||
-    (work.artist_credit || "").trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase() ||
-    (work.artist_id === id && !(work.artist_credit || "").trim())
-  );
+  const [linked, named] = await Promise.all([
+    published().or("artist_id.eq." + id + ",credited_profile_id.eq." + id),
+    // Work someone else uploaded for them. Signs that would match any text are taken literally.
+    published().ilike("artist_credit", name.replace(/[\\%_]/g, "\\$&")),
+  ]);
+  const found = new Map([...(linked.data || []), ...(named.data || [])].map((work) => [work.id, work]));
+  const pieces = [...found.values()]
+    .filter((work) => isBy(artist, work))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
   const forms = [...new Set([...(artist.art_forms || []), ...(artist.mediums || [])])] as string[];
   const place = artist.district ? artist.district + ", Lesotho" : "Lesotho";
 

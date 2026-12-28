@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { alongCorridor, buildPlan, canStand, placeAt, type Plan, type Point } from "./plan";
+import { alongCorridor, buildPlan, canStand, EASEL_LEAN, placeAt, type Plan, type Point } from "./plan";
 import { nextStage, type StageEvent, type StageState } from "./stage";
 import type { GalleryWork, RoomId } from "./types";
 import { Walker } from "./walker";
@@ -205,6 +205,22 @@ describe("looking at a piece", () => {
     v.run(2);
     expect(v.walker.eye.shift).toBeCloseTo(0, 2);
     expect(v.walker.eye.side).toBeCloseTo(0, 2);
+  });
+
+  test("a piece leaning on an easel is seen square on too, and looking down ends with it", () => {
+    const v = visit({ plan: buildPlan([...works(0, 9), ...works(1, 7)], {}) });
+    const piece = v.plan.hung.find((h) => h.easel)!;
+    v.send({ type: "VIEW", slug: piece.work.slug });
+    v.run(5);
+    const { eye, fov } = v.walker;
+    expect(eye.pitch).toBeCloseTo(-EASEL_LEAN, 2);
+    const angle = Math.atan2(piece.y - 1.65, gap(eye, piece.at)) - eye.pitch;
+    const centre = Math.tan(angle) / Math.tan((fov * Math.PI) / 360) + eye.shift;
+    // The controls cover 106 pixels at the bottom and 60 at the top.
+    expect(centre).toBeCloseTo((106 - 60) / WIDE.height, 1);
+    v.walker.hold("s", true);
+    v.run(2);
+    expect(v.walker.eye.pitch).toBeCloseTo(0, 2);
   });
 
   test.each([

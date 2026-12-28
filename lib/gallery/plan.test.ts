@@ -186,12 +186,12 @@ describe("furniture", () => {
     const plan = everything();
     for (const { centre } of plan.rooms)
       for (const turn of [0, 0.4, Math.PI / 2, 2]) {
-        const from = step(centre, centre.heading + turn, 3), to = step(centre, centre.heading + turn + Math.PI, 3);
+        const from = step(centre, centre.heading + turn, 2), to = step(centre, centre.heading + turn + Math.PI, 2);
         const path = [from, ...route(plan, from, to)];
         expect(path.at(-1)).toEqual({ x: to.x, z: to.z });
         expectClear(plan, path);
         const walked = path.slice(1).reduce((sum, p, i) => sum + distance(p, path[i]), 0);
-        expect(walked).toBeLessThan(9);
+        expect(walked).toBeLessThan(7);
       }
   });
 

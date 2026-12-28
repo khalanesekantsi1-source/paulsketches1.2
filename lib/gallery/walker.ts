@@ -1,6 +1,6 @@
 import { panelCover, travelSeconds, turn, viewDistance } from "./motion";
 import {
-  alongCorridor, canStand, CORRIDOR_RADIUS, corridorDistance, nearestStand, offsetFrom, placeAt, route,
+  alongCorridor, canStand, CORRIDOR_RADIUS, corridorDistance, EASEL_LEAN, nearestStand, offsetFrom, placeAt, route,
   type Doorway, type Hung, type Place, type Plan, type Point, type Pose,
 } from "./plan";
 import type { StageEvent, StageState } from "./stage";
@@ -65,6 +65,8 @@ export class Walker {
   private state: StageState = { stage: "landing", slug: null };
   private started = false;
   /** Where the visitor means to look. The eye follows a moment behind. */
+  /** How much of the aim's pitch comes from the piece in view rather than the visitor. */
+  private tilt = 0;
   private aim = { heading: 0, pitch: 0, shift: 0, side: 0 };
   private keys = new Set<string>();
   private pace = { ahead: 0, right: 0 };
@@ -150,6 +152,7 @@ export class Walker {
     if (!this.canMove()) return;
     this.interrupt();
     const perPixel = (this.fov * Math.PI) / 180 / this.screen.height;
+    this.tilt = 0;
     this.aim.heading -= dx * perPixel;
     this.aim.pitch = clamp(this.aim.pitch + dy * perPixel, -MAX_PITCH, MAX_PITCH);
   }
@@ -193,6 +196,9 @@ export class Walker {
       if (!this.framed && !this.travel) {
         this.aim.shift -= this.aim.shift * settle(dt, 0.2);
         this.aim.side -= this.aim.side * settle(dt, 0.2);
+        const level = this.tilt * settle(dt, 0.2);
+        this.aim.pitch -= level;
+        this.tilt -= level;
       }
       const follow = settle(dt, 0.06);
       this.eye.shift += (this.aim.shift - this.eye.shift) * follow;
@@ -218,6 +224,7 @@ export class Walker {
   private lookStraight() {
     const { heading, pitch, shift, side } = this.eye;
     this.aim = { heading, pitch, shift, side };
+    this.tilt = 0;
   }
 
   private place(eye: Eye) {
@@ -325,8 +332,9 @@ export class Walker {
     const back = Math.max(1.1, viewDistance(
       piece.size, fov, screen.width / screen.height, free(right, screen.width), free(COVERED_TOP + bottom, screen.height)));
     const stand = nearestStand(this.plan, offsetFrom({ ...piece.at, heading: piece.facing }, back));
-    const height = (piece.y - EYE_HEIGHT) / (gap(stand, piece.at) * Math.tan((fov * Math.PI) / 360));
-    return { ...stand, heading: piece.facing + Math.PI, pitch: 0, shift: (bottom - COVERED_TOP) / screen.height - height, side: right / screen.width };
+    const pitch = piece.easel ? -EASEL_LEAN : 0;
+    const height = Math.tan(Math.atan2(piece.y - EYE_HEIGHT, gap(stand, piece.at)) - pitch) / Math.tan((fov * Math.PI) / 360);
+    return { ...stand, heading: piece.facing + Math.PI, pitch, shift: (bottom - COVERED_TOP) / screen.height - height, side: right / screen.width };
   }
 
   private cancelMoves() {
@@ -415,17 +423,19 @@ export class Walker {
     const ahead = far ? Math.atan2(next.x - here.x, here.z - next.z) : this.aim.heading;
     const piece = this.piece();
     let heading = ahead;
-    let shift = 0, side = 0;
+    let shift = 0, side = 0, pitch = 0;
     if (piece) {
       const view = this.viewOf(piece);
       const arriving = far ? smooth(0.5, 1, t) : 1;
       heading = ahead + turn(ahead, view.heading) * arriving;
       shift = view.shift * arriving;
       side = view.side * arriving;
+      pitch = view.pitch * arriving;
     }
     const follow = settle(dt, 0.22);
     this.aim.heading += turn(this.aim.heading, heading) * follow;
-    this.aim.pitch -= this.aim.pitch * follow;
+    this.aim.pitch += (pitch - this.aim.pitch) * follow;
+    this.tilt = this.aim.pitch;
     this.aim.shift += (shift - this.aim.shift) * follow;
     this.aim.side += (side - this.aim.side) * follow;
     if (travel.elapsed < travel.seconds) return;
@@ -442,6 +452,7 @@ export class Walker {
     this.eye.z += (view.z - this.eye.z) * follow;
     this.aim.heading += turn(this.aim.heading, view.heading) * follow;
     this.aim.pitch += (view.pitch - this.aim.pitch) * follow;
+    this.tilt = this.aim.pitch;
     this.aim.shift += (view.shift - this.aim.shift) * follow;
     this.aim.side += (view.side - this.aim.side) * follow;
   }

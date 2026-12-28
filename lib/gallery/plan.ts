@@ -1,4 +1,4 @@
-import { corridorSpots, inOrder, isRoomOpen, ROOM_SIZE, roomSpots, SECTION_LENGTH, sectionsFor, sizeOnWall } from "./layout";
+import { corridorSpots, inOrder, isRoomOpen, onEasels, ROOM_SIZE, roomSpots, SECTION_LENGTH, sectionsFor, sizeOnEasel, sizeOnWall } from "./layout";
 import { besideBlocks, isBlocked, wayRound, type Block, type Furniture } from "./furniture";
 import type { GalleryWork, Size, Wall } from "./types";
 
@@ -10,7 +10,7 @@ export type Pose = Point & { heading: number };
 export type Hung = {
   work: GalleryWork;
   size: Size;
-  /** On the wall surface. */
+  /** On the wall surface, or where the easel holds it. */
   at: Point;
   /** Height of the centre. */
   y: number;
@@ -18,6 +18,8 @@ export type Hung = {
   facing: number;
   /** Where to stand to view it. */
   stand: Point;
+  /** The floor an easel takes up, for works that stand on one. */
+  easel?: Block;
 };
 
 export type Room = { id: 1 | 2 | 3; open: boolean; centre: Pose; door: Point };
@@ -60,6 +62,9 @@ const FROM_PLINTH = 1.6;
 const RING = 3.2;
 const CENTRE_LINE_STEP = 3.5;
 const ART_HEIGHT = 1.6;
+const EASEL_ART_HEIGHT = 1.42;
+/** How far a picture on an easel leans back. */
+export const EASEL_LEAN = 0.12;
 const FRONT_WALL_CENTRE = 3.6;
 const TOLERANCE = 1e-3;
 
@@ -140,7 +145,10 @@ const OPEN_DOORS: Block[] = [-1, 1].map((side) => ({
   reach: 0.4,
 }));
 
-const blocksIn = (plan: Plan): Block[] => [...OPEN_DOORS, ...plan.furniture.flatMap(({ block }) => block ?? [])];
+const blocksIn = (plan: Plan): Block[] => [
+  ...OPEN_DOORS,
+  ...[...plan.furniture.map((f) => f.block), ...plan.hung.map((h) => h.easel)].flatMap((block) => block ?? []),
+];
 
 export function canStand(plan: Plan, p: Point): boolean {
   return allAreas(plan).some((area) => holds(area, p)) && !isBlocked(blocksIn(plan), p);
@@ -233,10 +241,31 @@ export function route(plan: Plan, from: Point, to: Point): Point[] {
   return stops.slice(1).flatMap((to, i) => (isClear(stops[i], to) ? [to] : [...wayRound(blocks, stops[i], to, isClear), to]));
 }
 
-function hang(work: GalleryWork, size: Size, at: Point, facing: number, plan: Plan): Hung {
+const hang = (work: GalleryWork, size: Size, at: Point, facing: number): Hung =>
+  ({ work, size, at, y: ART_HEIGHT, facing, stand: at });
+
+function standBefore(plan: Plan, { size, at, facing }: Hung): Point {
   const back = Math.max(1.6, 1.3 * Math.max(size.width, size.height));
-  const stand = nearestStand(plan, offsetFrom({ ...at, heading: facing }, back));
-  return { work, size, at, y: ART_HEIGHT, facing, stand };
+  return nearestStand(plan, offsetFrom({ ...at, heading: facing }, back));
+}
+
+/**
+ * Where easels stand, from the middle of each room: metres ahead, metres right, and how far each turns from
+ * facing the door. They keep between the furniture in the middle and the places to stand before the walls.
+ */
+const EASELS: Record<1 | 2 | 3, [ahead: number, right: number, turn: number][]> = {
+  1: [[2.7, -2.6, -0.35], [2.6, 2.7, 0.3], [-1.9, 2.9, 0.2]],
+  2: [[2.7, 2.6, 0.35], [2.5, -2.7, -0.3], [-1.9, -2.9, -0.2]],
+  3: [[2.6, -2.7, -0.3], [-2, 2.9, 0.25], [2.8, 2.5, 0.4]],
+};
+
+function onEasel(work: GalleryWork, size: Size, { id, centre }: Room, which: number): Hung {
+  const [ahead, right, turn] = EASELS[id][which];
+  const at = offsetFrom(centre, ahead, right);
+  const facing = centre.heading + Math.PI + turn;
+  const legs = { ...at, heading: facing };
+  const easel = { a: offsetFrom(legs, -0.2, -0.3), b: offsetFrom(legs, -0.2, 0.3), reach: 0.7 };
+  return { ...hang(work, sizeOnEasel(size), at, facing), y: EASEL_ART_HEIGHT, easel };
 }
 
 /** Which way a visitor faces to look at each wall, relative to the room, and where that stretch of wall is centred. */
@@ -312,17 +341,20 @@ export function buildPlan(works: GalleryWork[], aspects: Record<string, number>)
 
   corridorSpots(corridor.length).forEach(({ s, side }, i) => {
     const wall = alongCorridor(s, side * HALF_CORRIDOR);
-    plan.hung.push(hang(corridor[i], sized(corridor[i]), point(wall), wall.heading - (side * Math.PI) / 2, plan));
+    plan.hung.push(hang(corridor[i], sized(corridor[i]), point(wall), wall.heading - (side * Math.PI) / 2));
   });
   for (const room of rooms) {
-    const list = inRoom(room.id);
+    const all = inRoom(room.id);
+    const list = all.slice(0, all.length - onEasels(all.length));
     const sizes = list.map(sized);
     roomSpots(sizes).forEach(({ wall, x, scale }, i) => {
       const { turn, centre } = WALLS[wall];
       const towards: Pose = { ...room.centre, heading: room.centre.heading + turn };
       const size = { width: sizes[i].width * scale, height: sizes[i].height * scale };
-      plan.hung.push(hang(list[i], size, offsetFrom(towards, HALF_ROOM, centre + x), towards.heading + Math.PI, plan));
+      plan.hung.push(hang(list[i], size, offsetFrom(towards, HALF_ROOM, centre + x), towards.heading + Math.PI));
     });
+    plan.hung.push(...all.slice(list.length).map((work, i) => onEasel(work, sized(work), room, i)));
   }
+  for (const piece of plan.hung) piece.stand = standBefore(plan, piece);
   return plan;
 }

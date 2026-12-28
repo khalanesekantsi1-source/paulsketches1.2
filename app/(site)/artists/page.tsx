@@ -1,22 +1,49 @@
 import Link from "next/link";
-import { MapPin } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { bento, byLatestWork } from "@/lib/artists";
+import { ArtistTile } from "@/components/site/artist-tile";
 import { PageIntro, PageShell } from "@/components/site/page-intro";
-import { ArtistInitials } from "@/components/site/artist-initials";
 import { buttonVariants } from "@/components/ui/button";
 
-export default async function ArtistsPage() {
+async function loadArtists() {
   const db = await createClient();
-  let artists: any[] = [];
-  if (db) {
-    const { data } = await db
+  if (!db) return [];
+  const [profiles, artworks] = await Promise.all([
+    db
       .from("profiles")
-      .select("id,display_name,bio,district,mediums,art_forms,instagram,website,role")
+      .select("id,display_name,bio,district,mediums,art_forms")
       .eq("approved", true)
       .in("role", ["artist", "admin"])
-      .order("display_name");
-    artists = data || [];
-  }
+      .order("display_name"),
+    db
+      .from("artworks")
+      .select("slug,title,thumb_path,image_path,artist_id,artist_credit,credited_profile_id")
+      .eq("published", true)
+      .order("created_at", { ascending: false }),
+  ]);
+  return byLatestWork(profiles.data ?? [], artworks.data ?? []).map(({ artist, works }) => {
+    const shown = works.find((work) => work.thumb_path || work.image_path);
+    return {
+      id: artist.id as string,
+      name: (artist.display_name || "").trim() || "Independent artist",
+      district: artist.district as string | null,
+      bio: artist.bio as string | null,
+      forms: [...new Set<string>([...(artist.art_forms ?? []), ...(artist.mediums ?? [])])],
+      works: works.length,
+      work: shown
+        ? {
+            slug: shown.slug as string,
+            title: shown.title as string,
+            image: db.storage.from("artworks").getPublicUrl(shown.thumb_path || shown.image_path).data.publicUrl,
+          }
+        : null,
+    };
+  });
+}
+
+export default async function ArtistsPage() {
+  const artists = await loadArtists();
+  const tiles = bento(artists.length);
 
   return (
     <PageShell>
@@ -26,34 +53,10 @@ export default async function ArtistsPage() {
       />
 
       {artists.length ? (
-        <ul className="grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-2 lg:grid-cols-3">
-          {artists.map((artist) => {
-            const name = artist.display_name || "Independent artist";
-            const forms = [...new Set([...(artist.art_forms || []), ...(artist.mediums || [])])] as string[];
-            return (
-              <li key={artist.id} className="bg-card">
-                <Link
-                  href={"/artists/" + artist.id}
-                  className="flex h-full flex-col gap-4 p-6 transition-colors hover:bg-paper sm:p-7"
-                >
-                  <div className="flex items-center gap-4">
-                    <ArtistInitials name={name} className="size-12 text-lg" />
-                    <div className="min-w-0">
-                      <h2 className="truncate text-2xl leading-tight">{name}</h2>
-                      <p className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">
-                        <MapPin className="size-3.5" aria-hidden="true" />
-                        {artist.district ? artist.district + ", Lesotho" : "Lesotho"}
-                      </p>
-                    </div>
-                  </div>
-                  {artist.bio && <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">{artist.bio}</p>}
-                  {forms.length > 0 && (
-                    <p className="mt-auto text-sm text-foreground/80">{forms.slice(0, 4).join(", ")}</p>
-                  )}
-                </Link>
-              </li>
-            );
-          })}
+        <ul className="grid grid-flow-dense auto-rows-[11.5rem] grid-cols-2 gap-3 sm:auto-rows-[15rem] sm:gap-5 lg:auto-rows-[17rem] lg:grid-cols-4">
+          {artists.map((artist, i) => (
+            <ArtistTile key={artist.id} artist={artist} tile={tiles[i]} eager={i < 3} />
+          ))}
         </ul>
       ) : (
         <div className="rounded-xl border border-dashed border-input bg-card/60 px-6 py-16 text-center">

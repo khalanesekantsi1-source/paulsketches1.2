@@ -4,15 +4,22 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { companyIn, Stroller, type Company } from "@/lib/gallery/people";
 import type { Plan, Point, Pose } from "@/lib/gallery/plan";
 import { useGallery } from "@/lib/gallery/store";
 import type { Materials } from "./materials";
+import type { Space } from "./palette";
 import { Shade } from "./shade";
 
 const NAMES = ["walker-1", "walker-2", "sitter-1", "sitter-2", "viewer-1", "viewer-2"] as const;
 type Name = (typeof NAMES)[number];
+
+/** Those looking at easels. All four can be in the same room, so nobody meets their double. */
+const LOOKERS: Name[] = ["viewer-1", "walker-2", "viewer-2", "walker-1"];
+/** Beyond this nobody can be seen moving, and beyond that nobody can be seen, in metres. */
+const TOO_FAR_TO_MOVE = 15, OUT_OF_SIGHT = 27;
 
 /** How fast each walks in their recording, in metres a second. */
 const RECORDED: Partial<Record<Name, number>> = { "walker-1": 0.697, "walker-2": 0.926 };
@@ -73,6 +80,7 @@ function givePhone(body: THREE.Object3D, materials: Materials) {
 
 type Actor = {
   group: THREE.Group;
+  strolls: boolean;
   /** Brings the body up to date and says where it stands. */
   move: (dt: number) => void;
   materials: THREE.Material[];
@@ -88,8 +96,8 @@ type Performance = {
 };
 
 /** Sets a body moving. */
-function perform(file: GLTF, group: THREE.Group, stroller: Stroller | null, { recorded = 1, sitting, pose }: Performance): Actor {
-  const mixer = new THREE.AnimationMixer(file.scene);
+function perform(file: GLTF, body: THREE.Object3D, group: THREE.Group, stroller: Stroller | null, { recorded = 1, sitting, pose }: Performance): Actor {
+  const mixer = new THREE.AnimationMixer(body);
   const play = (name: string) => {
     const clip = file.animations.find((animation) => animation.name === name);
     return clip && mixer.clipAction(clip).play();
@@ -99,7 +107,7 @@ function perform(file: GLTF, group: THREE.Group, stroller: Stroller | null, { re
   // Not everyone breathes in time.
   mixer.setTime(((pose?.x ?? 0) * 7.3 + 100) % 5);
   const materials = new Set<THREE.Material>();
-  file.scene.traverse((object) => {
+  body.traverse((object) => {
     if (object instanceof THREE.Mesh && object.name !== "phone") materials.add(object.material as THREE.Material);
   });
   const move = (dt: number) => {
@@ -114,10 +122,12 @@ function perform(file: GLTF, group: THREE.Group, stroller: Stroller | null, { re
     mixer.update(dt);
   };
   move(0);
-  return { group, materials: [...materials], seen: 1, move, stop: () => mixer.stopAllAction() };
+  return { group, strolls: !!stroller, materials: [...materials], seen: 1, move, stop: () => mixer.stopAllAction() };
 }
 
 type PersonProps = Performance & {
+  /** Whose light falls on them. */
+  space?: Space;
   file: GLTF;
   materials: Materials;
   /** Walks about among these people, instead of keeping to a pose. */
@@ -125,14 +135,14 @@ type PersonProps = Performance & {
   actors: React.RefObject<Set<Actor>>;
 };
 
-function Person({ file, materials, pose, strolls, recorded, sitting, actors }: PersonProps) {
+function Person({ file, materials, space = "corridor", pose, strolls, recorded, sitting, actors }: PersonProps) {
   const group = useRef<THREE.Group>(null);
   const { company, who = 0 } = strolls ?? {};
   const body = useMemo(() => {
-    const { scene } = file;
+    const scene = clone(file.scene);
     scene.traverse((object) => {
       if (!(object instanceof THREE.Mesh) || object.name === "phone") return;
-      const material = materials.furniture(object.material as THREE.MeshStandardMaterial, "corridor");
+      const material = materials.furniture(object.material as THREE.MeshStandardMaterial, space);
       // Hair and lashes are cut out of their pictures rather than blended, so they never sort wrongly.
       if (material.name.endsWith("_opacity")) {
         material.transparent = false;
@@ -146,18 +156,18 @@ function Person({ file, materials, pose, strolls, recorded, sitting, actors }: P
     scene.updateMatrixWorld(true);
     if (sitting) givePhone(scene, materials);
     return scene;
-  }, [file, materials, sitting]);
+  }, [file, materials, space, sitting]);
 
   useEffect(() => {
     const stroller = company ? new Stroller(company, who) : null;
-    const actor = perform(file, group.current!, stroller, { recorded, sitting, pose });
+    const actor = perform(file, body, group.current!, stroller, { recorded, sitting, pose });
     const all = actors.current;
     all.add(actor);
     return () => {
       all.delete(actor);
       actor.stop();
     };
-  }, [file, company, who, recorded, sitting, pose, actors]);
+  }, [file, body, company, who, recorded, sitting, pose, actors]);
 
   return (
     <group ref={group} position={[pose?.x ?? 0, 0, pose?.z ?? 0]} rotation={[0, -(pose?.heading ?? 0), 0]}>
@@ -182,7 +192,7 @@ function shareAlong(from: Point, to: Point, p: Point) {
   return { t, away: Math.hypot(from.x + dx * t - p.x, from.z + dz * t - p.z) };
 }
 
-/** Other visitors: two strolling, two on benches with their phones, and two looking at a piece together. */
+/** Other visitors: two strolling, two on benches with their phones, two looking at a piece together, and some at the easels. */
 export function People({ plan, materials }: { plan: Plan; materials: Materials }) {
   const people = usePeople();
   const invalidate = useThree((state) => state.invalidate);
@@ -215,15 +225,16 @@ export function People({ plan, materials }: { plan: Plan; materials: Materials }
     const piece = stage === "viewing" ? latest.current.hung.find((h) => h.work.slug === slug) : undefined;
     const still = reducedMotion();
     for (const actor of actors.current) {
-      if (!still) actor.move(dt);
       const { position } = actor.group;
       const near = Math.hypot(position.x - camera.position.x, position.z - camera.position.z);
+      // Strollers keep going unseen, so they are never found where they were left.
+      if (!still && (actor.strolls || near < TOO_FAR_TO_MOVE)) actor.move(dt);
       const between = piece && shareAlong(camera.position, piece.at, position);
       const blocks = between && between.t > 0 && between.t < 1 && between.away < IN_THE_WAY;
       const aim = blocks ? 0 : Math.min(1, Math.max(0, (near - GONE) / (WHOLE - GONE)));
       actor.seen += (aim - actor.seen) * (1 - Math.exp(-dt / 0.15));
       const seen = actor.seen > 0.985 ? 1 : actor.seen;
-      actor.group.visible = seen > 0.02;
+      actor.group.visible = seen > 0.02 && near < OUT_OF_SIGHT;
       for (const material of actor.materials) {
         const faded = seen < 1;
         if (material.transparent !== faded) {
@@ -236,7 +247,8 @@ export function People({ plan, materials }: { plan: Plan; materials: Materials }
     if (!still && watched()) invalidate();
   });
 
-  const { seated, viewing } = company;
+  const { seated, viewing, gathered } = company;
+  const roomOf = new Map(plan.hung.map((h) => [h.work.slug, h.work.room]));
   const place = (name: Name, pose: Pose | undefined, more?: Partial<PersonProps>) => {
     const file = people[name];
     return file && (pose || more?.strolls) && (
@@ -251,6 +263,12 @@ export function People({ plan, materials }: { plan: Plan; materials: Materials }
       {place("viewer-2", viewing?.poses[1])}
       {place("walker-1", undefined, { strolls: strolls[0], recorded: RECORDED["walker-1"] })}
       {place("walker-2", undefined, { strolls: strolls[1], recorded: RECORDED["walker-2"] })}
+      {gathered.flatMap(({ slug, people: lookers }) => lookers.map(({ who, pose }) => {
+        const file = people[LOOKERS[who]];
+        return file && (
+          <Person key={`${slug} ${who}`} file={file} materials={materials} space={roomOf.get(slug) || "corridor"} pose={pose} actors={actors} />
+        );
+      }))}
     </>
   );
 }
