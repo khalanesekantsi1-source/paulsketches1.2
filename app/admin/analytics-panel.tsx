@@ -6,7 +6,12 @@ import { createClient } from "@/lib/supabase/client";
 type Engagement = { artwork_id: string; title: string; opens: number; averageSeconds: number; totalSeconds: number };
 type Presence = { section?: string; joinedAt?: number };
 
-export default function AnalyticsPanel({ engagement, setupReady, recordedViews }: { engagement: Engagement[]; setupReady: boolean; recordedViews: { artwork_id: string; title: string; count: number }[] }) {
+export default function AnalyticsPanel({ engagement, setupReady, recordedViews, siteVisitStats }: {
+  engagement: Engagement[];
+  setupReady: boolean;
+  recordedViews: { artwork_id: string; title: string; count: number }[];
+  siteVisitStats: { visits: number; uniqueVisitors: number; ready: boolean };
+}) {
   const [visitors, setVisitors] = useState(0);
   const [sections, setSections] = useState<Record<string, number>>({});
   const [connected, setConnected] = useState(false);
@@ -47,6 +52,13 @@ export default function AnalyticsPanel({ engagement, setupReady, recordedViews }
 
   return <section className="panel admin-analytics-panel">
     <div className="admin-section-label">Audience intelligence</div>
+    <h2>Visits today</h2>
+    <div className="activity-strip admin-daily-visits">
+      <div><b>{siteVisitStats.ready ? siteVisitStats.visits.toLocaleString() : "—"}</b><span>Visits today</span></div>
+      <div><b>{siteVisitStats.ready ? siteVisitStats.uniqueVisitors.toLocaleString() : "—"}</b><span>Unique visitors today</span></div>
+    </div>
+    <p className="prose">Visits count one browser session per tab each day. Unique visitors are estimated with an anonymous browser ID, not names or contact details. Totals roll over at midnight Lesotho time; previous days remain stored.</p>
+    <div className="admin-section-label" style={{marginTop:28}}>Live audience</div>
     <h2>Live visitors</h2>
     <div className="admin-live-count"><strong>{connected ? visitors : "—"}</strong><span><i className={connected ? "admin-live-dot" : ""}/>{connected ? "Connected to live presence" : "Connecting to live presence…"}</span></div>
     <p className="prose">Counts active, visible gallery sessions. Presence is temporary and anonymous; no names, emails or visitor identifiers are shown.</p>
