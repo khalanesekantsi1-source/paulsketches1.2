@@ -203,8 +203,10 @@ def build_rotunda():
     m = Module("rotunda")
     ring = lambda angle, r, up: (math.sin(angle) * r, math.cos(angle) * r, up)
     turns = steps(-math.pi, math.pi, math.pi / 48)
-    m.surface("stone", turns, [0.0001, 1, 2, 3, 4, 5, 6, ROTUNDA], lambda u, v: ring(u, v, 0),
-              uv=lambda u, v: (math.sin(u) * v, math.cos(u) * v))
+    # The round floor is cut straight where the corridor's floor begins.
+    cut = lambda u, v: (math.sin(u) * v, max(math.cos(u) * v, -MOUTH))
+    m.surface("stone", turns, [0.0001, 1, 2, 3, 4, 5, 6, ROTUNDA], lambda u, v: (*cut(u, v), 0), uv=cut,
+              keep=lambda u, v: math.cos(abs(u) - math.pi / 96) * (v - 0.5) > -MOUTH + 1e-4)
     # Bearings are clockwise from ahead; the corridor arrives from behind, so the wall starts and ends there.
     mouth, door = math.asin(HALF / ROTUNDA), math.asin(DOOR / ROTUNDA)
     quarter = math.pi / 2
@@ -226,14 +228,21 @@ def build_rotunda():
         for d in (-door, door):
             ends = [skirt, ROTUNDA + 0.05] if d < 0 else [ROTUNDA + 0.05, skirt]
             m.surface("trim", ends, [0, SKIRTING], lambda u, v: ring(c + d, u, v))
+    # The same where the corridor arrives: its skirting and this one both stop.
+    for side in (-1, 1):
+        inner, outer = side * (HALF - 0.08), side * (HALF + 0.03)
+        m.surface("trim", sorted((inner, outer), reverse=True), [0, SKIRTING], lambda u, v: (u, 0.012 - MOUTH, v), uv=lambda u, v: (-u, v))
     # Above the corridor's vault, up to the dome.
     across = steps(-HALF - 0.03, HALF + 0.03, 0.25)
-    m.surface("wall", across[::-1], steps(0, 1, 0.25), lambda u, v: (u, 0.012 - MOUTH, vault(u) * (1 - v) + v * (dome(math.hypot(u, MOUTH)) + 0.05)),
-              uv=lambda u, v: (-u, vault(u) * (1 - v) + v * dome(math.hypot(u, MOUTH))))
+    # It comes down to the underside of the last rib, hiding the rib's end.
+    m.surface("wall", across[::-1], steps(0, 1, 0.25), lambda u, v: (u, 0.012 - MOUTH, vault(u, 0.09) * (1 - v) + v * (dome(math.hypot(u, MOUTH)) + 0.05)),
+              uv=lambda u, v: (-u, vault(u, 0.09) * (1 - v) + v * dome(math.hypot(u, MOUTH))))
+    # Closes the end of the corridor's skylight, seen from the corridor.
+    m.surface("ceiling", steps(-SLOT, SLOT, 0.25), [0, 1], lambda u, v: (u, -MOUTH - 0.002, vault(u, 0.09) * (1 - v) + v * SLOT_TOP), uv=lambda u, v: (u, v))
     # Dome, then the skylight's side.
     rs = [ROTUNDA + 0.05, *steps(ROTUNDA - 0.4, OCULUS, 0.6)]
     m.surface("ceiling", turns, rs, lambda u, v: ring(u, v, dome(v)), uv=lambda u, v: (math.sin(u) * v, math.cos(u) * v),
-              keep=lambda u, v: math.cos(u) * v > -MOUTH - 0.2)
+              keep=lambda u, v: math.cos(u) * v > -MOUTH - 0.45)
     m.surface("ceiling", turns, steps(dome(OCULUS), OCULUS_TOP, 0.3), lambda u, v: ring(u, OCULUS, v), uv=lambda u, v: (u * OCULUS, v))
     m.surface("glow", turns, [OCULUS, 0.0001], lambda u, v: ring(u, v, OCULUS_TOP), uv=lambda u, v: (math.sin(u) * v, math.cos(u) * v))
     for turn in (0, math.pi / 3, 2 * math.pi / 3):
@@ -311,6 +320,9 @@ def build_entrance():
     # The same wall from inside the corridor.
     m.surface("wall", cuts(HALF, -HALF, 0.5, -ENTRANCE, ENTRANCE)[::-1], cuts(0, 5, 0.5, ENTRANCE_HEIGHT), lambda u, v: (u, 0.002, v),
               keep=lambda u, v: not (abs(u) < ENTRANCE and v < ENTRANCE_HEIGHT))
+    for a, b in ((-HALF, -ENTRANCE), (ENTRANCE, HALF)):
+        m.surface("trim", [b, a], [0, SKIRTING], lambda u, v: (u, SKIRTING_DEPTH, v), uv=lambda u, v: (-u, v))
+        m.surface("trim", [b, a], [0, SKIRTING_DEPTH], lambda u, v: (u, SKIRTING_DEPTH - v, SKIRTING), uv=lambda u, v: (-u, v))
     return m
 
 

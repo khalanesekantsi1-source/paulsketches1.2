@@ -58,6 +58,11 @@ describe("the exported building", () => {
     }
   });
 
+  it("ends the rotunda's floor where the corridor's begins, so the two never overlap", () => {
+    const floor = read("rotunda").stone.positions.filter(([, y]) => y < 0.01);
+    expect(Math.max(...floor.map(([, , z]) => z))).toBeCloseTo(ROTUNDA_MOUTH, 3);
+  });
+
   it("has a room of the planned size whose way in reaches the rotunda", () => {
     const { parquet, stone } = read("room");
     const half = ROOM_SIZE / 2;

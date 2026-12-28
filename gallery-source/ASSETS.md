@@ -20,3 +20,9 @@ Everything below is from [Poly Haven](https://polyhaven.com), released under
 | [Horse Statue 01](https://polyhaven.com/a/horse_statue_01) | Rico Cilliers | Rotunda plinth |
 
 The building (`build.py`) and the litema pattern (`prepare.py`) are our own.
+
+## Landing stills
+
+`public/gallery/entrance-wide.webp` (2592 × 1080) and `entrance-tall.webp` (1200 × 1600) show while the 3D loads. They are
+pictures of the finished scene without artworks, taken from `landingEye()` in `lib/gallery/walker.ts` with the same field of
+view. Take them again whenever the entrance, the corridor or that view changes, or the picture will jump.

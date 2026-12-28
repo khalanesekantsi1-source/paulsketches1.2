@@ -149,6 +149,14 @@ export function GalleryShell({ works, failed: worksFailed, children }: GallerySh
             <GalleryCanvas plan={plan} active={inGallery} />
           </Guard>
         )}
+        {/* Taken from where the 3D view starts, and cropped the way its camera is, so the two line up. */}
+        <picture
+          data-crossfade
+          className={cn("pointer-events-none absolute inset-0 transition-opacity duration-500", canShow && ready && "opacity-0")}
+        >
+          <source media="(orientation: portrait)" srcSet="/gallery/entrance-tall.webp" />
+          <img src="/gallery/entrance-wide.webp" alt="" fetchPriority="high" className="size-full object-cover" />
+        </picture>
         <div
           data-crossfade
           className={cn(

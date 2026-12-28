@@ -38,6 +38,16 @@ function Module({ name, space, pose, models, materials }: ModuleProps) {
 
 const TO_DOORWAY = Math.sqrt(ROTUNDA_RADIUS ** 2 - (DOOR_WIDTH / 2) ** 2);
 
+/** Lines a doorway that is shut, so nothing outside the building shows around its doors. */
+const SURROUND: { size: [number, number, number]; position: [number, number, number] }[] = [
+  ...[-1, 1].map((side) => ({
+    size: [0.1, DOOR_HEIGHT + 0.1, 0.3] as [number, number, number],
+    position: [side * (DOOR_WIDTH / 2 + 0.05), DOOR_HEIGHT / 2 + 0.05, -0.15] as [number, number, number],
+  })),
+  { size: [DOOR_WIDTH, 0.1, 0.3], position: [0, DOOR_HEIGHT + 0.05, -0.15] },
+  { size: [DOOR_WIDTH, 0.1, 0.4], position: [0, -0.052, 0] },
+];
+
 /** What the rotunda shows of a room: its name, and shut doors when nothing hangs there yet. */
 function RoomFront({ room, materials }: { room: Room; materials: Materials }) {
   const wall = ROOM_DISTANCE - ROTUNDA_RADIUS;
@@ -54,6 +64,12 @@ function RoomFront({ room, materials }: { room: Room; materials: Materials }) {
         card={false}
         position={[0, DOOR_HEIGHT + 0.5, wall + 0.03]}
       />
+      {!room.open &&
+        SURROUND.map(({ size, position: [x, y, z] }) => (
+          <mesh key={`${x} ${y}`} position={[x, y, ROOM_DISTANCE - TO_DOORWAY + z]} material={materials.finish("blackOak", "rotunda")}>
+            <boxGeometry args={size} />
+          </mesh>
+        ))}
       {!room.open &&
         [-1, 1].map((side) => (
           <group key={side} position={[(side * DOOR_WIDTH) / 4, 0, ROOM_DISTANCE - TO_DOORWAY - 0.12]}>

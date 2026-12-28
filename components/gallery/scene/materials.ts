@@ -128,7 +128,7 @@ const FINISHES = {
   walnut: { texture: "walnut_veneer", color: "#5e4029", roughness: 0.5 },
   black: { texture: undefined, color: "#1d1b19", roughness: 0.45 },
   leather: { texture: "brown_leather", color: "#6b4a33", roughness: 0.6 },
-  bronze: { texture: undefined, color: "#7a5c3a", roughness: 0.38, metalness: 0.9 },
+  bronze: { texture: undefined, color: "#66523f", roughness: 0.3, metalness: 1 },
 } satisfies Record<string, { texture?: TextureName; color: string; roughness: number; metalness?: number }>;
 export type Finish = keyof typeof FINISHES;
 
