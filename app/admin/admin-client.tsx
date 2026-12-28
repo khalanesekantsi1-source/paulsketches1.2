@@ -56,6 +56,7 @@ export default function AdminClient({
   recentViews,
   loadError,
   creditedArtists,
+  communityPosts,
 }: {
   artists: Artist[];
   artworks: Work[];
@@ -176,15 +177,13 @@ export default function AdminClient({
 
   return (
     <section className="page-shell admin-workspace">
-      <div className="page-intro">
-        <div className="section-kicker">Platform administration</div>
-        <h1 className="page-heading">Admin<br /><em>dashboard.</em></h1>
-        <p>Review Basotho artist applications, artwork submissions and collection activity.</p>
-      </div>
+      <div className="admin-command-head"><div><div className="section-kicker">Pauls Sketches · secure operations</div><h1 className="page-heading">Admin <em>control room.</em></h1><p>Governance, publishing and platform oversight. Changes here affect the public experience.</p></div><div className="admin-secure-mark"><span className="admin-secure-dot"/> ADMINISTRATOR ACCESS <small>RESTRICTED WORKSPACE</small></div></div>
       {loadError && <p className="form-message" role="alert">Some review information could not load: {loadError}</p>}
       {message && <p className="form-message" role="status">{message}</p>}
       {publishedNotice && <p className="form-message" role="status">{publishedNotice.title} is in {publishedNotice.room === 0 ? "the corridor" : "Room " + ["", "I", "II", "III"][publishedNotice.room]}, frame {publishedNotice.slot === null ? "—" : publishedNotice.slot + 1}. <Link className="text-link" href={"/gallery#piece=" + encodeURIComponent(publishedNotice.slug)}>Open this piece in the 3D gallery ↗</Link></p>}
-      <div className="admin-section-label">Platform overview</div>\n      <div className="admin-section-label">Platform overview</div>
+      <div className="admin-section-label">Platform overview</div>
+      <div className="admin-section-label">Platform overview</div>
+      <div className="admin-section-label">Platform overview</div>
       <div className="activity-strip">
         <div><b>{stats.publishedArtworks}</b><span>Published artworks</span></div>
         <div><b>{stats.approvedArtists}</b><span>Approved artists</span></div>
@@ -270,7 +269,9 @@ export default function AdminClient({
           </div>
         )) : <p className="prose">Published artworks will appear here with a direct link to their gallery location.</p>}
       </div>
-      </div>\n      <div className="admin-review-section"><div className="admin-section-label">Community submissions · moderation queue</div><CommunityModerationClient posts={communityPosts} loadError="" /></div>\n      <div className="dashboard-grid admin-lower-grid">
+      </div>
+      <div id="community-review" className="admin-review-section"><div className="admin-section-label">Community submissions · moderation queue</div><CommunityModerationClient posts={communityPosts} loadError="" /></div>
+      <div className="dashboard-grid admin-lower-grid">
         <div className="panel">
           <h2>Enquiries from the gallery ({inquiries.length})</h2>
           {inquiries.length ? inquiries.map((inquiry) => (
