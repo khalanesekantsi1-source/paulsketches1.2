@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 type Engagement = { artwork_id: string; title: string; opens: number; averageSeconds: number; totalSeconds: number };
 type Presence = { section?: string; joinedAt?: number };
 
-export default function AnalyticsPanel({ engagement, setupReady }: { engagement: Engagement[]; setupReady: boolean }) {
+export default function AnalyticsPanel({ engagement, setupReady, recordedViews }: { engagement: Engagement[]; setupReady: boolean; recordedViews: { artwork_id: string; title: string; count: number }[] }) {
   const [visitors, setVisitors] = useState(0);
   const [sections, setSections] = useState<Record<string, number>>({});
   const [connected, setConnected] = useState(false);
@@ -53,7 +53,8 @@ export default function AnalyticsPanel({ engagement, setupReady }: { engagement:
     <div className="admin-live-sections">{sectionRows.length ? sectionRows.map(([section,count]) => <div key={section}><span>{section}</span><b>{count}</b></div>) : <small>No other active visitors detected right now.</small>}</div>
     <div className="admin-section-label" style={{marginTop:28}}>Artwork engagement</div>
     <h2>Most-viewed full-screen pieces</h2>
-    {!setupReady ? <p className="prose">Engagement tracking is prepared in this preview, but its separate database migration has not been applied. No engagement figures are being estimated or displayed.</p> :
+    {recordedViews.length > 0 && <div className="admin-engagement-list"><div className="admin-section-label">Recorded viewer visits · existing gallery data</div>{recordedViews.map((item) => <div className="admin-engagement-row" key={item.artwork_id}><div><b>{item.title}</b><small>{item.count} recorded viewer visits</small></div><strong>{item.count}</strong></div>)}</div>}
+    {!setupReady ? <p className="prose">Per-open counts and viewing duration are prepared in this preview, but the separate analytics database migration has not been applied. The visit figures above use the gallery's existing anonymous, 30-minute-deduplicated view records.</p> :
       engagement.length ? <div className="admin-engagement-list">{engagement.map((item) => <div className="admin-engagement-row" key={item.artwork_id}><div><b>{item.title}</b><small>{item.opens} full-view opens · {item.averageSeconds}s average view</small></div><strong>{item.totalSeconds}s</strong></div>)}</div> :
       <p className="prose">No full-view engagement has been recorded yet.</p>}
   </section>;
