@@ -58,6 +58,9 @@ export default async function AdminPage() {
       .eq("status", "pending").order("created_at", { ascending: true }).limit(100),
   ]);
 
+  const siteVisitStatsResult = await db.rpc("get_site_visit_stats");
+  const siteVisitStatsRow = Array.isArray(siteVisitStatsResult.data) ? siteVisitStatsResult.data[0] : null;
+
   const viewBreakdownResult = await db.from("art_views")
     .select("artwork_id,artworks(title)")
     .order("created_at", { ascending: false })
@@ -117,6 +120,7 @@ export default async function AdminPage() {
       engagement={engagement}
       engagementReady={engagementReady}
       recordedViews={recordedViews}
+      siteVisitStats={{ visits: Number(siteVisitStatsRow?.visits ?? 0), uniqueVisitors: Number(siteVisitStatsRow?.unique_visitors ?? 0), ready: !siteVisitStatsResult.error }}
     />
   );
 }
