@@ -4,6 +4,8 @@
 
 /* The site has one light look, so a dark system setting must not switch components' dark styles on. */
 @custom-variant dark (&:is(.dark *));
+/* Wide enough for the gallery's panel to stand beside a piece. Matches panelCover in lib/gallery/motion.ts. */
+@custom-variant beside (@media (min-width: 900px) or (min-aspect-ratio: 1001/1000));
 
 /*
   Paulssketches design tokens: warm gallery paper, ink, ochre and highland green.

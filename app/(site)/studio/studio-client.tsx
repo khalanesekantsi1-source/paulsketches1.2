@@ -4,6 +4,8 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Box, ImageIcon, LogOut, Mail, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { artForms } from "@/lib/artwork";
+import { InquiryDetails } from "@/components/site/inquiry-details";
 import { createClient } from "@/lib/supabase/client";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -72,7 +74,6 @@ type Props = {
   recentSearches: string[];
 };
 
-const categories = ["Painting", "Drawing", "Sculpture", "Ceramics & pottery", "Textiles & weaving", "Crafts & applied art", "Photography", "Digital art", "Printmaking", "Mixed media", "Installation", "Other"];
 const districts = ["Berea", "Butha-Buthe", "Leribe", "Mafeteng", "Maseru", "Mohale's Hoek", "Mokhotlong", "Qacha's Nek", "Quthing", "Thaba-Tseka"];
 const statuses = [
   ["available", "Available"],
@@ -423,7 +424,7 @@ export default function StudioClient({ user, initialProfile, initialArtworks, in
                     <Field>
                       <FieldLabel htmlFor="up-category">Art form</FieldLabel>
                       <NativeSelect id="up-category" name="category" className="h-10 w-full">
-                        {categories.map((value) => <NativeSelectOption key={value} value={value}>{value}</NativeSelectOption>)}
+                        {artForms.map((value) => <NativeSelectOption key={value} value={value}>{value}</NativeSelectOption>)}
                       </NativeSelect>
                     </Field>
                     <Field>
@@ -536,11 +537,7 @@ export default function StudioClient({ user, initialProfile, initialArtworks, in
                       {i.email}
                     </a>
                     <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">{i.message || "No message included."}</p>
-                    {i.details && Object.keys(i.details).length > 0 && (
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        {Object.entries(i.details).map(([key, value]) => (String(value) ? key + ": " + String(value) : "")).filter(Boolean).join(", ")}
-                      </p>
-                    )}
+                    <InquiryDetails details={i.details} />
                   </li>
                 ))}
               </ul>

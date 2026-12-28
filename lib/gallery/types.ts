@@ -14,6 +14,13 @@ export type GalleryWork = {
   room: RoomId;
   slot: number | null;
   imagePath: string | null;
+  description: string | null;
+  price: number | null;
+  currency: string;
+  /** Who enquiries go to. */
+  artistId: string | null;
+  /** The credited artist's page, when they have one. */
+  profileId: string | null;
   /** A development-only copy, never a real placement. */
   isCopy: boolean;
 };

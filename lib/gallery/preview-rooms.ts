@@ -22,6 +22,11 @@ export function withPreviewRooms(works: GalleryWork[], env: string | undefined):
   return [...works, ...copies];
 }
 
+/** The database id of a work, or of the work it copies. */
+export function sourceId(work: Pick<GalleryWork, "id" | "isCopy">): string {
+  return work.isCopy ? work.id.slice(0, work.id.lastIndexOf("-copy-")) : work.id;
+}
+
 /** The slug of the work's own page. Copies carry a marked slug so each can be visited separately. */
 export function pageSlug(work: Pick<GalleryWork, "slug" | "isCopy">): string {
   return work.isCopy ? work.slug.slice(0, work.slug.lastIndexOf("~")) : work.slug;

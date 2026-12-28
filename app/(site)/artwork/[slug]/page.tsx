@@ -6,17 +6,11 @@ import { createClient } from "@/lib/supabase/server";
 import { PageShell } from "@/components/site/page-intro";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import InquiryForm from "./inquiry-form";
-import ShareButton from "./share-button";
+import { InquiryForm } from "@/components/site/inquiry-form";
+import { priceLabel, sizeLabel, statusLabel } from "@/lib/artwork";
+import ShareButton from "@/components/site/share-button";
 
 type PageProps = { params: Promise<{ slug: string }> };
-
-const statusLabel: Record<string, string> = {
-  available: "Available",
-  reserved: "Reserved",
-  sold: "Sold",
-  not_for_sale: "Not for sale",
-};
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
@@ -85,11 +79,8 @@ export default async function ArtworkPage({ params }: PageProps) {
     ? db.storage.from("artworks").getPublicUrl(work.image_path).data.publicUrl
     : null;
   const artistName = work.artist_credit || artist?.display_name || "Basotho artist";
-  const size = Number(work.width_cm) > 0 && Number(work.height_cm) > 0 ? `${work.width_cm} × ${work.height_cm} cm` : null;
-  const price =
-    work.price_amount != null
-      ? (work.currency || "LSL") + " " + Number(work.price_amount).toLocaleString("en")
-      : "Price on request";
+  const size = sizeLabel(work.width_cm, work.height_cm);
+  const price = priceLabel(work.price_amount, work.currency);
 
   return (
     <PageShell>
@@ -113,7 +104,7 @@ export default async function ArtworkPage({ params }: PageProps) {
         </figure>
 
         <div className="lg:pt-4">
-          <Badge variant="outline" className="mb-4">{statusLabel[work.status] || work.status}</Badge>
+          <Badge variant="outline" className="mb-4">{statusLabel(work.status)}</Badge>
           <h1 className="text-4xl leading-[1.05] tracking-tight sm:text-5xl">{work.title}</h1>
           <p className="mt-3 text-lg">
             by{" "}
@@ -144,7 +135,7 @@ export default async function ArtworkPage({ params }: PageProps) {
           </div>
 
           <div className="mt-12 border-t pt-10">
-            <InquiryForm artworkId={work.id} artistId={work.artist_id} title={work.title} artistName={artistName} />
+            <InquiryForm artworkId={work.id} artistId={work.artist_id} title={work.title} artistName={artistName} forSale={work.status === "available"} />
           </div>
         </div>
       </div>

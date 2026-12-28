@@ -1,4 +1,4 @@
-import { travelSeconds, turn, viewDistance } from "./motion";
+import { panelCover, travelSeconds, turn, viewDistance } from "./motion";
 import {
   alongCorridor, canStand, CORRIDOR_RADIUS, corridorDistance, nearestStand, offsetFrom, placeAt, route,
   type Hung, type Place, type Plan, type Point, type Pose,
@@ -7,9 +7,9 @@ import type { StageEvent, StageState } from "./stage";
 
 /**
  * Heading and pitch are radians, clockwise from -z and up from level. `shift` slides the picture up
- * the screen, in half screens, without tilting it: upright frames stay upright.
+ * the screen and `side` slides it left, in half screens, without tilting it: upright frames stay upright.
  */
-export type Eye = Pose & { pitch: number; shift: number };
+export type Eye = Pose & { pitch: number; shift: number; side: number };
 export type ScreenSize = { width: number; height: number };
 
 export const EYE_HEIGHT = 1.65;
@@ -26,6 +26,7 @@ const START = 1.5;
 /** Pixels the controls cover while a piece is in view, with a little air. */
 const COVERED_TOP = 70;
 const COVERED_BOTTOM = 124;
+const PANEL_AIR = 16;
 /** On a very short screen the piece still gets this share of it. */
 const LEAST_FREE = 0.4;
 
@@ -58,7 +59,7 @@ export class Walker {
   private state: StageState = { stage: "landing", slug: null };
   private started = false;
   /** Where the visitor means to look. The eye follows a moment behind. */
-  private aim = { heading: 0, pitch: 0, shift: 0 };
+  private aim = { heading: 0, pitch: 0, shift: 0, side: 0 };
   private keys = new Set<string>();
   private pace = { ahead: 0, right: 0 };
   private scrolled = 0;
@@ -163,9 +164,13 @@ export class Walker {
     else if (this.canMove()) this.runWalk(dt);
 
     if (!this.glide) {
-      if (!this.framed && !this.travel) this.aim.shift -= this.aim.shift * settle(dt, 0.2);
+      if (!this.framed && !this.travel) {
+        this.aim.shift -= this.aim.shift * settle(dt, 0.2);
+        this.aim.side -= this.aim.side * settle(dt, 0.2);
+      }
       const follow = settle(dt, 0.06);
       this.eye.shift += (this.aim.shift - this.eye.shift) * follow;
+      this.eye.side += (this.aim.side - this.eye.side) * follow;
       this.eye.heading += turn(this.eye.heading, this.aim.heading) * follow;
       this.eye.pitch += (this.aim.pitch - this.eye.pitch) * follow;
     }
@@ -174,7 +179,8 @@ export class Walker {
       gap(before, this.eye) > 1e-4 ||
       Math.abs(before.heading - this.eye.heading) > 1e-4 ||
       Math.abs(before.pitch - this.eye.pitch) > 1e-4 ||
-      Math.abs(before.shift - this.eye.shift) > 1e-4
+      Math.abs(before.shift - this.eye.shift) > 1e-4 ||
+      Math.abs(before.side - this.eye.side) > 1e-4
     );
   }
 
@@ -184,8 +190,8 @@ export class Walker {
 
   /** Means to look exactly where the eye already does. */
   private lookStraight() {
-    const { heading, pitch, shift } = this.eye;
-    this.aim = { heading, pitch, shift };
+    const { heading, pitch, shift, side } = this.eye;
+    this.aim = { heading, pitch, shift, side };
   }
 
   private place(eye: Eye) {
@@ -212,19 +218,19 @@ export class Walker {
   private landingEye(): Eye {
     const tall = this.screen.width < this.screen.height;
     return tall
-      ? { x: 0, z: OUTSIDE, heading: 0, pitch: -0.2, shift: 0 }
-      : { x: 0, z: OUTSIDE, heading: -0.3, pitch: 0.03, shift: 0 };
+      ? { x: 0, z: OUTSIDE, heading: 0, pitch: -0.2, shift: 0, side: 0 }
+      : { x: 0, z: OUTSIDE, heading: -0.3, pitch: 0.03, shift: 0, side: 0 };
   }
 
   private startEye(): Eye {
-    return { ...alongCorridor(START), pitch: 0, shift: 0 };
+    return { ...alongCorridor(START), pitch: 0, shift: 0, side: 0 };
   }
 
   private arrivalIn(place: Place): Eye {
     if (place === 0) return this.startEye();
-    if (place === "rotunda") return { ...this.plan.rotunda, ...offsetFrom(this.plan.rotunda, -5.4), pitch: 0, shift: 0 };
+    if (place === "rotunda") return { ...this.plan.rotunda, ...offsetFrom(this.plan.rotunda, -5.4), pitch: 0, shift: 0, side: 0 };
     const { centre } = this.plan.rooms.find((room) => room.id === place)!;
-    return { ...centre, ...nearestStand(this.plan, offsetFrom(centre, -5)), pitch: 0, shift: 0 };
+    return { ...centre, ...nearestStand(this.plan, offsetFrom(centre, -5)), pitch: 0, shift: 0, side: 0 };
   }
 
   private enter() {
@@ -285,11 +291,15 @@ export class Walker {
   /** Square on to a piece, as close as shows all of it in the part of the screen left clear. */
   private viewOf(piece: Hung): Eye {
     const { fov, screen } = this;
-    const free = Math.max(LEAST_FREE, 1 - (COVERED_TOP + COVERED_BOTTOM) / screen.height);
-    const back = Math.max(1.1, viewDistance(piece.size, fov, screen.width / screen.height, 1, free));
+    const panel = panelCover(screen);
+    const right = panel.right && panel.right + PANEL_AIR;
+    const bottom = panel.bottom ? panel.bottom + PANEL_AIR : COVERED_BOTTOM;
+    const free = (covered: number, of: number) => Math.max(LEAST_FREE, 1 - covered / of);
+    const back = Math.max(1.1, viewDistance(
+      piece.size, fov, screen.width / screen.height, free(right, screen.width), free(COVERED_TOP + bottom, screen.height)));
     const stand = nearestStand(this.plan, offsetFrom({ ...piece.at, heading: piece.facing }, back));
     const height = (piece.y - EYE_HEIGHT) / (gap(stand, piece.at) * Math.tan((fov * Math.PI) / 360));
-    return { ...stand, heading: piece.facing + Math.PI, pitch: 0, shift: (COVERED_BOTTOM - COVERED_TOP) / screen.height - height };
+    return { ...stand, heading: piece.facing + Math.PI, pitch: 0, shift: (bottom - COVERED_TOP) / screen.height - height, side: right / screen.width };
   }
 
   private cancelMoves() {
@@ -316,6 +326,7 @@ export class Walker {
       heading: from.heading + turn(from.heading, to.heading) * t,
       pitch: mix(from.pitch, to.pitch, t),
       shift: mix(from.shift, to.shift, t),
+      side: mix(from.side, to.side, t),
     };
     this.lookStraight();
     if (glide.elapsed < glide.seconds) return;
@@ -377,17 +388,19 @@ export class Walker {
     const ahead = far ? Math.atan2(next.x - here.x, here.z - next.z) : this.aim.heading;
     const piece = this.piece();
     let heading = ahead;
-    let shift = 0;
+    let shift = 0, side = 0;
     if (piece) {
       const view = this.viewOf(piece);
       const arriving = far ? smooth(0.5, 1, t) : 1;
       heading = ahead + turn(ahead, view.heading) * arriving;
       shift = view.shift * arriving;
+      side = view.side * arriving;
     }
     const follow = settle(dt, 0.22);
     this.aim.heading += turn(this.aim.heading, heading) * follow;
     this.aim.pitch -= this.aim.pitch * follow;
     this.aim.shift += (shift - this.aim.shift) * follow;
+    this.aim.side += (side - this.aim.side) * follow;
     if (travel.elapsed >= travel.seconds) this.travel = null;
   }
 
@@ -401,6 +414,7 @@ export class Walker {
     this.aim.heading += turn(this.aim.heading, view.heading) * follow;
     this.aim.pitch += (view.pitch - this.aim.pitch) * follow;
     this.aim.shift += (view.shift - this.aim.shift) * follow;
+    this.aim.side += (view.side - this.aim.side) * follow;
   }
 
   private runWalk(dt: number) {

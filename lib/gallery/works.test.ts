@@ -1,10 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, expect, test, vi } from "vitest";
-import { imageUrl, loadWorks, toWork } from "./works";
+import { imageUrl, loadWorks, toWork, withNews } from "./works";
 
 const row = {
   id: "1", slug: "a-work", title: "A work", category: "Drawing", medium: "Pencil",
   width_cm: "30.5", height_cm: 40, status: "available", room: 2, slot: 3, image_path: "artist/a.jpg",
+  description: "About it", price_amount: "1500.00", currency: "LSL", artist_id: "owner",
 };
 
 afterEach(() => vi.unstubAllEnvs());
@@ -13,7 +14,19 @@ test("a complete row", () =>
   expect(toWork({ ...row, artist_credit: "Credit" }, {})).toEqual({
     id: "1", slug: "a-work", title: "A work", artistName: "Credit", category: "Drawing", medium: "Pencil",
     widthCm: 30.5, heightCm: 40, status: "available", room: 2, slot: 3, imagePath: "artist/a.jpg", isCopy: false,
+    description: "About it", price: 1500, currency: "LSL", artistId: "owner", profileId: null,
   }));
+
+test("an artist's page is linked only when it can be read", () => {
+  const credited = { ...row, credited_profile_id: "p1" };
+  expect(toWork(credited, { p1: "Profile" }).profileId).toBe("p1");
+  expect(toWork(credited, {}).profileId).toBeNull();
+});
+
+test("a missing price stays missing, and free is not missing", () => {
+  expect(toWork({ ...row, price_amount: null }, {}).price).toBeNull();
+  expect(toWork({ ...row, price_amount: 0 }, {}).price).toBe(0);
+});
 
 test("artist name falls back in order", () => {
   expect(toWork({ ...row, artist_credit: "Credit" }, { p1: "Profile" }).artistName).toBe("Credit");
@@ -63,4 +76,16 @@ test("works still load when names don't", async () => {
   }));
   expect(failed).toBe(false);
   expect(works[0].artistName).toBe("Basotho artist");
+});
+
+test("news about a hung piece shows without moving, resizing or removing anything", () => {
+  const hung = [toWork({ ...row, id: "1" }, {}), toWork({ ...row, id: "2" }, {})];
+  const latest = [
+    toWork({ ...row, id: "1", status: "sold", title: "Renamed", room: 0, slot: 9, width_cm: 200 }, {}),
+    toWork({ ...row, id: "3" }, {}),
+  ];
+  const [first, second, ...others] = withNews(hung, latest);
+  expect(first).toEqual({ ...hung[0], status: "sold", title: "Renamed" });
+  expect(second).toBe(hung[1]);
+  expect(others).toEqual([]);
 });

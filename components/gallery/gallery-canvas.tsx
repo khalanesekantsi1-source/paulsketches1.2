@@ -11,6 +11,7 @@ import { ContextGuard } from "./scene/context-guard";
 import { Furnishings } from "./scene/furnishings";
 import { loadBuilding, Materials } from "./scene/materials";
 import { Reflections } from "./scene/reflections";
+import { Resolution } from "./scene/resolution";
 import { Visitor } from "./scene/visitor";
 
 function walkToFloor(event: ThreeEvent<MouseEvent>) {
@@ -37,6 +38,7 @@ function Scene({ plan, building }: SceneProps) {
       <Furnishings plan={plan} materials={materials} onSurface={walkToFloor} />
       <Artworks plan={plan} materials={materials} onPick={viewPiece} />
       <Visitor plan={plan} />
+      <Resolution />
     </>
   );
 }

@@ -4,7 +4,14 @@ import { useEffect, useState } from "react";
 import * as THREE from "three";
 import type { ThreeElements } from "@react-three/fiber";
 
-export type LabelLine = { text: string; size: number; serif?: boolean; muted?: boolean };
+export type LabelLine = {
+  text: string;
+  size: number;
+  serif?: boolean;
+  muted?: boolean;
+  /** A small coloured dot after the text. */
+  dot?: string;
+};
 
 const INK = "#1f1d19";
 const MUTED = "#625c51";
@@ -42,7 +49,14 @@ async function draw(lines: LabelLine[], width: number, height: number, centred: 
   lines.forEach((line, i) => {
     context.font = fonts[i];
     context.fillStyle = line.muted ? MUTED : INK;
-    context.fillText(shorten(context, line.text, canvas.width - 56), centred ? canvas.width / 2 : 28, y + line.size * 0.65);
+    const words = shorten(context, line.text, canvas.width - 56 - (line.dot ? line.size : 0));
+    context.fillText(words, centred ? canvas.width / 2 : 28, y + line.size * 0.65);
+    if (line.dot) {
+      context.fillStyle = line.dot;
+      context.beginPath();
+      context.arc(28 + context.measureText(words).width + line.size * 0.55, y + line.size * 0.65, line.size * 0.24, 0, Math.PI * 2);
+      context.fill();
+    }
     y += line.size * 1.3;
   });
   const texture = new THREE.CanvasTexture(canvas);

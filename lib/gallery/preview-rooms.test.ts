@@ -1,10 +1,11 @@
 import { expect, test } from "vitest";
-import { pageSlug, withPreviewRooms } from "./preview-rooms";
+import { pageSlug, sourceId, withPreviewRooms } from "./preview-rooms";
 import type { GalleryWork, RoomId } from "./types";
 
 const work = (id: string, room: RoomId, category: string): GalleryWork => ({
   id, slug: id, title: id, artistName: "Artist", category, medium: null, widthCm: null, heightCm: null,
   status: "available", room, slot: 0, imagePath: `${id}.jpg`, isCopy: false,
+  description: null, price: null, currency: "LSL", artistId: "owner", profileId: null,
 });
 const nineCorridorWorks = Array.from({ length: 9 }, (_, i) => work(`w${i}`, 0, i % 3 ? "Drawing" : "Painting"));
 const inRoom = (room: RoomId) => work("real", room, "Sculpture");
@@ -33,4 +34,6 @@ test("each copy can be visited on its own but links to the real page", () => {
   expect(new Set(all.map((x) => x.slug)).size).toBe(38);
   const pages = new Set(nineCorridorWorks.map((x) => x.slug));
   all.forEach((x) => expect(pages.has(pageSlug(x))).toBe(true));
+  const ids = new Set(nineCorridorWorks.map((x) => x.id));
+  all.forEach((x) => expect(ids.has(sourceId(x))).toBe(true));
 });

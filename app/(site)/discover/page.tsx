@@ -7,21 +7,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { PageIntro, PageShell } from "@/components/site/page-intro";
 import { ArtworkCard } from "@/components/site/artwork-card";
 import { ArrowLink } from "@/components/site/arrow-link";
-
-const categories = [
-  "Painting",
-  "Drawing",
-  "Sculpture",
-  "Ceramics & pottery",
-  "Textiles & weaving",
-  "Crafts & applied art",
-  "Photography",
-  "Digital art",
-  "Printmaking",
-  "Mixed media",
-  "Installation",
-  "Other",
-];
+import { artForms } from "@/lib/artwork";
 
 function EmptyCollection({ filtered }: { filtered: boolean }) {
   return (
@@ -93,7 +79,7 @@ export default async function DiscoverPage({
           <span className="sr-only">Art form</span>
           <NativeSelect name="category" defaultValue={category} className="h-11 w-full bg-background">
             <NativeSelectOption value="">All art forms</NativeSelectOption>
-            {categories.map((item) => <NativeSelectOption key={item} value={item}>{item}</NativeSelectOption>)}
+            {artForms.map((item) => <NativeSelectOption key={item} value={item}>{item}</NativeSelectOption>)}
           </NativeSelect>
         </label>
         <label>

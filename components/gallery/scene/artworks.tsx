@@ -3,6 +3,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
+import { sizeLabel } from "@/lib/artwork";
 import type { Hung, Plan } from "@/lib/gallery/plan";
 import { useGallery } from "@/lib/gallery/store";
 import { imageUrl } from "@/lib/gallery/works";
@@ -92,13 +93,40 @@ function useImages(hung: Hung[]) {
   return textures;
 }
 
-const centimetres = (n: number) => String(Math.round(n * 10) / 10);
+/** While a piece is looked at closely, a sharper picture replaces the one on the wall. */
+function useSharper(slug: string | null, hung: Hung[]) {
+  const invalidate = useThree((state) => state.invalidate);
+  const [sharp, setSharp] = useState<{ path: string; texture: THREE.Texture } | null>(null);
+  const path = hung.find((h) => h.work.slug === slug)?.work.imagePath ?? null;
+  useEffect(() => {
+    if (!path) return;
+    let texture: THREE.Texture | null = null;
+    let current = true;
+    new THREE.TextureLoader().load(imageUrl(path, 2048), (loaded) => {
+      if (!current) return loaded.dispose();
+      loaded.colorSpace = THREE.SRGBColorSpace;
+      loaded.anisotropy = 8;
+      texture = loaded;
+      setSharp({ path, texture: loaded });
+      invalidate();
+    }, undefined, () => {});
+    return () => {
+      current = false;
+      setSharp(null);
+      texture?.dispose();
+    };
+  }, [path, invalidate]);
+  return sharp;
+}
+
+/** Galleries mark work that is spoken for with a coloured dot. */
+const DOTS: Record<string, string> = { reserved: "#c08a3e", sold: "#b3372b" };
 
 function placard({ work }: Hung): LabelLine[] {
-  const size = work.widthCm && work.heightCm ? `${centimetres(work.widthCm)} × ${centimetres(work.heightCm)} cm` : null;
+  const size = sizeLabel(work.widthCm, work.heightCm);
   const details = [work.medium, size].filter((line): line is string => Boolean(line));
   return [
-    { text: work.title, size: 50, serif: true },
+    { text: work.title, size: 50, serif: true, dot: DOTS[work.status] },
     { text: work.artistName, size: 34 },
     ...details.map((text) => ({ text, size: 30, muted: true })),
   ];
@@ -133,7 +161,7 @@ const Artwork = memo(function Artwork({ hung, texture, materials, onPick }: Artw
         width={width + border * 2}
         height={height + border * 2}
         spread={SHADE}
-        strength={0.42}
+        strength={0.34}
         drop={0.05}
         glow={0.1}
         position={[0, 0, clear]}
@@ -163,11 +191,12 @@ type ArtworksProps = { plan: Plan; materials: Materials; onPick?: (slug: string)
 
 export function Artworks({ plan, materials, onPick }: ArtworksProps) {
   const textures = useImages(plan.hung);
+  const sharp = useSharper(useGallery((state) => state.slug), plan.hung);
   return plan.hung.map((hung) => (
     <Artwork
       key={hung.work.id}
       hung={hung}
-      texture={hung.work.imagePath ? textures[hung.work.imagePath] : undefined}
+      texture={hung.work.imagePath ? (sharp?.path === hung.work.imagePath ? sharp.texture : textures[hung.work.imagePath]) : undefined}
       materials={materials}
       onPick={onPick}
     />

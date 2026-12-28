@@ -114,13 +114,13 @@ export function Visitor({ plan }: { plan: Plan }) {
   useFrame(({ camera }, delta) => {
     // A long gap means the tab was hidden or the scene was loading: don't leap ahead.
     const moving = walker.update(Math.min(delta, 0.05));
-    const { x, z, heading, pitch, shift } = walker.eye;
+    const { x, z, heading, pitch, shift, side } = walker.eye;
     camera.position.set(x, EYE_HEIGHT, z);
     camera.rotation.set(pitch, -heading, 0, "YXZ");
     if (camera instanceof PerspectiveCamera) {
       const { width, height } = size;
       camera.fov = walker.fov;
-      camera.setViewOffset(width, height, 0, (shift * height) / 2, width, height);
+      camera.setViewOffset(width, height, (side * width) / 2, (shift * height) / 2, width, height);
     }
 
     frames.current++;

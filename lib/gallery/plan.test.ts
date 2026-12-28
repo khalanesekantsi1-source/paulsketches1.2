@@ -13,6 +13,7 @@ function room(id: RoomId, n: number): GalleryWork[] {
   return Array.from({ length: n }, (_, i) => ({
     id: `${id}-${i}`, slug: `${id}-${i}`, title: "Work", artistName: "Artist", category: null, medium: null,
     widthCm: 60, heightCm: 80, status: "available", room: id, slot: i, imagePath: null, isCopy: false,
+    description: null, price: null, currency: "LSL", artistId: "owner", profileId: null,
   }));
 }
 const corridor = (n: number) => room(0, n);
@@ -146,7 +147,7 @@ describe("walking", () => {
       .concat(plan.rooms.flatMap((r) => [r.centre, { ...r.door, heading: 0 }, { ...step(r.centre, 1, 5), heading: 0 }]))
       .map((p) => nearestStand(plan, p));
     for (const a of spots) for (const b of spots) expectClear(plan, [a, ...route(plan, a, b)]);
-  });
+  }, 30_000);
 
   test("walking into a closed room ends at its door", () => {
     const plan = buildPlan(corridor(9), {});

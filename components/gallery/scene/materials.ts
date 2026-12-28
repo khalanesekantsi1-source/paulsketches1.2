@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { CORRIDOR_RADIUS } from "@/lib/gallery/plan";
 import { COLOURS, MODULES, WALL_COLOURS, type ModuleName, type Space, type Surface } from "./palette";
 
 /** The brightest light an image can hold. Must match gallery-source/prepare.py. */
@@ -94,16 +95,35 @@ const LOOKS: Partial<Record<Surface, { texture: TextureName; rough?: TextureName
   stone: { texture: "marble_01", rough: "marble_01-rough", roughness: 0.7 },
 };
 
+type Shader = THREE.WebGLProgramParametersWithUniforms;
+
 /** The baked light already includes everything a reflection would add to a matt surface, so only the shine is kept. */
-function keepOnlyShine(shader: THREE.WebGLProgramParametersWithUniforms) {
+function keepOnlyShine(shader: Shader) {
   shader.fragmentShader = shader.fragmentShader.replace(
     "#include <lights_fragment_maps>",
     THREE.ShaderChunk.lights_fragment_maps.replace("iblIrradiance += getIBLIrradiance( geometryNormal );", ""),
   );
 }
 
+/** The corridor bends, so its one reflection is turned to suit each point along it. */
+function followCorridor(shader: Shader, turn: { value: number }) {
+  keepOnlyShine(shader);
+  shader.uniforms.reflectionTurn = turn;
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <envmap_physical_pars_fragment>",
+    /* glsl */ `
+    uniform float reflectionTurn;
+    vec3 alongCorridor(vec3 direction) {
+      vec3 here = cameraPosition - vViewPosition * mat3(viewMatrix);
+      float a = reflectionTurn - atan(-here.z, ${CORRIDOR_RADIUS.toFixed(5)} - here.x);
+      return vec3(direction.x * cos(a) - direction.z * sin(a), direction.y, direction.z * cos(a) + direction.x * sin(a));
+    }
+    ` + THREE.ShaderChunk.envmap_physical_pars_fragment.replaceAll("envMapRotation * reflectVec", "alongCorridor(reflectVec)"),
+  );
+}
+
 const FINISHES = {
-  blackOak: { texture: "black_oak_veneer", color: "#2a2420", roughness: 0.55 },
+  blackOak: { texture: "black_oak_veneer", color: "#211d1a", roughness: 0.55 },
   whiteOak: { texture: "white_oak_veneer", color: "#b39a78", roughness: 0.6 },
   walnut: { texture: "walnut_veneer", color: "#5e4029", roughness: 0.5 },
   black: { texture: undefined, color: "#1d1b19", roughness: 0.45 },
@@ -112,20 +132,20 @@ const FINISHES = {
 } satisfies Record<string, { texture?: TextureName; color: string; roughness: number; metalness?: number }>;
 export type Finish = keyof typeof FINISHES;
 
-type Shiny = { space: Space; material: THREE.MeshStandardMaterial; turn?: number };
+type Shiny = { space: Space; material: THREE.MeshStandardMaterial };
 
 /** Makes each material the first time it is needed, and gives it its reflections once those are known. */
 export class Materials {
   private made = new Map<string, THREE.Material>();
   private shiny: Shiny[] = [];
-  private reflections = new Map<Space, { reflection: THREE.Texture; turn: number }>();
+  private reflections = new Map<Space, THREE.Texture>();
+  private corridorTurn = { value: 0 };
 
   constructor(private assets: Assets) {}
 
-  /** Modules repeated in one space give their `turn`, so each reflects it from its own angle. */
-  surface(module: ModuleName, surface: Surface, space: Space, turn?: number): THREE.Material {
+  surface(module: ModuleName, surface: Surface, space: Space): THREE.Material {
     const look = LOOKS[surface];
-    const key = `${module} ${surface} ${space} ${look?.rough ? (turn ?? "") : ""}`;
+    const key = `${module} ${surface} ${space}`;
     const known = this.made.get(key);
     if (known) return known;
 
@@ -144,8 +164,9 @@ export class Materials {
       material = new THREE.MeshBasicMaterial({ color });
     } else if (look?.rough) {
       const floor = new THREE.MeshStandardMaterial({ ...lit, roughnessMap: textures[look.rough], roughness: look.roughness });
-      floor.onBeforeCompile = keepOnlyShine;
-      const shiny = { space, material: floor, turn };
+      floor.onBeforeCompile = module === "section" ? (shader) => followCorridor(shader, this.corridorTurn) : keepOnlyShine;
+      floor.customProgramCacheKey = () => (module === "section" ? "corridor floor" : "floor");
+      const shiny = { space, material: floor };
       this.shiny.push(shiny);
       material = this.withReflection(shiny);
     } else {
@@ -184,18 +205,17 @@ export class Materials {
     return this.withReflection({ space, material });
   }
 
-  /** `reflection` was seen from a part of the space turned by `turn`. */
-  reflect(space: Space, reflection: THREE.Texture, turn = 0) {
-    this.reflections.set(space, { reflection, turn });
+  /** `turn` is which way the corridor ran where its reflection was seen. */
+  reflect(space: Space, reflection: THREE.Texture, turn: number) {
+    this.reflections.set(space, reflection);
+    if (space === "corridor") this.corridorTurn.value = turn;
     this.shiny.filter((each) => each.space === space).forEach((each) => this.withReflection(each));
   }
 
-  private withReflection({ space, material, turn }: Shiny) {
-    const seen = this.reflections.get(space);
-    if (!seen) return material;
-    material.envMap = seen.reflection;
-    // The corridor bends, so what one section reflects is turned to suit the next.
-    material.envMapRotation.y = turn === undefined ? 0 : seen.turn - turn;
+  private withReflection({ space, material }: Shiny) {
+    const reflection = this.reflections.get(space);
+    if (!reflection) return material;
+    material.envMap = reflection;
     material.needsUpdate = true;
     return material;
   }

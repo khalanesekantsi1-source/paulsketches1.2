@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { ArrowLink } from "@/components/site/arrow-link";
 import { ArtworkCard, type ArtworkCardData } from "@/components/site/artwork-card";
+import { CommissionButton } from "@/components/site/commission-form";
 import { contact } from "@/components/site/nav";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -77,6 +78,7 @@ export function Landing({ works, artists }: { works: ArtworkCardData[]; artists:
                 Have something in mind? Tell us about it and we&apos;ll help you find the right artist.
               </p>
               <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
+                <CommissionButton />
                 <a href={contact.whatsappHref} target="_blank" rel="noreferrer" className={buttonVariants({ size: "lg", variant: "outline" })}>
                   Message us on WhatsApp
                   <ArrowUpRight data-icon="inline-end" className="text-ochre" />

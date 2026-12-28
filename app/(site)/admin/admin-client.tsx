@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, Mail } from "lucide-react";
+import { InquiryDetails } from "@/components/site/inquiry-details";
 import { createClient } from "@/lib/supabase/client";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -354,11 +355,7 @@ export default function AdminClient({
                       {inquiry.email}
                     </a>
                     <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">{inquiry.message || "No message included."}</p>
-                    {inquiry.details && Object.keys(inquiry.details).length > 0 && (
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        {Object.entries(inquiry.details).map(([key, value]) => (String(value) ? key + ": " + String(value) : "")).filter(Boolean).join(", ")}
-                      </p>
-                    )}
+                    <InquiryDetails details={inquiry.details} canOpenFiles />
                   </li>
                 ))}
               </ul>

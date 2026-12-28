@@ -8,6 +8,7 @@ function w(id: string, slot: number | null): GalleryWork {
   return {
     id, slug: id, title: id, artistName: "Artist", category: null, medium: null,
     widthCm: null, heightCm: null, status: "available", room: 0, slot, imagePath: null, isCopy: false,
+  description: null, price: null, currency: "LSL", artistId: "owner", profileId: null,
   };
 }
 

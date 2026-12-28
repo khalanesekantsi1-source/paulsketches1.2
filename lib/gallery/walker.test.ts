@@ -12,6 +12,7 @@ function works(room: RoomId, n: number): GalleryWork[] {
   return Array.from({ length: n }, (_, i) => ({
     id: `${room}-${i}`, slug: `${room}-${i}`, title: "Work", artistName: "Artist", category: null, medium: null,
     widthCm: 60, heightCm: 80, status: "available", room, slot: i, imagePath: null, isCopy: false,
+    description: null, price: null, currency: "LSL", artistId: "owner", profileId: null,
   }));
 }
 
@@ -202,11 +203,16 @@ describe("looking at a piece", () => {
     v.walker.hold("s", true);
     v.run(2);
     expect(v.walker.eye.shift).toBeCloseTo(0, 2);
+    expect(v.walker.eye.side).toBeCloseTo(0, 2);
   });
 
-  test.each([["wide", WIDE], ["tall", TALL], ["sideways phone", { width: 844, height: 390 }]])(
-    "the controls never cover a piece on a %s screen",
-    (_, screen) => {
+  test.each([
+    ["wide", WIDE, { right: 400, bottom: 106 }],
+    ["tall", TALL, { right: 0, bottom: 379 }],
+    ["sideways phone", { width: 844, height: 390 }, { right: 354, bottom: 106 }],
+  ])(
+    "the controls and the panel never cover a piece on a %s screen",
+    (_, screen, clear) => {
       const v = visit({ screen });
       for (const slug of ["0-0", "0-4", "1-0"]) {
         v.send({ type: "VIEW", slug });
@@ -217,7 +223,11 @@ describe("looking at a piece", () => {
         const centre = screen.height / 2 - (piece.y - 1.65) * pixels - (eye.shift * screen.height) / 2;
         const half = (piece.size.height / 2) * pixels;
         expect(centre - half).toBeGreaterThan(60);
-        expect(centre + half).toBeLessThan(screen.height - 106);
+        const across = screen.width / 2 - (eye.side * screen.width) / 2;
+        const halfAcross = (piece.size.width / 2) * pixels;
+        expect(across - halfAcross).toBeGreaterThan(0);
+        expect(centre + half).toBeLessThan(screen.height - clear.bottom);
+        expect(across + halfAcross).toBeLessThan(screen.width - clear.right);
       }
     },
   );

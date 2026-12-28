@@ -27,7 +27,7 @@ function Module({ name, space, pose, models, materials }: ModuleProps) {
         <mesh
           key={surface}
           geometry={geometry}
-          material={materials.surface(name, surface, space, name === "section" ? pose.heading : undefined)}
+          material={materials.surface(name, surface, space)}
           layers={reflected}
           userData={{ floor: FLOORS.includes(surface) }}
         />

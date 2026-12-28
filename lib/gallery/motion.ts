@@ -32,6 +32,16 @@ export function viewDistance(
   );
 }
 
+/**
+ * How much of the screen the panel about a piece covers, in pixels. It stands on the right, or rises
+ * from the bottom of tall, narrow screens. The page's `beside` variant and panel sizes match.
+ */
+export function panelCover({ width, height }: { width: number; height: number }) {
+  return width >= 900 || width > height
+    ? { right: Math.min(400, width * 0.42), bottom: 0 }
+    : { right: 0, bottom: height * 0.45 };
+}
+
 /** The shortest signed angle between two headings. */
 export function turn(from: number, to: number): number {
   return Math.atan2(Math.sin(to - from), Math.cos(to - from));
@@ -63,5 +73,5 @@ export function shouldWalk(event: KeyboardEvent): boolean {
   const target = event.target as HTMLElement | null;
   if (!target) return true;
   if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable) return false;
-  return !target.closest?.("[role=menu],[role=dialog]");
+  return !target.closest?.("[role=menu],[role=dialog],aside");
 }

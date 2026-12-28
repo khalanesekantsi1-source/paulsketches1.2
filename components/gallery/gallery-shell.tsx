@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 import { clearPieceFromAddress, noteLandingBehind, showPieceInAddress } from "./address";
 import { GalleryControls } from "./gallery-controls";
 import { GalleryMessage } from "./gallery-message";
+import { useLiveWorks } from "./use-live-works";
+import { useViewCounts } from "./use-view-counts";
 
 const GalleryCanvas = dynamic(() => import("./gallery-canvas"), { ssr: false });
 
@@ -131,8 +133,9 @@ export function GalleryShell({ works, failed: worksFailed, children }: GallerySh
   );
   const { ask, setMissingPiece } = useGallery.getState();
   const supported = useSyncExternalStore(noSubscription, supportsWebGL, () => true);
-  // The building is fixed when a visit starts, so it never changes around someone inside.
-  const [{ hanging, failed }] = useState({ hanging: works, failed: worksFailed });
+  const hanging = useLiveWorks(works, inGallery);
+  const [failed] = useState(worksFailed);
+  useViewCounts(works);
   const plan = useMemo(() => buildPlan(hanging, aspects), [hanging, aspects]);
   useAddress(inGallery, hanging, failed);
   const inside = inGallery || stage !== "landing";
