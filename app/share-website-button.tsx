@@ -1,43 +1,44 @@
 "use client";
 
-import { useState } from "react";
+import { Share2 } from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
-export default function ShareWebsiteButton() {
-  const [message, setMessage] = useState("");
-
+export default function ShareWebsiteButton({ className }: { className?: string }) {
   async function shareWebsite() {
     const url = window.location.origin;
     const shareData = {
-      title: "Pauls Sketches",
-      text: "Discover Basotho artists and creative work on Pauls Sketches.",
+      title: "Paulssketches",
+      text: "Discover Basotho artists and their work on Paulssketches.",
       url,
     };
 
     try {
       if (navigator.share) {
         await navigator.share(shareData);
-        setMessage("Thanks for sharing.");
         return;
       }
       await navigator.clipboard.writeText(url);
-      setMessage("Website link copied.");
+      toast.success("Website link copied");
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") return;
       try {
         await navigator.clipboard.writeText(url);
-        setMessage("Website link copied.");
+        toast.success("Website link copied");
       } catch {
-        setMessage("Copy this link: " + url);
+        toast("Copy this link to share", { description: url });
       }
     }
   }
 
   return (
-    <div className="footer-share">
-      <button type="button" className="footer-share-button" onClick={shareWebsite}>
-        Share website <span aria-hidden="true">↗</span>
-      </button>
-      <span className="footer-share-message" role="status" aria-live="polite">{message}</span>
-    </div>
+    <button
+      type="button"
+      onClick={shareWebsite}
+      className={cn("inline-flex items-center gap-2 text-sm transition-colors hover:text-ochre", className)}
+    >
+      <Share2 className="size-4" aria-hidden="true" />
+      Share Paulssketches
+    </button>
   );
 }

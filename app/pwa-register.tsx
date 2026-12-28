@@ -8,7 +8,7 @@ export default function PwaRegister() {
 
     const register = () => {
       navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch((error) => {
-        console.error("Pauls Sketches service worker registration failed:", error);
+        console.error("Paulssketches service worker registration failed:", error);
       });
     };
 

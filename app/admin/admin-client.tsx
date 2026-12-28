@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { ArrowUpRight, Check, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { PageIntro } from "@/components/site/page-intro";
 
 type Artist = {
   id: string;
@@ -170,122 +176,235 @@ export default function AdminClient({
     setPendingAction("");
   }
 
+  const busyFor = (key: string) => pendingAction === key;
+  const placeName = (room: number) => (Number(room) === 0 ? "Main corridor" : "Room " + ["", "I", "II", "III"][Number(room)]);
+
   return (
-    <section className="page-shell">
-      <div className="page-intro">
-        <div className="section-kicker">Platform administration</div>
-        <h1 className="page-heading">Admin<br /><em>dashboard.</em></h1>
-        <p>Review Basotho artist applications, artwork submissions and collection activity.</p>
+    <div className="mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 md:py-16">
+      <PageIntro
+        title="Admin dashboard"
+        description="Review artist applications and artwork submissions, and keep an eye on collection activity."
+      />
+
+      {loadError && (
+        <p className="mb-6 rounded-xl border border-destructive/30 bg-destructive/5 px-5 py-4 text-sm" role="alert">
+          Some review information didn’t load: {loadError}
+        </p>
+      )}
+      {message && (
+        <p className="mb-6 rounded-xl border bg-card px-5 py-4 text-sm" role="status">
+          {message}
+          {publishedNotice && (
+            <>
+              {" "}
+              <Link className="underline underline-offset-4" href={"/gallery#piece=" + encodeURIComponent(publishedNotice.slug)}>
+                Open it in the 3D gallery
+              </Link>
+            </>
+          )}
+        </p>
+      )}
+
+      <div className="mb-10 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat value={stats.publishedArtworks} label="Published artworks" />
+        <Stat value={stats.approvedArtists} label="Approved artists" />
+        <Stat value={artists.length} label="Artists to review" highlight={artists.length > 0} />
+        <Stat value={works.length} label="Artworks to review" highlight={works.length > 0} />
       </div>
-      {loadError && <p className="form-message" role="alert">Some review information could not load: {loadError}</p>}
-      {message && <p className="form-message" role="status">{message}</p>}
-      {publishedNotice && <p className="form-message" role="status">{publishedNotice.title} is in {publishedNotice.room === 0 ? "the corridor" : "Room " + ["", "I", "II", "III"][publishedNotice.room]}, frame {publishedNotice.slot === null ? "—" : publishedNotice.slot + 1}. <Link className="text-link" href={"/gallery#piece=" + encodeURIComponent(publishedNotice.slug)}>Open this piece in the 3D gallery ↗</Link></p>}
-      <div className="activity-strip">
-        <div><b>{stats.publishedArtworks}</b><span>Published artworks</span></div>
-        <div><b>{stats.approvedArtists}</b><span>Approved artists</span></div>
-        <div><b>{artists.length}</b><span>Artist applications awaiting review</span></div>
-        <div><b>{works.length}</b><span>Artwork awaiting review</span></div>
-      </div>
-      <div className="panel">
-        <h2>Artist applications awaiting review ({artists.length})</h2>
-        {artists.length ? artists.map((artist) => (
-          <div className="art-row" key={artist.id}>
-            <div style={{ flex: 1 }}>
-              <b>{artist.display_name || "Unnamed artist"}</b>
-              <small>{artist.district || "District not set"} · {[...(artist.art_forms || []), ...(artist.mediums || [])].join(", ")}</small>
-              <small>{artist.bio || "No biography yet"}</small>
-            </div>
-            <button
-              className="button secondary"
-              disabled={Boolean(pendingAction)}
-              onClick={() => approve(artist.id, true)}
-            >
-              {pendingAction === "artist:" + artist.id ? "Approving…" : "Approve artist"}
-            </button>
-          </div>
-        )) : <p className="prose">No artist applications are waiting for review.</p>}
-      </div>
-      <div className="panel" style={{ marginTop: 24 }}>
-        <h2>Artwork awaiting review ({works.length})</h2>
-        {works.length ? works.map((work) => (
-          <div className="art-row" key={work.id}>
-            <div style={{ flex: 1 }}>
-              <b>{work.title}</b>
-              <small>{work.artist_credit || "Artist/studio credit needed"} · {work.category}{work.medium ? " · " + work.medium : ""} · {work.status} · Pending approval</small>
-              <div className="field-pair" style={{ marginTop: 12 }}>
-                <label className="form-field">Artist or studio name
-                  <input
-                    value={credits[work.id] ?? work.artist_credit ?? ""}
-                    maxLength={120}
-                    onChange={(event) => setCredits((current) => ({ ...current, [work.id]: event.target.value }))}
-                    placeholder="Name to show in the gallery"
-                  />
-                </label>
-                <label className="form-field">Link to an approved artist profile (optional)
-                  <select
-                    value={creditedProfiles[work.id] ?? work.credited_profile_id ?? ""}
-                    onChange={(event) => setCreditedProfiles((current) => ({ ...current, [work.id]: event.target.value }))}
-                  >
-                    <option value="">Credit by name only</option>
-                    {creditedArtists.map((artist) => <option key={artist.id} value={artist.id}>{artist.display_name}</option>)}
-                  </select>
-                </label>
-              </div>
-            </div>
-            <div style={{ minWidth: 210 }}>
-              <label className="form-field">Publish in
-                <select
-                  value={placements[work.id] ?? ""}
-                  onChange={(event) => setPlacements((current) => ({ ...current, [work.id]: event.target.value }))}
-                >
-                  <option value="">Choose location</option>
-                  <option value="0">Main corridor · 20 frames</option>
-                  <option value="1">Room I · 24 frames</option>
-                  <option value="2">Room II · 24 frames</option>
-                  <option value="3">Room III · 24 frames</option>
-                </select>
-              </label>
-              <button
-                className="button secondary"
-                disabled={Boolean(pendingAction) || !(placements[work.id] ?? "") || !(credits[work.id] ?? work.artist_credit ?? "").trim()}
-                onClick={() => publish(work)}
-              >
-                {pendingAction === "artwork:" + work.id ? "Publishing…" : "Approve and publish"}
-              </button>
-            </div>
-          </div>
-        )) : <p className="prose">No artwork is waiting for review.</p>}
-      </div>
-      <div className="panel" style={{ marginTop: 24 }}>
-        <h2>Recently published artwork</h2>
-        {publishedWorks.length ? publishedWorks.map((work) => (
-          <div className="art-row" key={work.id}>
-            <div style={{ flex: 1 }}><b>{work.title}</b><small>{work.artist_credit || "Artist credit"} · {work.room === 0 ? "Main corridor" : "Room " + ["", "I", "II", "III"][work.room]} · Frame {work.slot === null ? "—" : work.slot + 1}</small></div>
-            <Link className="text-link" href={"/gallery#piece=" + encodeURIComponent(work.slug)}>Open in 3D gallery ↗</Link>
-          </div>
-        )) : <p className="prose">Published artworks will appear here with a direct link to their gallery location.</p>}
-      </div>
-      <div className="dashboard-grid" style={{ marginTop: 24 }}>
-        <div className="panel">
-          <h2>Enquiries from the gallery ({inquiries.length})</h2>
-          {inquiries.length ? inquiries.map((inquiry) => (
-            <div className="art-row" key={inquiry.id}>
-              <div>
-                <b>{inquiry.kind} · {inquiry.name}</b>
-                <small><a href={"mailto:" + inquiry.email}>{inquiry.email}</a> · {new Date(inquiry.created_at).toLocaleDateString()}</small>
-                <p className="prose">{inquiry.message || "No additional message."}</p>
-                {inquiry.details && <small>{Object.entries(inquiry.details).map(([key, value]) => String(value) ? key + ": " + String(value) : "").filter(Boolean).join(" · ")}</small>}
-              </div>
-            </div>
-          )) : <p className="prose">No enquiries yet.</p>}
+
+      <div className="flex flex-col gap-6">
+        <Panel title="Artist applications" count={artists.length}>
+          {artists.length ? (
+            <ul className="divide-y">
+              {artists.map((artist) => (
+                <li key={artist.id} className="flex flex-col gap-4 py-5 first:pt-0 last:pb-0 sm:flex-row sm:items-start">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-heading text-xl">{artist.display_name || "Unnamed artist"}</p>
+                    <p className="mt-0.5 text-sm text-muted-foreground">
+                      {[artist.district || "District not set", ...(artist.art_forms || []), ...(artist.mediums || [])].join(", ")}
+                    </p>
+                    <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">{artist.bio || "No biography yet."}</p>
+                  </div>
+                  <Button disabled={Boolean(pendingAction)} onClick={() => approve(artist.id, true)}>
+                    <Check data-icon="inline-start" />
+                    {busyFor("artist:" + artist.id) ? "Approving…" : "Approve artist"}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Empty>No artist applications are waiting.</Empty>
+          )}
+        </Panel>
+
+        <Panel title="Artwork submissions" count={works.length}>
+          {works.length ? (
+            <ul className="divide-y">
+              {works.map((work) => {
+                const credit = credits[work.id] ?? work.artist_credit ?? "";
+                const placement = placements[work.id] ?? "";
+                return (
+                  <li key={work.id} className="grid gap-5 py-6 first:pt-0 last:pb-0 lg:grid-cols-[minmax(0,1fr)_260px]">
+                    <div className="min-w-0">
+                      <p className="font-heading text-xl">{work.title}</p>
+                      <p className="mt-0.5 text-sm text-muted-foreground">
+                        {[work.artist_credit || "Credit needed", work.category, work.medium].filter(Boolean).join(", ")}
+                      </p>
+                      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                        <Field>
+                          <FieldLabel htmlFor={"credit-" + work.id}>Artist or studio name</FieldLabel>
+                          <Input
+                            id={"credit-" + work.id}
+                            value={credit}
+                            maxLength={120}
+                            onChange={(event) => setCredits((current) => ({ ...current, [work.id]: event.target.value }))}
+                            placeholder="Name to show in the gallery"
+                            className="h-10"
+                          />
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor={"profile-" + work.id}>Link to an artist profile</FieldLabel>
+                          <NativeSelect
+                            id={"profile-" + work.id}
+                            value={creditedProfiles[work.id] ?? work.credited_profile_id ?? ""}
+                            onChange={(event) => setCreditedProfiles((current) => ({ ...current, [work.id]: event.target.value }))}
+                            className="h-10 w-full"
+                          >
+                            <NativeSelectOption value="">Credit by name only</NativeSelectOption>
+                            {creditedArtists.map((artist) => <NativeSelectOption key={artist.id} value={artist.id}>{artist.display_name}</NativeSelectOption>)}
+                          </NativeSelect>
+                        </Field>
+                      </div>
+                    </div>
+                    <div className="flex flex-col gap-3 rounded-lg bg-paper p-4">
+                      <Field>
+                        <FieldLabel htmlFor={"place-" + work.id}>Hang it in</FieldLabel>
+                        <NativeSelect
+                          id={"place-" + work.id}
+                          value={placement}
+                          onChange={(event) => setPlacements((current) => ({ ...current, [work.id]: event.target.value }))}
+                          className="h-10 w-full bg-card"
+                        >
+                          <NativeSelectOption value="">Choose a location</NativeSelectOption>
+                          <NativeSelectOption value="0">Main corridor</NativeSelectOption>
+                          <NativeSelectOption value="1">Room I</NativeSelectOption>
+                          <NativeSelectOption value="2">Room II</NativeSelectOption>
+                          <NativeSelectOption value="3">Room III</NativeSelectOption>
+                        </NativeSelect>
+                      </Field>
+                      <Button
+                        disabled={Boolean(pendingAction) || !placement || !credit.trim()}
+                        onClick={() => publish(work)}
+                      >
+                        {busyFor("artwork:" + work.id) ? "Publishing…" : "Approve and publish"}
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <Empty>No artwork is waiting for review.</Empty>
+          )}
+        </Panel>
+
+        <Panel title="Recently published">
+          {publishedWorks.length ? (
+            <ul className="divide-y">
+              {publishedWorks.map((work) => (
+                <li key={work.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{work.title}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {work.artist_credit || "Artist credit"}, {placeName(work.room)}
+                      {work.slot === null ? "" : ", frame " + (work.slot + 1)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Link className={buttonVariants({ variant: "ghost", size: "sm" })} href={"/gallery#piece=" + encodeURIComponent(work.slug)}>
+                      Open in 3D
+                      <ArrowUpRight data-icon="inline-end" className="text-ochre" />
+                    </Link>
+                    <Button variant="ghost" size="sm" disabled={Boolean(pendingAction)} onClick={() => unpublish(work.id)}>
+                      Unpublish
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Empty>Published artworks will appear here with a link to their place in the gallery.</Empty>
+          )}
+        </Panel>
+
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <Panel title="Enquiries" count={inquiries.length}>
+            {inquiries.length ? (
+              <ul className="divide-y">
+                {inquiries.map((inquiry) => (
+                  <li key={inquiry.id} className="py-5 first:pt-0 last:pb-0">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <p className="font-medium">
+                        {inquiry.name} <span className="font-normal text-muted-foreground">about {inquiry.kind}</span>
+                      </p>
+                      <span className="font-mono text-xs text-muted-foreground">{new Date(inquiry.created_at).toLocaleDateString()}</span>
+                    </div>
+                    <a href={"mailto:" + inquiry.email} className="mt-0.5 inline-flex items-center gap-1.5 text-sm text-ochre-deep hover:underline">
+                      <Mail className="size-3.5" aria-hidden="true" />
+                      {inquiry.email}
+                    </a>
+                    <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">{inquiry.message || "No message included."}</p>
+                    {inquiry.details && Object.keys(inquiry.details).length > 0 && (
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {Object.entries(inquiry.details).map(([key, value]) => (String(value) ? key + ": " + String(value) : "")).filter(Boolean).join(", ")}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Empty>No enquiries yet.</Empty>
+            )}
+          </Panel>
+          <Panel title="Recent searches">
+            {recentSearches.length ? (
+              <ul className="divide-y text-sm">
+                {recentSearches.map((query, i) => <li key={query + "-" + i} className="py-2.5">{query}</li>)}
+              </ul>
+            ) : (
+              <Empty>Searches will appear here as visitors browse.</Empty>
+            )}
+            <p className="mt-4 border-t pt-4 text-sm text-muted-foreground">
+              <span className="font-mono text-foreground">{recentViews}</span> artwork views in the last 30 days
+            </p>
+          </Panel>
         </div>
-        <div className="panel">
-          <h2>Recent searches</h2>
-          {recentSearches.length
-            ? <ul className="search-activity">{recentSearches.map((query, i) => <li key={query + "-" + i}>{query}</li>)}</ul>
-            : <p className="prose">Collection searches will appear here as visitors browse.</p>}
-        </div>
       </div>
+    </div>
+  );
+}
+
+function Stat({ value, label, highlight = false }: { value: number; label: string; highlight?: boolean }) {
+  return (
+    <div className={"rounded-xl border px-5 py-4 " + (highlight ? "border-ochre/50 bg-ochre/10" : "bg-card")}>
+      <div className="font-mono text-2xl">{value}</div>
+      <div className="mt-1 text-sm text-muted-foreground">{label}</div>
+    </div>
+  );
+}
+
+function Panel({ title, count, children }: { title: string; count?: number; children: React.ReactNode }) {
+  return (
+    <section className="rounded-xl border bg-card p-5 sm:p-7">
+      <h2 className="mb-5 text-2xl">
+        {title}
+        {count !== undefined && <span className="ml-2 font-mono text-base text-muted-foreground">{count}</span>}
+      </h2>
+      {children}
     </section>
   );
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="text-sm text-muted-foreground">{children}</p>;
 }

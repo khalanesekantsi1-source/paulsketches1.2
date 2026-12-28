@@ -1,10 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { DM_Mono, DM_Sans, Playfair_Display } from "next/font/google";
+import { Toaster } from "@/components/ui/sonner";
+import { SiteHeader } from "@/components/site/site-header";
+import { SiteFooter } from "@/components/site/site-footer";
+import { cn } from "@/lib/utils";
 import PwaRegister from "./pwa-register";
-import PwaInstallButton from "./pwa-install-button";
-import ShareWebsiteButton from "./share-website-button";
 import "./globals.css";
+
+const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-dm-sans" });
+const playfair = Playfair_Display({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-playfair" });
+const dmMono = DM_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-dm-mono" });
 
 export const metadata: Metadata = {
   title: "Paulssketches — Basotho art, shared in a living gallery",
@@ -16,7 +21,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: "Pauls Sketches",
+    title: "Paulssketches",
     statusBarStyle: "black-translucent",
   },
   openGraph: {
@@ -32,61 +37,15 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-async function SiteHeader() {
-  const db = await createClient();
-  let isAdmin = false;
-  if (db) {
-    const { data: { user } } = await db.auth.getUser();
-    if (user) {
-      const { data: profile } = await db.from("profiles").select("role").eq("id", user.id).maybeSingle();
-      isAdmin = profile?.role === "admin";
-    }
-  }
-  return (
-    <header className="site-header">
-      <Link className="wordmark" href="/" aria-label="Paulssketches home">PAULS<span>SKETCHES</span></Link>
-      <nav aria-label="Main navigation">
-        <Link className="nav-gallery" href="/gallery">3D Gallery</Link>
-        <Link href="/community.html">Community</Link>
-        <Link href="/discover">Discover</Link>
-        <Link href="/artists">Artists</Link>
-      </nav>
-      <div className="header-actions">
-        <PwaInstallButton />
-        {isAdmin ? (
-          <>
-            <Link className="header-cta header-cta-secondary" href="/studio">Artist Studio <span>↗</span></Link>
-            <Link className="header-cta" href="/admin">Admin Dashboard <span>↗</span></Link>
-          </>
-        ) : (
-          <Link className="header-cta" href="/studio">Artist Studio <span>↗</span></Link>
-        )}
-      </div>
-    </header>
-  );
-}
-
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="preconnect" href="https://cdnjs.cloudflare.com" />
-        <link rel="preconnect" href="https://cdn.jsdelivr.net" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&display=swap" />
-      </head>
-      <body>
+    <html lang="en" data-scroll-behavior="smooth" className={cn(dmSans.variable, playfair.variable, dmMono.variable)}>
+      <body className="flex min-h-dvh flex-col">
         <PwaRegister />
         <SiteHeader />
-        <main>{children}</main>
-        <footer className="site-footer">
-          <Link className="footer-mark" href="/">PAULSSKETCHES</Link>
-          <span>For Basotho visual artists and craftspeople.</span>
-          <span>© {new Date().getFullYear()} Paulssketches</span>
-          <ShareWebsiteButton />
-          <span className="footer-credit">Created by <strong>Sekantsi Khalane</strong></span>
-        </footer>
+        <main className="flex-1">{children}</main>
+        <SiteFooter />
+        <Toaster theme="light" position="bottom-center" />
       </body>
     </html>
   );

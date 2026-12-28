@@ -1,7 +1,12 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { Check } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
@@ -119,92 +124,109 @@ export default function SignInPage() {
     }
   }
 
+  const signin = mode === "signin";
+
   return (
-    <section className="page-shell">
-      <div className="form-card">
-        <div className="section-kicker">Basotho artist access</div>
-        <h1>{mode === "signin" ? "Welcome back." : "Make a space for your work."}</h1>
-        <p>
-          {mode === "signin"
-            ? "Sign in to manage your artworks, artist profile and enquiries."
-            : "Create an account for your visual art or craft practice. Public profiles and artworks require gallery admin approval."}
+    <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-12 sm:px-8 md:py-20 lg:grid-cols-[1fr_440px] lg:items-center">
+      <div className="max-w-lg">
+        <h1 className="text-4xl leading-[1.05] tracking-tight sm:text-5xl md:text-6xl">
+          {signin ? "Welcome back" : "Make a space for your work"}
+        </h1>
+        <p className="mt-5 text-lg leading-relaxed text-muted-foreground">
+          {signin
+            ? "Sign in to manage your artworks, your artist profile and the enquiries people send you."
+            : "Create an account for your visual art or craft practice. The gallery reviews every new profile before it goes public."}
         </p>
+        <ul className="mt-8 hidden space-y-3 text-sm text-muted-foreground lg:block">
+          <li className="flex gap-3"><Check className="mt-0.5 size-4 shrink-0 text-ochre" aria-hidden="true" />Show your work in the 3D gallery and the collection</li>
+          <li className="flex gap-3"><Check className="mt-0.5 size-4 shrink-0 text-ochre" aria-hidden="true" />Receive enquiries from buyers directly</li>
+          <li className="flex gap-3"><Check className="mt-0.5 size-4 shrink-0 text-ochre" aria-hidden="true" />Your email address is never shown publicly</li>
+        </ul>
+      </div>
+
+      <div className="rounded-2xl border bg-card p-6 shadow-[0_18px_50px_#29251d0f] sm:p-8">
+        <Tabs
+          value={mode}
+          onValueChange={(value) => {
+            setMode(value as "signin" | "signup");
+            setMessage("");
+          }}
+        >
+          <TabsList className="mb-6 grid h-10 w-full grid-cols-2">
+            <TabsTrigger value="signin">Sign in</TabsTrigger>
+            <TabsTrigger value="signup">Create account</TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         <form onSubmit={submit}>
-          {mode === "signup" && (
-            <div className="form-field">
-              <label htmlFor="name">Artist or studio name</label>
-              <input
-                id="name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
+          <FieldGroup>
+            {!signin && (
+              <Field>
+                <FieldLabel htmlFor="name">Artist or studio name</FieldLabel>
+                <Input
+                  id="name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  required
+                  minLength={2}
+                  autoComplete="name"
+                  className="h-10"
+                />
+              </Field>
+            )}
+
+            <Field>
+              <FieldLabel htmlFor="email">Email address</FieldLabel>
+              <Input
+                id="email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
                 required
-                minLength={2}
+                className="h-10"
               />
-            </div>
-          )}
+            </Field>
 
-          <div className="form-field">
-            <label htmlFor="email">Email address</label>
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
-          </div>
+            <Field>
+              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <Input
+                id="password"
+                type="password"
+                autoComplete={signin ? "current-password" : "new-password"}
+                minLength={8}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+                className="h-10"
+              />
+              {!signin && <FieldDescription>At least 8 characters.</FieldDescription>}
+            </Field>
 
-          <div className="form-field">
-            <label htmlFor="password">Password</label>
-            <input
-              id="password"
-              type="password"
-              autoComplete={mode === "signin" ? "current-password" : "new-password"}
-              minLength={8}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
-          </div>
+            {message && (
+              <p className="rounded-lg border bg-paper px-4 py-3 text-sm leading-relaxed" role="status">
+                {message}
+              </p>
+            )}
 
-          {message && <p className="form-message" role="status">{message}</p>}
+            <Button type="submit" size="lg" disabled={busy} className="w-full">
+              {busy ? "Please wait…" : signin ? "Sign in" : "Create account"}
+            </Button>
 
-          <button className="button form-submit" disabled={busy}>
-            {busy ? "Please wait…" : mode === "signin" ? "Sign in ↗" : "Create account ↗"}
-          </button>
-
-          {mode === "signup" && (
-            <button
-              type="button"
-              className="text-link"
-              disabled={busy || !email || resendCooldown > 0}
-              onClick={resendConfirmation}
-            >
-              {resendCooldown > 0
-                ? `Try resend again in ${resendCooldown}s`
-                : "Resend confirmation email"}
-            </button>
-          )}
+            {!signin && (
+              <Button
+                type="button"
+                variant="link"
+                disabled={busy || !email || resendCooldown > 0}
+                onClick={resendConfirmation}
+                className="self-center"
+              >
+                {resendCooldown > 0 ? `Resend available in ${resendCooldown}s` : "Resend confirmation email"}
+              </Button>
+            )}
+          </FieldGroup>
         </form>
-
-        <p>
-          {mode === "signin" ? "New to Paulssketches?" : "Already have an account?"}{" "}
-          <button
-            type="button"
-            className="text-link"
-            style={{ background: "none", border: 0, cursor: "pointer" }}
-            onClick={() => {
-              setMode(mode === "signin" ? "signup" : "signin");
-              setMessage("");
-            }}
-          >
-            {mode === "signin" ? "Create an account" : "Sign in"}
-          </button>
-        </p>
-        <p className="mono">For Basotho artists and craftspeople across disciplines. Your email stays private.</p>
       </div>
-    </section>
+    </div>
   );
 }

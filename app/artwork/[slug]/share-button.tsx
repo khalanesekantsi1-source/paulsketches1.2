@@ -1,21 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { Share2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 
 export default function ShareButton({ title }: { title: string }) {
-  const [message, setMessage] = useState("");
-
   async function share() {
     const url = window.location.href;
-    const shareData = { title: title + " | Pauls Sketches", text: "Discover this artwork on Pauls Sketches.", url };
+    const shareData = { title: title + " | Paulssketches", text: "Discover this artwork on Paulssketches.", url };
 
     if (navigator.share) {
       try {
         await navigator.share(shareData);
-        setMessage("Share sheet opened.");
       } catch (error) {
         if (error instanceof Error && error.name !== "AbortError") {
-          setMessage("Sharing is unavailable in this browser. Copy the page address to share it.");
+          toast.error("Sharing isn’t available in this browser", { description: "Copy the page address to share it." });
         }
       }
       return;
@@ -23,16 +22,16 @@ export default function ShareButton({ title }: { title: string }) {
 
     try {
       await navigator.clipboard.writeText(url);
-      setMessage("Artwork link copied. Paste it into a message to share.");
+      toast.success("Artwork link copied");
     } catch {
-      setMessage("Copy the page address from your browser to share this artwork.");
+      toast("Copy the page address from your browser to share this artwork.");
     }
   }
 
   return (
-    <div>
-      <button type="button" className="button secondary" onClick={share}>Share artwork ↗</button>
-      {message && <p className="form-message" role="status">{message}</p>}
-    </div>
+    <Button type="button" variant="outline" onClick={share}>
+      <Share2 data-icon="inline-start" />
+      Share
+    </Button>
   );
 }

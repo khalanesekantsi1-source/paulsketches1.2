@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft, Globe, MapPin } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { PageShell } from "@/components/site/page-intro";
+import { ArtistInitials } from "@/components/site/artist-initials";
+import { ArtworkCard } from "@/components/site/artwork-card";
+import { ArrowLink } from "@/components/site/arrow-link";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 
 type PageProps = { params: Promise<{ id: string }> };
-
-function initials(name: string) {
-  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase() || "A";
-}
 
 export default async function ArtistPage({ params }: PageProps) {
   const { id } = await params;
@@ -15,7 +18,7 @@ export default async function ArtistPage({ params }: PageProps) {
 
   const { data: artist } = await db
     .from("profiles")
-    .select("id,display_name,bio,district,mediums,art_forms,website,instagram,avatar_path,profile_theme,role")
+    .select("id,display_name,bio,district,mediums,art_forms,website,instagram,avatar_path,role")
     .eq("id", id)
     .in("role", ["artist", "admin"])
     .eq("approved", true)
@@ -25,93 +28,117 @@ export default async function ArtistPage({ params }: PageProps) {
 
   const { data: works } = await db
     .from("artworks")
-    .select("id,title,slug,category,medium,description,thumb_path,image_path,artist_credit,artist_id,credited_profile_id,status,price_amount,currency,width_cm,height_cm,year_created,materials,technique,created_at")
+    .select("id,title,slug,category,medium,thumb_path,image_path,artist_credit,artist_id,credited_profile_id,status,price_amount,currency,created_at")
     .eq("published", true)
     .or("artist_id.eq." + id + ",credited_profile_id.eq." + id)
     .order("created_at", { ascending: false })
     .limit(60);
 
   const name = artist.display_name || "Independent artist";
-  const creditedWorks = (works || []).filter((work) =>
+  const pieces = (works || []).filter((work) =>
     work.credited_profile_id === id ||
     (work.artist_credit || "").trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase() ||
     (work.artist_id === id && !(work.artist_credit || "").trim())
   );
-  const pieces = creditedWorks.map((work) => ({
-    ...work,
-    image: work.thumb_path || work.image_path
-      ? db.storage.from("artworks").getPublicUrl(work.thumb_path || work.image_path).data.publicUrl
-      : null,
-  }));
-  const forms = [...new Set([...(artist.art_forms || []), ...(artist.mediums || [])])];
+  const forms = [...new Set([...(artist.art_forms || []), ...(artist.mediums || [])])] as string[];
+  const place = artist.district ? artist.district + ", Lesotho" : "Lesotho";
 
   return (
-    <section className={"artist-profile-page artist-theme-" + (["violet","midnight","paper","forest"].includes(artist.profile_theme || "") ? artist.profile_theme : "violet")}>
-      <div className="artist-profile-hero">
-        <div className="artist-profile-cover" aria-hidden="true">
-          <span className="artist-cover-caption">PAULSSKETCHES · BASOTHO CREATIVE DIRECTORY</span>
-          <span className="artist-cover-index">PROFILE / {id.slice(0, 6).toUpperCase()}</span>
-        </div>
-        <div className="artist-profile-heading">
-          <div className="artist-avatar" aria-label={name + " profile initials"}>{initials(name)}</div>
-          <div className="artist-profile-title">
-            <span className="artist-approved-label"><span aria-hidden="true">✓</span> Approved artist{artist.role === "admin" ? " · Platform admin" : ""}</span>
-            <h1>{name}</h1>
-            <p>{forms.slice(0, 3).join(" · ") || "Basotho independent artist"}{artist.district ? " · " + artist.district + ", Lesotho" : " · Lesotho"}</p>
-          </div>
-          <div className="artist-profile-actions">
-            <Link className="button" href="#artist-works">Explore artworks <span aria-hidden="true">↗</span></Link>
-            <Link className="button secondary" href="/artists">All artists</Link>
-          </div>
-        </div>
-        <div className="artist-profile-stats" aria-label="Artist profile statistics">
-          <div><strong>{pieces.length}</strong><span>Published works</span></div>
-          <div><strong>{forms.length}</strong><span>Art forms & mediums</span></div>
-          <div><strong>{artist.district || "Lesotho"}</strong><span>Based in</span></div>
-        </div>
-      </div>
+    <PageShell>
+      <Link href="/artists" className="mb-10 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        All artists
+      </Link>
 
-      <div className="artist-profile-layout">
-        <main className="artist-profile-main" id="artist-works">
-          <div className="artist-section-heading">
-            <div><span className="section-kicker">The portfolio</span><h2>Selected works</h2></div>
-            <span className="artist-work-count">{pieces.length} {pieces.length === 1 ? "piece" : "pieces"}</span>
+      <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
+            <ArtistInitials name={name} className="size-24 text-4xl" />
+            <div>
+              <h1 className="text-5xl leading-none tracking-tight md:text-6xl">{name}</h1>
+              <p className="mt-3 flex items-center gap-1.5 text-muted-foreground">
+                <MapPin className="size-4" aria-hidden="true" />
+                {place}
+              </p>
+            </div>
           </div>
+
+          <Separator className="my-10" />
+
+          <div className="mb-8 flex items-baseline justify-between gap-4">
+            <h2 className="text-3xl">Work</h2>
+            <span className="font-mono text-sm text-muted-foreground">
+              {pieces.length} {pieces.length === 1 ? "piece" : "pieces"}
+            </span>
+          </div>
+
           {pieces.length ? (
-            <div className="artist-work-grid">
-              {pieces.map((work) => (
-                <article className="artist-work-card" key={work.id}>
-                  <Link className="artist-work-image" href={"/artwork/" + work.slug}>
-                    {work.image ? <img src={work.image} alt={work.title} loading="lazy" /> : <span className="artist-work-placeholder">Original work</span>}
-                    <span className="artist-work-open">View piece ↗</span>
-                  </Link>
-                  <div className="artist-work-meta">
-                    <div><h3><Link href={"/artwork/" + work.slug}>{work.title}</Link></h3><p>{work.category}{work.medium ? " · " + work.medium : ""}</p></div>
-                    <span className="artist-work-price">{work.status === "sold" ? "Sold" : work.status === "reserved" ? "Reserved" : work.price_amount != null ? (work.currency || "LSL") + " " + Number(work.price_amount).toLocaleString("en") : "Enquire"}</span>
-                  </div>
-                </article>
-              ))}
+            <div className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 xl:grid-cols-3">
+              {pieces.map((work) => {
+                const path = work.thumb_path || work.image_path;
+                return (
+                  <ArtworkCard
+                    key={work.id}
+                    work={{
+                      id: work.id,
+                      slug: work.slug,
+                      title: work.title,
+                      image: path ? db.storage.from("artworks").getPublicUrl(path).data.publicUrl : null,
+                      detail: [work.category, work.medium].filter(Boolean).join(", "),
+                      status: work.status,
+                      price:
+                        work.status === "available" && work.price_amount != null
+                          ? (work.currency || "LSL") + " " + Number(work.price_amount).toLocaleString("en")
+                          : null,
+                    }}
+                  />
+                );
+              })}
             </div>
           ) : (
-            <div className="artist-profile-empty"><span className="section-kicker">Portfolio in progress</span><h3>New work is on its way.</h3><p>Published artworks from this artist will appear here once they have been approved for the gallery.</p></div>
-          )}
-        </main>
-
-        <aside className="artist-profile-sidebar">
-          <section className="artist-about-panel">
-            <span className="section-kicker">The artist</span>
-            <h2>About {name}</h2>
-            <p className="artist-bio">{artist.bio || "An independent creative voice contributing to the growing Basotho art community."}</p>
-            {artist.district && <div className="artist-detail-row"><span>Based in</span><strong>{artist.district}, Lesotho</strong></div>}
-            {forms.length > 0 && <div className="artist-tags-block"><span className="artist-detail-label">Art forms & mediums</span><div className="artist-tags">{forms.map((form) => <span key={form}>{form}</span>)}</div></div>}
-            <div className="artist-social-links">
-              {artist.website && <a href={artist.website} target="_blank" rel="noreferrer">Website <span aria-hidden="true">↗</span></a>}
-              {artist.instagram && <a href={artist.instagram} target="_blank" rel="noreferrer">Instagram <span aria-hidden="true">↗</span></a>}
+            <div className="rounded-xl border border-dashed border-input bg-card/60 px-6 py-14 text-center">
+              <p className="font-heading text-2xl">No published work yet</p>
+              <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
+                Pieces appear here once the gallery has reviewed and placed them.
+              </p>
             </div>
+          )}
+        </div>
+
+        <aside className="flex flex-col gap-6 lg:sticky lg:top-24 lg:self-start">
+          <section className="rounded-xl border bg-card p-6">
+            <h2 className="text-2xl">About</h2>
+            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+              {artist.bio || name + " hasn’t added a biography yet."}
+            </p>
+            {forms.length > 0 && (
+              <>
+                <h3 className="mt-6 mb-3 font-sans text-sm font-semibold">Works in</h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {forms.map((form) => <Badge key={form} variant="outline">{form}</Badge>)}
+                </div>
+              </>
+            )}
+            {(artist.website || artist.instagram) && (
+              <div className="mt-6 flex flex-col gap-3 border-t pt-5">
+                {artist.website && (
+                  <ArrowLink href={artist.website} external className="self-start">
+                    <Globe className="size-3.5" aria-hidden="true" />
+                    Website
+                  </ArrowLink>
+                )}
+                {artist.instagram && (
+                  <ArrowLink href={artist.instagram} external className="self-start">Instagram</ArrowLink>
+                )}
+              </div>
+            )}
           </section>
-          <div className="artist-profile-note"><span className="section-kicker">Paulssketches</span><p>A platform for Basotho artists, makers and creative voices.</p><Link href="/discover" className="text-link">Discover the collection ↗</Link></div>
+          <section className="rounded-xl bg-highland p-6 text-paper">
+            <p className="font-heading text-xl leading-snug">Interested in a piece or a commission?</p>
+            <p className="mt-2 text-sm text-paper/75">Open any artwork to send {name} an enquiry.</p>
+          </section>
         </aside>
       </div>
-    </section>
+    </PageShell>
   );
 }
