@@ -182,8 +182,6 @@ export default function AdminClient({
       {message && <p className="form-message" role="status">{message}</p>}
       {publishedNotice && <p className="form-message" role="status">{publishedNotice.title} is in {publishedNotice.room === 0 ? "the corridor" : "Room " + ["", "I", "II", "III"][publishedNotice.room]}, frame {publishedNotice.slot === null ? "—" : publishedNotice.slot + 1}. <Link className="text-link" href={"/gallery#piece=" + encodeURIComponent(publishedNotice.slug)}>Open this piece in the 3D gallery ↗</Link></p>}
       <div className="admin-section-label">Platform overview</div>
-      <div className="admin-section-label">Platform overview</div>
-      <div className="admin-section-label">Platform overview</div>
       <div className="activity-strip">
         <div><b>{stats.publishedArtworks}</b><span>Published artworks</span></div>
         <div><b>{stats.approvedArtists}</b><span>Approved artists</span></div>
@@ -268,7 +266,6 @@ export default function AdminClient({
             <Link className="text-link" href={"/gallery#piece=" + encodeURIComponent(work.slug)}>Open in 3D gallery ↗</Link>
           </div>
         )) : <p className="prose">Published artworks will appear here with a direct link to their gallery location.</p>}
-      </div>
       </div>
       <div id="community-review" className="admin-review-section"><div className="admin-section-label">Community submissions · moderation queue</div><CommunityModerationClient posts={communityPosts} loadError="" /></div>
       <div className="dashboard-grid admin-lower-grid">
