@@ -66,15 +66,14 @@ Add the two public Supabase values to the Vercel project's Development, Preview 
 
 The `staging` branch runs at https://paulsketches.dartcloud.tech, in Docker on our own server behind a Cloudflare tunnel. `main` stays on Vercel.
 
-To update it, start Docker, check out `staging`, and run:
+Every push to `staging` updates it, in about five minutes. GitHub runs the tests, builds the image, checks that it starts and stores it (`.github/workflows/staging.yml`). The server looks for a new image every two minutes, and goes back to the one before if it doesn't come up healthy (`deploy/staging/update.sh`). Pull requests only run the tests.
 
-```bash
-STAGING_SSH=user@server deploy/staging/deploy.sh
-```
-
+- To see what the server did: `journalctl -u paulssketches-staging.service`
+- Changes to the files in `deploy/staging` have to be copied to the server by hand: `update.sh` and `compose.yaml` go in `/opt/paulssketches-staging`, the timer and service in `/etc/systemd/system`.
+- To put up a version without GitHub, start Docker and run `STAGING_SSH=user@server deploy/staging/deploy.sh`. The next push replaces it.
 - It uses the live database, so uploads, enquiries and views there are real. Search engines are told to keep away.
 - The first time on a server, put `TUNNEL_TOKEN=...` in `/opt/paulssketches-staging/tunnel.env`. The token is on the tunnel's page in Cloudflare.
-- To go back to the version before, run this on the server: `docker tag paulssketches:previous paulssketches:staging && cd /opt/paulssketches-staging && docker compose up -d`
+- To go back to an older version, revert the commit and push. In a hurry, run this on the server: `docker tag paulssketches:previous paulssketches:staging && cd /opt/paulssketches-staging && docker compose up -d`
 
 ## Photos
 
