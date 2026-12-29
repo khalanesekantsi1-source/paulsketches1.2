@@ -1,5 +1,5 @@
 [Unit]
-Description=Look for a new Paulssketches staging image
+Description=Look for a new Paulssketches %i image
 
 [Timer]
 OnBootSec=2min

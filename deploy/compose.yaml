@@ -1,0 +1,40 @@
+# The site on our server: main and staging, side by side. Only the tunnel can reach them: no ports are opened, and the
+# limits keep them from crowding out what else runs there.
+name: paulssketches
+
+x-common: &common
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+x-site: &site
+  <<: *common
+  pull_policy: never
+  init: true
+  mem_limit: 1g
+  pids_limit: 200
+
+services:
+  main:
+    <<: *site
+    image: paulssketches:main
+    cpus: 1.5
+    networks: { default: { aliases: [web] } } # the tunnel's name for it: http://web:3000
+
+  staging:
+    <<: *site
+    image: paulssketches:staging
+    cpus: 0.75
+
+  # Doesn't wait for the sites, so that one being down never takes the other away.
+  tunnel:
+    <<: *common
+    image: cloudflare/cloudflared:2026.12.2
+    command: tunnel --no-autoupdate run
+    env_file: tunnel.env # TUNNEL_TOKEN, kept on the server only
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 100

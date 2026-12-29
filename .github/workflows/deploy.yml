@@ -1,12 +1,12 @@
-name: Staging
+name: Deploy
 
-# Tests every pull request and every push to staging. A push also builds the site's image, checks that it starts, and
-# stores it on GitHub. The staging server looks for a new image every two minutes (deploy/staging/update.sh), so no login
-# to the server is kept here. The live site isn't touched: Vercel deploys main.
+# Tests every pull request and every push to main and staging. A push also builds the site's image, checks that it starts,
+# and stores it on GitHub. Our server looks for new images every two minutes (deploy/update.sh), so no login to it is kept
+# here. main becomes https://paulsketches.dartcloud.tech, and staging https://staging.paulsketches.dartcloud.tech.
 
 on:
   push:
-    branches: [staging]
+    branches: [main, staging]
   pull_request:
 
 permissions:
@@ -14,7 +14,7 @@ permissions:
 
 # A newer push replaces an older one that is still building, so an older image never lands on top.
 concurrency:
-  group: staging-${{ github.ref }}
+  group: deploy-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -43,6 +43,9 @@ jobs:
       packages: write
     env:
       IMAGE: ghcr.io/${{ github.repository_owner }}/paulssketches
+      SITE: ${{ github.ref_name }}
+      SITE_URL: ${{ github.ref_name == 'main' && 'https://paulsketches.dartcloud.tech' || 'https://staging.paulsketches.dartcloud.tech' }}
+      STAGING: ${{ github.ref_name == 'staging' && '1' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,16 +57,16 @@ jobs:
         run: |
           : "${NEXT_PUBLIC_SUPABASE_URL:?Add it to the Actions secrets}"
           : "${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:?Add it to the Actions secrets}"
-          docker build -t "$IMAGE:sha-${GITHUB_SHA:0:7}" \
+          docker build -t "$IMAGE:$SITE-${GITHUB_SHA:0:7}" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --build-arg NEXT_PUBLIC_SUPABASE_URL \
             --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
-            --build-arg SITE_URL=https://paulsketches.dartcloud.tech \
-            --build-arg STAGING=1 .
+            --build-arg SITE_URL \
+            --build-arg STAGING .
       - name: Check that it starts
         run: |
-          docker run -d --name site -p 127.0.0.1:3000:3000 "$IMAGE:sha-${GITHUB_SHA:0:7}"
+          docker run -d --name site -p 127.0.0.1:3000:3000 "$IMAGE:$SITE-${GITHUB_SHA:0:7}"
           curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:3000/health || { docker logs site; exit 1; }
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -72,6 +75,6 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Store
         run: |
-          docker tag "$IMAGE:sha-${GITHUB_SHA:0:7}" "$IMAGE:staging"
-          docker push "$IMAGE:sha-${GITHUB_SHA:0:7}"
-          docker push "$IMAGE:staging"
+          docker tag "$IMAGE:$SITE-${GITHUB_SHA:0:7}" "$IMAGE:$SITE"
+          docker push "$IMAGE:$SITE-${GITHUB_SHA:0:7}"
+          docker push "$IMAGE:$SITE"

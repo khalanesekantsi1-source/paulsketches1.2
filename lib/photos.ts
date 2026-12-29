@@ -1,4 +1,4 @@
-/** Any address on the domain works, even while the staging site there is down. */
+/** Any address on the domain works, even while the site there is down. */
 const RESIZER = "https://paulsketches.dartcloud.tech/cdn-cgi/image";
 
 /**

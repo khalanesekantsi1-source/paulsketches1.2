@@ -2,10 +2,10 @@ import { expect, test } from "vitest";
 import { isBot, isCounted, lesothoDay, sectionOf } from "./audience";
 
 test("only the real site's addresses count towards the numbers", () => {
-  const hosts = "paulsketches12.vercel.app,example.com";
+  const hosts = "paulsketches.dartcloud.tech,example.com";
   expect(isCounted("example.com", hosts)).toBe(true);
   expect(isCounted("example.com:443", hosts)).toBe(true);
-  expect(isCounted("paulsketches.dartcloud.tech", hosts)).toBe(false);
+  expect(isCounted("staging.paulsketches.dartcloud.tech", hosts)).toBe(false);
   expect(isCounted("localhost", hosts)).toBe(false);
   // Staging is built with none.
   expect(isCounted("", "")).toBe(false);

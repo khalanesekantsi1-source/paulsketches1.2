@@ -1,9 +1,9 @@
 [Unit]
-Description=Update the Paulssketches staging site
+Description=Update the Paulssketches %i site
 After=docker.service network-online.target
 Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/opt/paulssketches-staging/update.sh
+ExecStart=/opt/paulssketches/update.sh %i
 TimeoutStartSec=15min

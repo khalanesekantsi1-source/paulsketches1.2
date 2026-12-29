@@ -2,15 +2,11 @@ import { join } from "node:path";
 import type { NextConfig } from "next";
 import { assetVersion } from "./lib/gallery/asset-version";
 
-/** Where this copy of the site lives. On Vercel that is its main address, so a domain added there is picked up by itself. */
-const SITE_URL =
-  process.env.SITE_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL : "https://paulsketches12.vercel.app");
+/** Where this copy of the site lives. */
+const SITE_URL = process.env.SITE_URL || "https://paulsketches.dartcloud.tech";
 
 /** Where visits are counted for the admin dashboard. Staging shares the database, so it counts none. */
-const COUNTED_HOSTS = process.env.STAGING
-  ? ""
-  : [new URL(SITE_URL).hostname, "paulsketches12.vercel.app", "paulsketches12-pauls-sketches.vercel.app"].join(",");
+const COUNTED_HOSTS = process.env.STAGING ? "" : new URL(SITE_URL).hostname;
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -37,8 +33,8 @@ const nextConfig: NextConfig = {
   redirects: async () => [
     // Where the community page used to be.
     { source: "/community.html", destination: "/community", permanent: true },
-    // Vercel does this by itself. Behind the staging tunnel, nothing else does.
-    ...(process.env.STAGING
+    // Behind the tunnel to our server, nothing else does this.
+    ...(process.env.STANDALONE
       ? [{ source: "/:path*", has: [{ type: "header" as const, key: "x-forwarded-proto", value: "http" }], destination: SITE_URL + "/:path*", permanent: false }]
       : []),
   ],

@@ -6,7 +6,7 @@ A Next.js App Router platform for original art, independent artist profiles and 
 
 - Next.js App Router + React + TypeScript
 - Supabase Auth, Postgres, Row Level Security and Storage
-- Vercel preview and production deployment
+- Docker on our own server, behind a Cloudflare tunnel (see [Deploying](#deploying))
 
 ## Local setup
 
@@ -17,7 +17,7 @@ A Next.js App Router platform for original art, independent artist profiles and 
    - `NEXT_PUBLIC_SUPABASE_URL` — Supabase project URL.
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — Supabase publishable key (or legacy anon key).
 5. Apply SQL migrations in `supabase/migrations` using the Supabase SQL Editor, in filename order.
-6. In Supabase Auth, enable email/password sign-up and configure the site URL and redirect URLs for localhost and your Vercel domain.
+6. In Supabase Auth, enable email/password sign-up and configure the site URL and redirect URLs for localhost and the addresses under [Deploying](#deploying), each with `/auth/callback`.
 7. Run `npm run dev`; run `npm run build` before launch.
 
 ## Supabase setup
@@ -39,9 +39,9 @@ where id = '<YOUR AUTH USER UUID>';
 
 Approve artist profiles from `/admin`. Artists can manage their profile and upload draft artwork after approval.
 
-## Vercel environment
+## Keys
 
-Add the two public Supabase values to the Vercel project's Development, Preview and Production environments. Do not add a Supabase `service_role` key to any `NEXT_PUBLIC_*` variable or client-side code. Redeploy after adding the variables.
+The two public Supabase values are in the repository's Actions secrets, and go into the images GitHub builds. Do not add a Supabase `service_role` key to any `NEXT_PUBLIC_*` variable or client-side code.
 
 ## Routes
 
@@ -62,19 +62,23 @@ Add the two public Supabase values to the Vercel project's Development, Preview 
 - Artist role and approval fields are protected by a database trigger; only an administrator can change them.
 - Do not treat the standalone legacy gallery's browser-only demo password as production authentication.
 
-## Staging
+## Deploying
 
-The `staging` branch runs at https://paulsketches.dartcloud.tech, in Docker on our own server behind a Cloudflare tunnel. `main` stays on Vercel.
+| Branch | Address |
+|---|---|
+| `main` | https://paulsketches.dartcloud.tech, the live site |
+| `staging` | https://staging.paulsketches.dartcloud.tech, to try things out |
 
-Every push to `staging` updates it, in about five minutes. GitHub runs the tests, builds the image, checks that it starts and stores it (`.github/workflows/staging.yml`). The server looks for a new image every two minutes, and goes back to the one before if it doesn't come up healthy (`deploy/staging/update.sh`). Pull requests only run the tests.
+Both run in Docker on our own server, behind one Cloudflare tunnel. Every push updates its site in about five minutes. GitHub runs the tests, builds the image, checks that it starts and stores it (`.github/workflows/deploy.yml`). The server looks for new images every two minutes, and goes back to the one before if one doesn't come up healthy (`deploy/update.sh`). Pull requests only run the tests.
 
-- To see what the server did: `journalctl -u paulssketches-staging.service`
-- Changes to the files in `deploy/staging` have to be copied to the server by hand: `update.sh` and `compose.yaml` go in `/opt/paulssketches-staging`, the timer and service in `/etc/systemd/system`.
-- To put up a version without GitHub, start Docker and run `STAGING_SSH=user@server deploy/staging/deploy.sh`. The next push replaces it.
-- It uses the live database, so uploads, enquiries and views there are real. Search engines are told to keep away.
-- The first time on a server, put `TUNNEL_TOKEN=...` in `/opt/paulssketches-staging/tunnel.env`. The token is on the tunnel's page in Cloudflare.
-- To go back to an older version, revert the commit and push. In a hurry, run this on the server: `docker tag paulssketches:previous paulssketches:staging && cd /opt/paulssketches-staging && docker compose up -d`
+- To put staging's work on the live site, merge `staging` into `main` and push.
+- To see what the server did: `journalctl -u paulssketches@main.service` (or `@staging`).
+- To go back to an older version, revert the commit and push. In a hurry, run this on the server: `docker tag paulssketches:main-previous paulssketches:main && cd /opt/paulssketches && docker compose up -d --no-deps main`
+- To put up a version without GitHub, start Docker and run `SERVER=user@server deploy/deploy.sh main`. The next push replaces it.
+- Changes to the files in `deploy` have to be copied by hand: `update.sh` and `compose.yaml` go in `/opt/paulssketches` on the server, and the timer and service in `/etc/systemd/system`. `staging-worker.js` is the Cloudflare Worker `paulsketches-staging`, which passes staging's address on to the tunnel; the file says why it's needed.
+- The first time on a server, put `TUNNEL_TOKEN=...` in `/opt/paulssketches/tunnel.env` (the token is on the tunnel's page in Cloudflare), then run `systemctl enable --now paulssketches@main.timer paulssketches@staging.timer`, and `docker compose up -d` once both images are there.
+- Staging uses the live database, so uploads and enquiries there are real. Visits aren't counted, and search engines are told to keep away.
 
 ## Photos
 
-Uploaded photos are resized by Cloudflare, through `lib/photos.ts` and the `Photo` component. This works from every copy of the site, Vercel included. If a photo can't be resized, the original is shown.
+Uploaded photos are resized by Cloudflare, through `lib/photos.ts` and the `Photo` component. This works from every copy of the site. If a photo can't be resized, the original is shown.

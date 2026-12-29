@@ -1,4 +1,4 @@
-# The site as one small image. Vercel doesn't use this; the staging server does.
+# The site as one small image. Our server runs one for main and one for staging.
 FROM node:24-slim AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 STANDALONE=1
