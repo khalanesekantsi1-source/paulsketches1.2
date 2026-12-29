@@ -1,0 +1,9 @@
+[Unit]
+Description=Look for a new Paulssketches staging image
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=2min
+
+[Install]
+WantedBy=timers.target

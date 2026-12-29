@@ -28,7 +28,9 @@ Things we want for the site that aren't done yet. Take a line out when it's fini
 - Try the whole site on a real phone: walking, double-tapping doorways, music and speed.
 - **Email links from staging.** Add `https://paulssketches.dartcloud.tech/auth/callback` to the allowed redirect addresses in
   Supabase, or confirming an account made on staging leads to the live site.
-- **Update staging by itself on every push.** Needs the owner of the GitHub repository to add the server's login.
+- **Update staging by itself on every push.** The workflow (`.github/workflows/staging.yml`) and the server's script
+  (`deploy/staging/update.sh`) are written. Still to do: add the two `NEXT_PUBLIC_SUPABASE_` values to the repository's Actions
+  secrets, push `staging`, and turn on the timer on the server.
 - Decide whether to delete the old gallery, `public/gallery-experience.html`. It's being kept for now.
 
 ## Tidying up

@@ -1,0 +1,2 @@
+# Scripts run on Linux, which refuses Windows line endings.
+*.sh text eol=lf
