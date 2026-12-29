@@ -13,12 +13,6 @@ Things we want for the site that aren't done yet. Take a line out when it's fini
 - **Easels in the first view on phones.** They sit just outside the screen when you walk into a room, so you have to turn
   a little to see them.
 
-## Database, needs the project's owner
-
-- Run `supabase/migrations/20261228210000_corridor_holds_thirteen.sql`, so the corridor can hold 13 works.
-- Run `supabase/migrations/20261228210100_commission_references.sql`, so commission requests can carry reference pictures.
-- Make the new admin account an admin. It exists, but doesn't have the role yet.
-
 ## Content
 
 - **Fill Rooms I, II and III.** They stay closed on the live site until work is published into them. A room shows its first
