@@ -8,6 +8,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { InquiryForm } from "@/components/site/inquiry-form";
 import { priceLabel, sizeLabel, statusLabel } from "@/lib/artwork";
+import photoUrl from "@/lib/photos";
+import { Photo } from "@/components/site/photo";
 import { WorkImage } from "@/components/site/work-image";
 import ShareButton from "@/components/site/share-button";
 
@@ -30,7 +32,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const title = `${work.title} by ${work.artist_credit || "a Basotho artist"} | Paulssketches`;
   const description = (work.description || "Discover original Basotho artwork on Paulssketches.").slice(0, 180);
   const image = work.image_path
-    ? db.storage.from("artworks").getPublicUrl(work.image_path).data.publicUrl
+    ? photoUrl({ src: db.storage.from("artworks").getPublicUrl(work.image_path).data.publicUrl, width: 1080 })
     : undefined;
 
   return {
@@ -94,11 +96,14 @@ export default async function ArtworkPage({ params }: PageProps) {
         <figure className="flex min-h-[360px] items-center justify-center rounded-xl bg-paper-deep p-4 sm:p-10">
           {image ? (
             <WorkImage slug={work.slug}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Photo
                 src={image}
                 alt={work.title}
-                className="max-h-[75vh] w-auto max-w-full object-contain shadow-[0_18px_40px_#29251d33]"
+                width={1080}
+                height={1350}
+                sizes="(min-width: 64rem) 50vw, 90vw"
+                loading="eager"
+                className="h-auto max-h-[75vh] w-auto max-w-full object-contain shadow-[0_18px_40px_#29251d33]"
               />
             </WorkImage>
           ) : (

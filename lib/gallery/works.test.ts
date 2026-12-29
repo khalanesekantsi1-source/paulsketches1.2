@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, expect, test, vi } from "vitest";
-import { imageUrl, loadWorks, toWork, withNews } from "./works";
+import photoUrl from "../photos";
+import { imageUrl, loadWorks, originalUrl, toWork, withNews } from "./works";
 
 const row = {
   id: "1", slug: "a-work", title: "A work", category: "Drawing", medium: "Pencil",
@@ -40,13 +41,14 @@ test("bad sizes and rooms are made safe", () => {
     .toMatchObject({ widthCm: null, heightCm: null, room: 0, slot: null, imagePath: null });
 });
 
-test("images go through the site's image optimiser", () => {
+test("artwork images are found by their path in storage", () => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://db.example.test");
-  expect(imageUrl("artist/my work.jpg", 1080)).toBe(
-    "/_next/image?url=" +
-      encodeURIComponent("https://db.example.test/storage/v1/object/public/artworks/artist/my%20work.jpg") +
-      "&w=1080&q=75",
-  );
+  expect(originalUrl("artist/my work.jpg")).toBe("https://db.example.test/storage/v1/object/public/artworks/artist/my%20work.jpg");
+});
+
+test("the gallery's images are resized", () => {
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://db.example.test");
+  expect(imageUrl("artist/a.jpg", 1080)).toBe(photoUrl({ src: originalUrl("artist/a.jpg"), width: 1080 }));
 });
 
 /** Answers each table query with a fixed result, however it is filtered. */

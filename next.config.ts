@@ -2,8 +2,6 @@ import { join } from "node:path";
 import type { NextConfig } from "next";
 import { assetVersion } from "./lib/gallery/asset-version";
 
-const storage = process.env.NEXT_PUBLIC_SUPABASE_URL;
-
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // For the Docker image: everything the server needs in one folder.
@@ -29,12 +27,7 @@ const nextConfig: NextConfig = {
       ? [{ source: "/:path*", has: [{ type: "header" as const, key: "x-forwarded-proto", value: "http" }], destination: process.env.SITE_URL + "/:path*", permanent: false }]
       : []),
   ],
-  // Artists upload full-size photos, which take longer than the default 7 seconds to fetch on a slow connection.
-  experimental: { imgOptTimeoutInSeconds: 30 },
-  images: {
-    formats: ["image/avif", "image/webp"],
-    remotePatterns: storage ? [new URL("/storage/v1/object/public/artworks/**", storage)] : [],
-  },
+  images: { loader: "custom", loaderFile: "./lib/photos.ts", imageSizes: [160, 320], deviceSizes: [640, 1080, 2048] },
 };
 
 export default nextConfig;

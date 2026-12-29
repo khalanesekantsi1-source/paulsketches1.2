@@ -1,9 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 import { MapPin } from "lucide-react";
 import type { Tile } from "@/lib/artists";
 import { cn } from "@/lib/utils";
 import { ArtistInitials } from "./artist-initials";
+import { Photo } from "./photo";
 import { WorkImage } from "./work-image";
 
 export type ArtistTileData = {
@@ -40,7 +40,7 @@ export function ArtistTile({ artist, tile, eager }: { artist: ArtistTileData; ti
         <div className="relative min-h-0 flex-1 overflow-hidden bg-[#e6d9c0]">
           {work ? (
             <WorkImage slug={work.slug}>
-              <Image
+              <Photo
                 src={work.image}
                 alt={`${work.title}, by ${artist.name}`}
                 fill

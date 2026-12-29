@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { sizeLabel } from "@/lib/artwork";
 import { EASEL_LEAN, type Hung, type Plan } from "@/lib/gallery/plan";
 import { useGallery } from "@/lib/gallery/store";
-import { imageUrl } from "@/lib/gallery/works";
+import { imageUrl, originalUrl } from "@/lib/gallery/works";
 import { Easel } from "./easel";
 import { FRAME_DEPTH, frameFor, frameGeometry } from "./frames";
 import { Label, type LabelLine } from "./label";
@@ -17,7 +17,7 @@ import { Shade } from "./shade";
 const SHADE = 0.45;
 const RECESS = 0.012;
 const AT_ONCE = 6;
-/** Large originals can time out the first time they are resized, so failures are tried again. */
+/** Failures are tried again, the last time with the original in case it can't be resized. */
 const RETRY_AFTER = [2000, 6000];
 /** Farther than this between press and release is a drag, not a tap. */
 export const TAP_PIXELS = 6;
@@ -59,7 +59,7 @@ function useImages(hung: Hung[]) {
     };
 
     const load = (path: string, attempt: number) => {
-      loadPicture(imageUrl(path, 1080), true).then(
+      loadPicture(attempt < RETRY_AFTER.length ? imageUrl(path, 1080) : originalUrl(path), true).then(
         (texture) => {
           if (stopped) return texture.dispose();
           texture.colorSpace = THREE.SRGBColorSpace;

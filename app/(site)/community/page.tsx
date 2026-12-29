@@ -5,6 +5,7 @@ import { ArrowLink } from "@/components/site/arrow-link";
 import { CommissionButton } from "@/components/site/commission-form";
 import { contact } from "@/components/site/nav";
 import { PageIntro, PageShell } from "@/components/site/page-intro";
+import { Photo } from "@/components/site/photo";
 import { WorkImage } from "@/components/site/work-image";
 import { createClient } from "@/lib/supabase/server";
 
@@ -67,11 +68,10 @@ export default async function CommunityPage() {
                     {works.map((work) => (
                       <li key={work.id}>
                         <Link href={"/artwork/" + work.slug} className="group flex items-center gap-5 py-4">
-                          <span className="block h-24 w-20 shrink-0 overflow-hidden rounded-md bg-paper-deep">
+                          <span className="relative block h-24 w-20 shrink-0 overflow-hidden rounded-md bg-paper-deep">
                             {work.image && (
                               <WorkImage slug={work.slug}>
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                <img src={work.image} alt="" loading="lazy" className="size-full object-cover" />
+                                <Photo src={work.image} alt="" fill sizes="5rem" className="object-cover" />
                               </WorkImage>
                             )}
                           </span>

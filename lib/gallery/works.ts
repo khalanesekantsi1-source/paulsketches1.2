@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import photoUrl from "../photos";
 import type { GalleryWork, RoomId } from "./types";
 
 const COLUMNS =
@@ -57,9 +58,10 @@ export function withNews(hung: GalleryWork[], latest: GalleryWork[]): GalleryWor
   });
 }
 
-/** An artwork image, resized and compressed by Next's image optimiser. */
-export function imageUrl(path: string, width: 1080 | 2048): string {
+/** An artwork image as the artist uploaded it. */
+export function originalUrl(path: string): string {
   const file = path.split("/").map(encodeURIComponent).join("/");
-  const source = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/artworks/${file}`;
-  return `/_next/image?url=${encodeURIComponent(source)}&w=${width}&q=75`;
+  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/artworks/${file}`;
 }
+
+export const imageUrl = (path: string, width: 1080 | 2048): string => photoUrl({ src: originalUrl(path), width });

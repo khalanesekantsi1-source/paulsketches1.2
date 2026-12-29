@@ -6,6 +6,7 @@ import { ArrowUpRight, Box, ImageIcon, LogOut, Mail, Trash2 } from "lucide-react
 import { toast } from "sonner";
 import { artForms } from "@/lib/artwork";
 import { InquiryDetails } from "@/components/site/inquiry-details";
+import { Photo } from "@/components/site/photo";
 import { createClient } from "@/lib/supabase/client";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -333,8 +334,7 @@ export default function StudioClient({ user, initialProfile, initialArtworks, in
                         <div className="flex min-w-0 flex-1 items-center gap-4">
                           <div className="size-16 shrink-0 overflow-hidden rounded-md bg-paper-deep">
                             {thumb ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img src={thumb} alt="" className="size-full object-cover" />
+                                              <Photo src={thumb} alt="" width={64} height={64} className="size-full object-cover" />
                             ) : (
                               <ImageIcon className="m-auto mt-5 size-5 text-muted-foreground" aria-hidden="true" />
                             )}
