@@ -3,17 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { AFRICA } from "@/lib/gallery/africa";
+import { MAP } from "@/lib/gallery/map";
 import { useGallery } from "@/lib/gallery/store";
 import { Sketch } from "../sketch";
 import { siteFont } from "./label";
 
 const HEIGHT = 3.15;
 /** On the front of the building, left of the entrance. */
-export const MURAL = { x: -4.95, y: 3.14, z: 0.956, width: (HEIGHT * AFRICA.width) / AFRICA.height, height: HEIGHT };
+export const MURAL = { x: -4.95, y: 3.14, z: 0.956, width: (HEIGHT * MAP.width) / MAP.height, height: HEIGHT };
 
 /** Where the name is written, as shares of the drawing's width and height. The loading screen's matches. */
-export const NAME = { left: 0.395, top: 0.23, size: 0.116 };
+export const NAME = { left: 0.475, top: 0.4, size: 0.12 };
 const SHADED = 0.4;
 const INK = 2.8;
 const FADE_SECONDS = 0.35;
@@ -23,12 +23,12 @@ async function draw() {
   await Promise.allSettled(fonts.map((font) => document.fonts.load(font)));
   const canvas = document.createElement("canvas");
   canvas.height = 1024;
-  canvas.width = Math.round((canvas.height * AFRICA.width) / AFRICA.height);
+  canvas.width = Math.round((canvas.height * MAP.width) / MAP.height);
   const context = canvas.getContext("2d")!;
   // Drawn small and enlarged, which thickens the lines enough to read from across the forecourt.
   context.scale(INK, INK);
   const width = canvas.width / INK, height = canvas.height / INK;
-  new Sketch(context, height / AFRICA.height).draw({ outline: 1, shading: SHADED, lesotho: 1 });
+  new Sketch(context, height / MAP.height).draw({ outline: 1, shading: SHADED, colour: 1 });
   const size = width * NAME.size;
   context.textBaseline = "middle";
   context.letterSpacing = `${-0.025 * size}px`;
@@ -50,7 +50,7 @@ async function draw() {
   return texture;
 }
 
-/** Africa and the gallery's name, drawn in charcoal straight onto the plaster beside the entrance. */
+/** Lesotho and the gallery's name, drawn in charcoal straight onto the plaster beside the entrance. */
 export function Mural() {
   const invalidate = useThree((state) => state.invalidate);
   const [texture, setTexture] = useState<THREE.Texture | null>(null);

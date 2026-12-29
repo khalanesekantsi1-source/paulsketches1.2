@@ -50,7 +50,7 @@ Both are made quiet in the files themselves (about -29 LUFS), because phones ign
 | gymnopedie.m4a | Satie, Gymnopédie No. 1, played by Robin Alciatore, from Musopen by way of [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg) | Public domain |
 | juni.m4a | [Juni](https://opengameart.org/content/juni) by Kistol | CC0 |
 
-The outline of Africa on the loading screen is from [Natural Earth](https://www.naturalearthdata.com), public domain.
+The outlines of Lesotho and Africa on the loading screen are from [Natural Earth](https://www.naturalearthdata.com), public domain.
 
 ## Landing stills
 

@@ -10,7 +10,7 @@ import { runSketch, type SketchSize } from "./sketch";
 import type { SketchOrder } from "./sketch.worker";
 
 const FADE_MS = 700;
-/** The finished map is seen for a moment, with Lesotho marked. */
+/** The finished map is seen for a moment, with Lesotho coloured in. */
 const FINISHED_MS = 350;
 const FLIGHT_MS = 1300;
 const LANDED_MS = 350;
@@ -75,7 +75,7 @@ function startDrawing(holder: HTMLElement, onDone: () => void): Drawing & { size
 }
 
 /**
- * Covers the page while the gallery loads, drawing Africa in charcoal, and marks Lesotho when it is done. On the landing
+ * Covers the page while the gallery loads, drawing Lesotho in charcoal, and colours it in when it is done. On the landing
  * page the drawing then goes to its place on the wall. It is part of the first page sent, so nothing is seen before it.
  */
 export function Loader({ inGallery }: { inGallery: boolean }) {
@@ -187,11 +187,11 @@ export function Loader({ inGallery }: { inGallery: boolean }) {
         aria-valuenow={percent}
         data-crossfade
         className={cn(
-          "@container relative aspect-956/1000 h-[min(68svh,92vw)] max-h-[44rem] transition-opacity duration-700 will-change-transform",
+          "@container relative aspect-square h-[min(68svh,92vw)] max-h-[44rem] transition-opacity duration-700 will-change-transform",
           revealed && !flying && "opacity-0",
         )}
       >
-        <p aria-hidden="true" className="absolute top-[23%] left-[39.5%] -translate-x-1/2 font-heading text-[11.6cqw] leading-none tracking-tight whitespace-nowrap">
+        <p aria-hidden="true" className="absolute top-[40%] left-[47.5%] -translate-x-1/2 font-heading text-[12cqw] leading-none tracking-tight whitespace-nowrap">
           {[..."Paulssketches"].map((letter, i) => (
             <span
               key={i}

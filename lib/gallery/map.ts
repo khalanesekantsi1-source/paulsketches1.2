@@ -1,7 +1,25 @@
 /**
- * The outline of Africa for the loading screen, as x, y, x, y… on a map 1000 tall, in the order the pen draws it.
- * Traced from Natural Earth (public domain).
+ * The outlines for the loading screen, as x, y, x, y… in the order the pen draws them, each on a map of its own that is
+ * 1000 tall. Traced from Natural Earth (public domain).
  */
+const COUNTRY = [
+    680, 0, 693, 13, 699, 30, 702, 50, 707, 56, 725, 57, 731, 62, 744, 85, 767, 93, 779, 102, 801, 138, 824, 162,
+    830, 162, 849, 169, 853, 173, 855, 189, 884, 202, 919, 239, 932, 243, 949, 243, 962, 249, 964, 276, 981, 293,
+    988, 318, 1000, 334, 1004, 345, 1005, 358, 1013, 370, 1012, 377, 1004, 388, 1002, 407, 994, 415, 958, 429, 950,
+    438, 947, 448, 947, 460, 949, 472, 955, 479, 949, 484, 948, 499, 943, 505, 911, 515, 899, 525, 879, 565, 876,
+    601, 887, 614, 889, 628, 895, 642, 892, 646, 871, 654, 774, 716, 747, 727, 719, 733, 682, 747, 668, 747, 641,
+    739, 606, 755, 585, 752, 575, 754, 567, 761, 557, 781, 538, 801, 514, 807, 499, 820, 498, 829, 503, 835, 514,
+    842, 515, 853, 512, 864, 506, 870, 471, 898, 468, 903, 474, 916, 474, 924, 466, 950, 449, 966, 447, 975, 448,
+    1000, 438, 996, 389, 991, 372, 984, 356, 974, 341, 979, 309, 972, 296, 964, 274, 939, 248, 919, 243, 902, 223,
+    878, 220, 868, 198, 855, 187, 833, 181, 833, 169, 837, 152, 833, 152, 826, 143, 800, 142, 786, 151, 764, 158,
+    758, 158, 753, 148, 748, 129, 748, 121, 733, 116, 710, 110, 700, 82, 674, 32, 558, 20, 539, 0, 525, 5, 513, 5,
+    505, 8, 501, 13, 501, 17, 506, 25, 493, 29, 493, 31, 498, 35, 500, 52, 483, 64, 478, 76, 477, 109, 465, 125,
+    454, 131, 439, 145, 436, 147, 427, 151, 419, 173, 395, 174, 389, 168, 380, 169, 377, 181, 370, 185, 365, 188,
+    345, 219, 331, 216, 309, 219, 305, 231, 299, 254, 270, 264, 252, 262, 240, 265, 237, 267, 240, 276, 237, 265,
+    222, 277, 218, 290, 201, 295, 201, 299, 180, 313, 170, 310, 162, 358, 165, 369, 160, 379, 139, 385, 135, 393,
+    136, 406, 148, 421, 147, 423, 137, 458, 96, 480, 63, 484, 64, 512, 62, 520, 65, 539, 65, 548, 62, 556, 55, 567,
+    35, 575, 27, 584, 23, 650, 17, 673, 1, 680, 0,
+];
 const MAINLAND = [
     377, 0, 384, 2, 387, 8, 395, 4, 397, 6, 389, 15, 397, 29, 383, 43, 386, 50, 395, 51, 399, 57, 413, 62, 427, 61,
     454, 69, 461, 82, 490, 89, 506, 98, 515, 96, 521, 91, 519, 77, 522, 71, 543, 61, 563, 65, 566, 71, 588, 74, 593,
@@ -30,28 +48,27 @@ const MADAGASCAR = [
     886, 738, 887, 733, 894, 729, 896, 732, 900, 722, 901, 722, 901, 726, 907, 720, 907, 708, 909, 706, 912, 708, 920,
     702, 921, 696, 920, 691, 926, 685,
 ];
-/** On its own map, which is also 1000 tall. */
-const LESOTHO = [
-    664, 0, 705, 51, 761, 94, 802, 145, 897, 221, 949, 247, 987, 334, 969, 417, 946, 478, 882, 543, 863, 649, 780,
-    707, 668, 751, 566, 760, 533, 794, 459, 907, 454, 943, 424, 995, 408, 1000, 296, 979, 259, 951, 186, 865, 142,
-    842, 126, 808, 128, 765, 33, 611, 0, 525, 2, 507, 102, 455, 201, 318, 289, 174, 383, 142, 436, 96, 498, 58, 599,
-    17, 664, 0,
-];
 
-export const AFRICA = { width: 956, height: 1000, outlines: [MAINLAND, MADAGASCAR] };
+/** The drawing: Lesotho, with a small Africa beside it to show where it is. */
+export const MAP = { width: 1000, height: 1000 };
 
-/** Lesotho in its true place on the map of Africa. */
-const PLACE = { x: 634, y: 927, height: 29 };
-const SCALE = PLACE.height / 1000;
-export const LESOTHO_ON_MAP = LESOTHO.map((value, i) =>
-  i % 2 ? PLACE.y + (value - 500) * SCALE : PLACE.x + (value - 493) * SCALE,
-);
+const place = (points: number[], left: number, top: number, scale: number) =>
+  points.map((value, i) => (i % 2 ? top : left) + value * scale);
+
+export const LESOTHO = place(COUNTRY, 12, 8, 0.945);
+
+const AFRICA_AT = [735, 742, 0.245] as const;
+export const AFRICA = [MAINLAND, MADAGASCAR].map((outline) => place(outline, ...AFRICA_AT));
+
+const [x, y] = place([634, 927], ...AFRICA_AT);
+/** Lesotho on the small map. */
+export const HERE = { x, y };
 
 /** How long the outline takes when nothing hurries it. */
 export const OUTLINE_SECONDS = 3.4;
 /** The most it takes to finish once the gallery is ready. */
 export const FINISH_SECONDS = 0.9;
-const LESOTHO_SECONDS = 0.45;
+const COLOUR_SECONDS = 0.7;
 /** Shading slows as it fills, so there is always a little more to do. */
 const SHADING_SECONDS = 9;
 
@@ -61,7 +78,8 @@ export type Drawn = {
   /** Of the outline, 0 to 1. */
   outline: number;
   shading: number;
-  lesotho: number;
+  /** Lesotho's ochre, and its place in Africa. */
+  colour: number;
 };
 
 /**
@@ -71,7 +89,7 @@ export type Drawn = {
 export function drawnAt(seconds: number, readyAt: number | null): Drawn {
   const outline = share(seconds / OUTLINE_SECONDS);
   const shaded = (s: number) => 1 - Math.exp(-Math.max(0, s - OUTLINE_SECONDS) / SHADING_SECONDS);
-  if (readyAt === null || seconds < readyAt) return { outline, shading: shaded(seconds), lesotho: 0 };
+  if (readyAt === null || seconds < readyAt) return { outline, shading: shaded(seconds), colour: 0 };
   const left = 1 - share(readyAt / OUTLINE_SECONDS);
   // Never slower than it was going, so the pen only ever speeds up.
   const finish = Math.min(FINISH_SECONDS, left * OUTLINE_SECONDS);
@@ -79,6 +97,6 @@ export function drawnAt(seconds: number, readyAt: number | null): Drawn {
   return {
     outline: finish ? 1 - left * (1 - share(since / finish)) : 1,
     shading: shaded(readyAt),
-    lesotho: share((since - finish) / LESOTHO_SECONDS),
+    colour: share((since - finish) / COLOUR_SECONDS),
   };
 }
