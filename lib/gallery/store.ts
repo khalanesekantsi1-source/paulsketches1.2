@@ -25,6 +25,8 @@ type GalleryState = StageState & {
   walkedOut: boolean;
   /** The visitor wants music. */
   sound: boolean;
+  /** Music is playing. */
+  music: boolean;
   /** The graphics stopped working and could not be brought back. */
   broken: boolean;
   /** The address named a piece that isn't hung. */
@@ -55,6 +57,7 @@ type GalleryState = StageState & {
   setDoorsOpen(doorsOpen: boolean): void;
   setWalkedOut(walkedOut: boolean): void;
   setSound(sound: boolean): void;
+  setMusic(music: boolean): void;
   setBroken(): void;
   setMissingPiece(missingPiece: boolean): void;
   setVeiled(veiled: boolean): void;
@@ -77,6 +80,7 @@ export const useGallery = create<GalleryState>()((set) => ({
   doorsOpen: false,
   walkedOut: false,
   sound: true,
+  music: false,
   broken: false,
   missingPiece: false,
   veiled: false,
@@ -106,6 +110,7 @@ export const useGallery = create<GalleryState>()((set) => ({
   setDoorsOpen: (doorsOpen) => set({ doorsOpen }),
   setWalkedOut: (walkedOut) => set({ walkedOut }),
   setSound: (sound) => set({ sound }),
+  setMusic: (music) => set({ music }),
   setBroken: () => set({ broken: true, ready: false }),
   setMissingPiece: (missingPiece) => set({ missingPiece }),
   setVeiled: (veiled) => set({ veiled }),

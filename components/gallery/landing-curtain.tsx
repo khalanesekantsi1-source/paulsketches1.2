@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useGallery } from "@/lib/gallery/store";
 import { cn } from "@/lib/utils";
 import { DoorInvite } from "./door-invite";
+import { SoundButton } from "./sound-button";
 
 const FADE_MS = 400;
 
@@ -53,6 +54,7 @@ export function LandingCurtain({ children }: { children: React.ReactNode }) {
     >
       <DoorInvite onEnter={enter} />
       {children}
+      <SoundButton className="fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-20" />
     </div>
   );
 }

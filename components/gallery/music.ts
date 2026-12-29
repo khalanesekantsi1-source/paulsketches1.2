@@ -1,9 +1,12 @@
 import { asset } from "@/lib/gallery/asset";
+import { HEARD, heardFrom } from "@/lib/gallery/sound";
 import { useGallery } from "@/lib/gallery/store";
 
-/** Already made quiet, because phones ignore the volume a page asks for. */
+/** Already made quiet, so that it stays behind the visitor's thoughts. */
 const TRACKS = [asset("music/gymnopedie.m4a"), asset("music/juni.m4a")];
-const FADE_SECONDS = 2.5;
+/** How gradually the sound changes. It is nearly there after three times this. */
+const EASE_SECONDS = 0.8;
+const SILENT_AFTER_MS = 2500;
 const BETWEEN_TRACKS_MS = 3000;
 const CHOICE = "gallery-sound";
 const GESTURES = ["click", "keydown", "touchend"] as const;
@@ -17,44 +20,40 @@ export function rememberSound(on: boolean) {
   }
 }
 
-/** Plays while the visitor is in the gallery. Returns what stops it for good. */
+/** The music, by way of a filter that can muffle it and a volume that phones respect. */
+function makePlayer() {
+  const context = new AudioContext();
+  const muffle = new BiquadFilterNode(context, { type: "lowpass", frequency: HEARD.outside.highest, Q: 0.5 });
+  const volume = new GainNode(context, { gain: 0 });
+  const audio = new Audio(TRACKS[0]);
+  context.createMediaElementSource(audio).connect(muffle).connect(volume).connect(context.destination);
+  const ease = (what: AudioParam, to: number) => {
+    what.cancelScheduledValues(context.currentTime);
+    what.setTargetAtTime(to, context.currentTime, EASE_SECONDS);
+  };
+  return { context, audio, setVolume: (to: number) => ease(volume.gain, to), setHighest: (to: number) => ease(muffle.frequency, to) };
+}
+
+/** Plays from inside the gallery, wherever the visitor is. Returns what stops it for good. */
 export function startMusic(): () => void {
   try {
     if (localStorage.getItem(CHOICE) === "off") useGallery.getState().setSound(false);
   } catch {
     // Private browsing.
   }
-  let audio: HTMLAudioElement | null = null;
+  const { setMusic } = useGallery.getState();
+  let player: ReturnType<typeof makePlayer> | null = null;
   let track = 0;
-  let playing = false;
-  let fade: ReturnType<typeof setInterval> | undefined, gap: ReturnType<typeof setTimeout> | undefined;
-
-  const wanted = () => {
-    const { stage, revealed, sound } = useGallery.getState();
-    return sound && revealed && !document.hidden && stage !== "landing" && stage !== "leaving";
-  };
-
-  const fadeTo = (level: number, then?: () => void) => {
-    clearInterval(fade);
-    fade = setInterval(() => {
-      const step = 0.05 / FADE_SECONDS;
-      const volume = audio!.volume + Math.sign(level - audio!.volume) * step;
-      const there = Math.abs(level - volume) <= step;
-      audio!.volume = there ? level : Math.min(1, Math.max(0, volume));
-      if (!there) return;
-      clearInterval(fade);
-      then?.();
-    }, 50);
-  };
+  let heard: ReturnType<typeof heardFrom> = null;
+  let silence: ReturnType<typeof setTimeout> | undefined, gap: ReturnType<typeof setTimeout> | undefined;
 
   const make = () => {
-    const made = new Audio(TRACKS[track]);
-    made.volume = 0;
-    made.addEventListener("ended", () => {
+    const made = makePlayer();
+    made.audio.addEventListener("ended", () => {
       track = (track + 1) % TRACKS.length;
       gap = setTimeout(() => {
-        made.src = TRACKS[track];
-        if (playing) made.play().catch(() => {});
+        made.audio.src = TRACKS[track];
+        if (heard) made.audio.play().catch(() => {});
       }, BETWEEN_TRACKS_MS);
     });
     return made;
@@ -68,22 +67,34 @@ export function startMusic(): () => void {
   };
 
   function update() {
-    if (wanted() === playing) return;
-    playing = !playing;
-    if (!playing) {
+    const from = document.hidden ? null : heardFrom(useGallery.getState());
+    if (from === heard) return;
+    const wasPlaying = heard !== null;
+    if (!from) {
+      heard = null;
       waitForGesture(false);
-      fadeTo(0, () => audio!.pause());
+      setMusic(false);
+      player?.setVolume(0);
+      silence = setTimeout(() => player?.audio.pause(), SILENT_AFTER_MS);
       return;
     }
-    audio ??= make();
-    fadeTo(1);
-    audio.play().then(
-      () => waitForGesture(false),
+    // Browsers stay silent until the visitor has clicked, tapped or typed.
+    if (navigator.userActivation?.hasBeenActive === false) return waitForGesture(true);
+    heard = from;
+    player ??= make();
+    player.setVolume(HEARD[from].volume);
+    player.setHighest(HEARD[from].highest);
+    if (wasPlaying) return;
+    clearTimeout(silence);
+    player.context.resume().catch(() => {});
+    player.audio.play().then(
+      () => {
+        waitForGesture(false);
+        if (heard) setMusic(true);
+      },
       (error: DOMException) => {
-        // Browsers stay silent until the visitor has touched the page.
         if (error.name !== "NotAllowedError") return;
-        playing = false;
-        clearInterval(fade);
+        heard = null;
         waitForGesture(true);
       },
     );
@@ -91,12 +102,15 @@ export function startMusic(): () => void {
 
   const unsubscribe = useGallery.subscribe(update);
   document.addEventListener("visibilitychange", update);
+  update();
   return () => {
     unsubscribe();
     document.removeEventListener("visibilitychange", update);
     waitForGesture(false);
-    clearInterval(fade);
+    clearTimeout(silence);
     clearTimeout(gap);
-    audio?.pause();
+    setMusic(false);
+    player?.audio.pause();
+    player?.context.close().catch(() => {});
   };
 }

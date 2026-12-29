@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ChevronLeft, ChevronRight, CircleHelp, Map as MapIcon, PenLine, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, CircleHelp, Map as MapIcon, PenLine } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
@@ -14,24 +14,8 @@ import { useGallery } from "@/lib/gallery/store";
 import { cn } from "@/lib/utils";
 import { backToLanding } from "./address";
 import { closeGuide, Guide } from "./guide";
-import { rememberSound } from "./music";
 import { PiecePanel } from "./piece-panel";
-
-function SoundButton({ className }: { className?: string }) {
-  const sound = useGallery((state) => state.sound);
-  return (
-    <Button
-      variant="outline"
-      aria-label="Music"
-      aria-pressed={sound}
-      title={sound ? "Turn the music off" : "Turn the music on"}
-      className={cn("pointer-events-auto size-11 bg-card shadow-sm aria-pressed:bg-card", className)}
-      onClick={() => rememberSound(!sound)}
-    >
-      {sound ? <Volume2 className="size-5" /> : <VolumeX className="size-5 text-muted-foreground" />}
-    </Button>
-  );
-}
+import { SoundButton } from "./sound-button";
 
 function HelpButton({ className }: { className?: string }) {
   const open = useGallery((state) => state.guide);
