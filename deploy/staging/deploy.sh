@@ -14,7 +14,7 @@ set +a
 docker build -t paulssketches:staging \
   --build-arg NEXT_PUBLIC_SUPABASE_URL \
   --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
-  --build-arg SITE_URL=https://paulssketches.dartcloud.tech \
+  --build-arg SITE_URL=https://paulsketches.dartcloud.tech \
   --build-arg STAGING=1 .
 
 ssh "$STAGING_SSH" "mkdir -p $DIR && cat > $DIR/compose.yaml" < deploy/staging/compose.yaml

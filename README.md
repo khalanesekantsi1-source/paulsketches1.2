@@ -64,7 +64,7 @@ Add the two public Supabase values to the Vercel project's Development, Preview 
 
 ## Staging
 
-The `staging` branch runs at https://paulssketches.dartcloud.tech, in Docker on our own server behind a Cloudflare tunnel. `main` stays on Vercel.
+The `staging` branch runs at https://paulsketches.dartcloud.tech, in Docker on our own server behind a Cloudflare tunnel. `main` stays on Vercel.
 
 To update it, start Docker, check out `staging`, and run:
 

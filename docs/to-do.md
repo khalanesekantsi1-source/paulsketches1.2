@@ -26,7 +26,7 @@ Things we want for the site that aren't done yet. Take a line out when it's fini
 ## Before going live
 
 - Try the whole site on a real phone: walking, double-tapping doorways, music and speed.
-- **Email links from staging.** Add `https://paulssketches.dartcloud.tech/auth/callback` to the allowed redirect addresses in
+- **Email links from staging.** Add `https://paulsketches.dartcloud.tech/auth/callback` to the allowed redirect addresses in
   Supabase, or confirming an account made on staging leads to the live site.
 - **Update staging by itself on every push.** The workflow (`.github/workflows/staging.yml`) and the server's script
   (`deploy/staging/update.sh`) are written. Still to do: add the two `NEXT_PUBLIC_SUPABASE_` values to the repository's Actions

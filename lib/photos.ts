@@ -1,5 +1,5 @@
 /** Any address on the domain works, even while the staging site there is down. */
-const RESIZER = "https://paulssketches.dartcloud.tech/cdn-cgi/image";
+const RESIZER = "https://paulsketches.dartcloud.tech/cdn-cgi/image";
 
 /**
  * Artists upload full-size photos, so Cloudflare makes a smaller, compressed copy of each one and keeps it near visitors.
