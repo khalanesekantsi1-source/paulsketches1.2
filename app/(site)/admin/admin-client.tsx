@@ -350,8 +350,8 @@ export default function AdminClient({
                       </p>
                       <span className="font-mono text-xs text-muted-foreground">{new Date(inquiry.created_at).toLocaleDateString()}</span>
                     </div>
-                    <a href={"mailto:" + inquiry.email} className="mt-0.5 inline-flex items-center gap-1.5 text-sm text-ochre-deep hover:underline">
-                      <Mail className="size-3.5" aria-hidden="true" />
+                    <a href={"mailto:" + inquiry.email} className="mt-0.5 inline-flex max-w-full items-center gap-1.5 text-sm wrap-anywhere text-ochre-deep hover:underline">
+                      <Mail className="size-3.5 shrink-0" aria-hidden="true" />
                       {inquiry.email}
                     </a>
                     <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">{inquiry.message || "No message included."}</p>
@@ -392,7 +392,7 @@ function Stat({ value, label, highlight = false }: { value: number; label: strin
 
 function Panel({ title, count, children }: { title: string; count?: number; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border bg-card p-5 sm:p-7">
+    <section className="min-w-0 rounded-xl border bg-card p-5 sm:p-7">
       <h2 className="mb-5 text-2xl">
         {title}
         {count !== undefined && <span className="ml-2 font-mono text-base text-muted-foreground">{count}</span>}

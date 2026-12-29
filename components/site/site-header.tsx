@@ -3,6 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { buttonVariants } from "@/components/ui/button";
 import PwaInstallButton from "@/app/pwa-install-button";
+import { cn } from "@/lib/utils";
 import { HeaderSurface } from "./header-surface";
 import { NavLinks } from "./nav-links";
 import { MobileNav } from "./mobile-nav";
@@ -37,11 +38,11 @@ export async function SiteHeader({ overEntrance = false }: { overEntrance?: bool
         <div className="flex items-center gap-2">
           <PwaInstallButton />
           {isAdmin && (
-            <Link href="/admin" className={buttonVariants({ variant: "ghost", className: "hidden md:inline-flex" })}>
+            <Link href="/admin" className={cn(buttonVariants({ variant: "ghost" }), "hidden md:inline-flex")}>
               Admin
             </Link>
           )}
-          <Link href="/studio" className={buttonVariants({ variant: "outline", className: "hidden md:inline-flex" })}>
+          <Link href="/studio" className={cn(buttonVariants({ variant: "outline" }), "hidden md:inline-flex")}>
             Artist studio
             <ArrowUpRight data-icon="inline-end" className="text-ochre" />
           </Link>

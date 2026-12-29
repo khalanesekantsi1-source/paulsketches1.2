@@ -95,7 +95,7 @@ function Stat({ value, label }: { value: number; label: string }) {
 
 function Panel({ title, description, children, action }: { title: string; description?: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <section className="rounded-xl border bg-card p-5 sm:p-7">
+    <section className="min-w-0 rounded-xl border bg-card p-5 sm:p-7">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-2xl">{title}</h2>
@@ -334,7 +334,7 @@ export default function StudioClient({ user, initialProfile, initialArtworks, in
                         <div className="flex min-w-0 flex-1 items-center gap-4">
                           <div className="size-16 shrink-0 overflow-hidden rounded-md bg-paper-deep">
                             {thumb ? (
-                                              <Photo src={thumb} alt="" width={64} height={64} className="size-full object-cover" />
+                              <Photo src={thumb} alt="" width={64} height={64} className="size-full object-cover" />
                             ) : (
                               <ImageIcon className="m-auto mt-5 size-5 text-muted-foreground" aria-hidden="true" />
                             )}
@@ -532,8 +532,8 @@ export default function StudioClient({ user, initialProfile, initialArtworks, in
                       <p className="font-medium">{i.name}</p>
                       <span className="font-mono text-xs text-muted-foreground">{new Date(i.created_at).toLocaleDateString()}</span>
                     </div>
-                    <a href={"mailto:" + i.email} className="mt-0.5 inline-flex items-center gap-1.5 text-sm text-ochre-deep hover:underline">
-                      <Mail className="size-3.5" aria-hidden="true" />
+                    <a href={"mailto:" + i.email} className="mt-0.5 inline-flex max-w-full items-center gap-1.5 text-sm wrap-anywhere text-ochre-deep hover:underline">
+                      <Mail className="size-3.5 shrink-0" aria-hidden="true" />
                       {i.email}
                     </a>
                     <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">{i.message || "No message included."}</p>

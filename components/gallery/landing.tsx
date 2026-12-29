@@ -38,7 +38,8 @@ export function Landing({ works, artists }: { works: ArtworkCardData[]; artists:
   return (
     <main className="flex-1">
       <Hero />
-      <div className="relative bg-paper">
+      {/* Overlaps the hero slightly: where the two meet part-way through a pixel, the 3D view would show as a line. */}
+      <div className="relative -mt-px bg-paper">
         <div className="mx-auto w-full max-w-7xl space-y-20 px-5 py-16 sm:px-8 md:space-y-28 md:py-24">
           {works.length > 0 && (
             <section aria-labelledby="on-the-walls" className="settle">
