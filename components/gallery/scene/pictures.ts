@@ -25,7 +25,28 @@ export async function loadPicture(url: string, flip: boolean): Promise<THREE.Tex
   const texture = new THREE.Texture(bitmap);
   texture.flipY = false;
   texture.needsUpdate = true;
-  // Cached by the browser rather than here, so its memory goes when the texture does.
+  // The graphics chip has its own copy, and the browser keeps the file.
+  texture.onUpdate = () => bitmap.close();
   texture.addEventListener("dispose", () => bitmap.close());
   return texture;
+}
+
+/** Lets go of a model's unpacked pictures as the graphics chip gets its own copies, which halves the memory they take. */
+export function releaseWhenSent(model: THREE.Object3D) {
+  const users = new Map<ImageBitmap, Set<THREE.Texture>>();
+  model.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    for (const material of [object.material].flat())
+      for (const value of Object.values(material))
+        if (value instanceof THREE.Texture && typeof (value.image as ImageBitmap | null)?.close === "function") {
+          const image = value.image as ImageBitmap;
+          users.set(image, (users.get(image) ?? new Set()).add(value));
+        }
+  });
+  users.forEach((waiting, image) => waiting.forEach((texture) => {
+    texture.onUpdate = () => {
+      waiting.delete(texture);
+      if (!waiting.size) image.close();
+    };
+  }));
 }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { alongCorridor, buildPlan, canStand, EASEL_LEAN, placeAt, type Plan, type Point } from "./plan";
+import { alongCorridor, buildPlan, canStand, EASEL_LEAN, nearestStand, placeAt, type Plan, type Point } from "./plan";
 import { nextStage, type StageEvent, type StageState } from "./stage";
 import type { GalleryWork, RoomId } from "./types";
 import { Walker } from "./walker";
@@ -46,6 +46,23 @@ function expectFacing(walker: Walker, plan: Plan, slug: string) {
   const bearing = Math.atan2(piece.at.x - walker.eye.x, -(piece.at.z - walker.eye.z));
   expect(Math.cos(walker.eye.heading - bearing)).toBeGreaterThan(0.99);
 }
+
+describe("picking up where the visitor was", () => {
+  const plan = buildPlan([...works(0, 9), ...works(1, 4)], {});
+  const resumed = (resumeAt: Point) =>
+    new Walker({ plan, screen: WIDE, reducedMotion: () => false, send: () => {}, setVeiled: () => {}, exit: () => {}, resumeAt });
+
+  test("they stand where they stood", () => {
+    const stood = alongCorridor(9, 1);
+    expect(gap(resumed(stood).eye, stood)).toBeLessThan(0.01);
+    const { centre } = plan.rooms.find((room) => room.id === 1)!;
+    expect(placeAt(plan, resumed(nearestStand(plan, centre)).eye)).toBe(1);
+  });
+
+  test("somewhere nobody can stand means the start", () => {
+    expect(resumed({ x: 500, z: 500 }).eye.z).toBeCloseTo(6.5);
+  });
+});
 
 describe("going in and out", () => {
   test("the walk in takes 2.5 seconds and ends in the corridor", () => {

@@ -2,37 +2,25 @@
 
 import { useEffect } from "react";
 import { useThree } from "@react-three/fiber";
-import { useGallery } from "@/lib/gallery/store";
 
-const RESTORE_WITHIN_MS = 4000;
-
-/** Phones can take the graphics away from a page. Three brings them back once; after that, say so. */
-export function ContextGuard() {
+/** Phones can take the graphics away from a page, mostly while it is in the background. Says so once it is wanted again. */
+export function ContextGuard({ onLost }: { onLost: () => void }) {
   const canvas = useThree((state) => state.gl.domElement);
-  const invalidate = useThree((state) => state.invalidate);
-
   useEffect(() => {
-    let losses = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const { setBroken } = useGallery.getState();
-    const lost = (event: Event) => {
-      event.preventDefault();
-      losses++;
-      if (losses > 1) setBroken();
-      else timer = setTimeout(setBroken, RESTORE_WITHIN_MS);
+    const whenSeen = () => {
+      if (document.hidden) return;
+      document.removeEventListener("visibilitychange", whenSeen);
+      onLost();
     };
-    const restored = () => {
-      clearTimeout(timer);
-      invalidate();
+    const lost = () => {
+      document.addEventListener("visibilitychange", whenSeen);
+      whenSeen();
     };
     canvas.addEventListener("webglcontextlost", lost);
-    canvas.addEventListener("webglcontextrestored", restored);
     return () => {
-      clearTimeout(timer);
       canvas.removeEventListener("webglcontextlost", lost);
-      canvas.removeEventListener("webglcontextrestored", restored);
+      document.removeEventListener("visibilitychange", whenSeen);
     };
-  }, [canvas, invalidate]);
-
+  }, [canvas, onLost]);
   return null;
 }

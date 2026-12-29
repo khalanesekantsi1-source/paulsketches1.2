@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Component, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { asset } from "@/lib/gallery/asset";
+import { crashedBefore } from "@/lib/gallery/crash";
 import { buildPlan } from "@/lib/gallery/plan";
 import { pieceFromHash } from "@/lib/gallery/stage";
 import { useGallery } from "@/lib/gallery/store";
@@ -22,8 +23,11 @@ const GalleryCanvas = dynamic(() => import("./gallery-canvas"), { ssr: false });
 
 let webGL: boolean | undefined;
 function supportsWebGL() {
-  webGL ??= Boolean(document.createElement("canvas").getContext("webgl2"));
-  return webGL;
+  if (webGL !== undefined) return webGL;
+  const context = document.createElement("canvas").getContext("webgl2");
+  // Browsers keep it for a while otherwise, and it costs memory.
+  context?.getExtension("WEBGL_lose_context")?.loseContext();
+  return (webGL = Boolean(context));
 }
 const noSubscription = () => () => {};
 const reload = () => window.location.reload();
@@ -131,7 +135,9 @@ export function GalleryShell({ works, failed: worksFailed, children }: GallerySh
   const plan = useMemo(() => buildPlan(hanging, aspects), [hanging, aspects]);
   useAddress(inGallery, hanging, failed);
   const inside = inGallery || stage !== "landing";
-  const canShow = supported && !broken;
+  // A page that ran out of memory would only do so again, and then the browser gives up on the site altogether.
+  const crashed = useSyncExternalStore(noSubscription, crashedBefore, () => false);
+  const canShow = supported && !broken && !crashed;
   const shown = canShow && ready;
   // Only fetched for a visitor who would otherwise see bare paper.
   const [needsStill, setNeedsStill] = useState(false);
@@ -180,7 +186,7 @@ export function GalleryShell({ works, failed: worksFailed, children }: GallerySh
           <GalleryControls plan={plan} onGo={(place) => ask({ goTo: place })} />
           {!supported ? (
             <GalleryMessage kind="unsupported" />
-          ) : broken ? (
+          ) : broken || crashed ? (
             <GalleryMessage kind="failed" onRetry={reload} />
           ) : failed ? (
             <GalleryMessage kind="worksFailed" onRetry={reload} />

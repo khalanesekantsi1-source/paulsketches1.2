@@ -1,8 +1,9 @@
 "use client";
 
-import { Suspense, use, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import { DefaultLoadingManager, NeutralToneMapping } from "three";
+import { watchForCrash } from "@/lib/gallery/crash";
 import type { Plan, Point } from "@/lib/gallery/plan";
 import { useGallery } from "@/lib/gallery/store";
 import { Arrival } from "./scene/arrival";
@@ -14,7 +15,7 @@ import { Doorways } from "./scene/doorways";
 import { Landmarks } from "./scene/landmarks";
 import { Mural } from "./scene/mural";
 import { Furnishings } from "./scene/furnishings";
-import { loadBuilding, Materials } from "./scene/materials";
+import { forgetBuilding, loadBuilding, Materials } from "./scene/materials";
 import { People } from "./scene/people";
 import { Resolution } from "./scene/resolution";
 import { Visitor } from "./scene/visitor";
@@ -58,13 +59,16 @@ function Scene({ plan, building, prepared, onPrepared }: SceneProps) {
   );
 }
 
-export default function GalleryCanvas({ plan, active }: { plan: Plan; active: boolean }) {
+type ViewProps = { plan: Plan; active: boolean; onLost: () => void };
+
+function View({ plan, active, onLost }: ViewProps) {
   const [building] = useState(() => {
     DefaultLoadingManager.onProgress = (_, loaded, total) => useGallery.getState().setProgress(loaded / total);
     return loadBuilding();
   });
   const [prepared, setPrepared] = useState(false);
   const onPrepared = useCallback(() => setPrepared(true), []);
+  useEffect(() => forgetBuilding, []);
   return (
     <Canvas
       // Drawing something new for the first time freezes the page, so it is all made ready first.
@@ -79,7 +83,29 @@ export default function GalleryCanvas({ plan, active }: { plan: Plan; active: bo
       <Suspense fallback={null}>
         <Scene plan={plan} building={building} prepared={prepared} onPrepared={onPrepared} />
       </Suspense>
-      <ContextGuard />
+      <ContextGuard onLost={onLost} />
     </Canvas>
   );
+}
+
+/** Losing the graphics again this soon means the device can't manage the gallery. */
+const TOO_SOON_MS = 60_000;
+
+/** The 3D view. If the device takes its graphics away, it is made again where the visitor was. */
+export default function GalleryCanvas({ plan, active }: { plan: Plan; active: boolean }) {
+  const [made, setMade] = useState(0);
+  const lostAt = useRef(-Infinity);
+  const onLost = useCallback(() => {
+    const now = performance.now();
+    const again = now - lostAt.current > TOO_SOON_MS;
+    lostAt.current = now;
+    const { setBroken, setReady } = useGallery.getState();
+    if (!again) return setBroken();
+    setReady(false);
+    // Now, because the new view starts before the old one is cleared away.
+    forgetBuilding();
+    setMade((times) => times + 1);
+  }, []);
+  useEffect(watchForCrash, []);
+  return <View key={made} plan={plan} active={active} onLost={onLost} />;
 }

@@ -10,6 +10,7 @@ import { placeAt, type Plan } from "@/lib/gallery/plan";
 import { useGallery } from "@/lib/gallery/store";
 import type { Materials } from "./materials";
 import type { Space } from "./palette";
+import { releaseWhenSent } from "./pictures";
 import { Shade } from "./shade";
 
 const PLINTH_HEIGHT = 0.4;
@@ -33,6 +34,7 @@ function useModels(kinds: string) {
     const all = (kinds.split(",") as FurnitureKind[]).map((kind) =>
       loader.loadAsync(asset(`${kind}.glb`)).then(({ scene }) => {
         if (!current) return;
+        releaseWhenSent(scene);
         setModels((others) => ({ ...others, [kind]: scene }));
         invalidate();
       }, () => {}));

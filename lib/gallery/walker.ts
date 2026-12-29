@@ -54,6 +54,8 @@ type WalkerOptions = {
   setVeiled: (veiled: boolean) => void;
   /** The visitor walked out through the entrance. */
   exit: () => void;
+  /** Where they stood when the view had to be made again. */
+  resumeAt?: Point;
 };
 
 /** Where the visitor is and what they see. Knows nothing about how it is drawn. */
@@ -81,7 +83,8 @@ export class Walker {
     this.options = options;
     this.plan = options.plan;
     this.screen = options.screen;
-    this.eye = this.landingEye();
+    const { resumeAt } = options;
+    this.eye = resumeAt && canStand(this.plan, resumeAt) ? { ...this.arrivalIn(placeAt(this.plan, resumeAt)), ...resumeAt } : this.landingEye();
     this.lookStraight();
   }
 

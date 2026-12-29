@@ -36,6 +36,8 @@ function makePlayer() {
 
 /** Plays from inside the gallery, wherever the visitor is. Returns what stops it for good. */
 export function startMusic(): () => void {
+  // Missing in Lockdown Mode, for one.
+  if (typeof AudioContext === "undefined") return () => {};
   try {
     if (localStorage.getItem(CHOICE) === "off") useGallery.getState().setSound(false);
   } catch {

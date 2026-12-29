@@ -21,9 +21,10 @@ export function Visitor({ plan }: { plan: Plan }) {
   const invalidate = useThree((state) => state.invalidate);
   const frames = useRef(0);
   const [walker] = useState(() => {
-    const { send, setVeiled } = useGallery.getState();
+    const { send, setVeiled, stage, here } = useGallery.getState();
+    const resumeAt = stage === "inside" || stage === "viewing" ? here : undefined;
     const exit = () => useGallery.getState().setWalkedOut(true);
-    return new Walker({ plan, screen: size, reducedMotion, send, setVeiled, exit });
+    return new Walker({ plan, screen: size, reducedMotion, send, setVeiled, exit, resumeAt });
   });
 
   useEffect(() => {

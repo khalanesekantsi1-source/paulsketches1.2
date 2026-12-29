@@ -64,4 +64,4 @@ export function originalUrl(path: string): string {
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/artworks/${file}`;
 }
 
-export const imageUrl = (path: string, width: 1080 | 2048): string => photoUrl({ src: originalUrl(path), width });
+export const imageUrl = (path: string, width: 640 | 1080 | 2048): string => photoUrl({ src: originalUrl(path), width });

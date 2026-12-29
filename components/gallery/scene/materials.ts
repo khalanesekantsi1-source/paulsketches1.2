@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { asset } from "@/lib/gallery/asset";
+import { onPhone } from "@/lib/gallery/phone";
 import { CORRIDOR_RADIUS } from "@/lib/gallery/plan";
 import { loadPicture } from "./pictures";
 import { blankReflection } from "./reflections";
@@ -29,6 +30,9 @@ const TEXTURES = {
 };
 type TextureName = keyof typeof TEXTURES;
 
+/** The largest light pictures, which also come at half the size. */
+const HALVED: ModuleName[] = ["rotunda", "section"];
+
 type Assets = {
   models: Record<ModuleName, Partial<Record<Surface, THREE.BufferGeometry>>>;
   lights: Record<ModuleName, THREE.Texture>;
@@ -41,6 +45,7 @@ async function named<K extends string, V>(keys: readonly K[], load: (key: K) => 
 
 async function load(): Promise<Assets> {
   const models = new GLTFLoader();
+  const small = onPhone();
   const picture = async (file: string, colour: boolean) => {
     const texture = await loadPicture(asset(file), false);
     texture.anisotropy = 8;
@@ -56,7 +61,7 @@ async function load(): Promise<Assets> {
       return parts;
     }),
     named(MODULES, async (name) => {
-      const baked = await picture(`${name}-light.webp`, true);
+      const baked = await picture(`${name}-light${small && HALVED.includes(name) ? "-small" : ""}.webp`, true);
       baked.channel = 1;
       return baked;
     }),
@@ -74,13 +79,18 @@ async function load(): Promise<Assets> {
 
 let loading: Promise<Assets> | undefined;
 
-/** Loads the building once for the whole visit. After a failure, the next call tries again. */
+/** Loads the building once, however often it is asked for. After a failure, the next call tries again. */
 export function loadBuilding(): Promise<Assets> {
   loading ??= load().catch((error) => {
     loading = undefined;
     throw error;
   });
   return loading;
+}
+
+/** Its pictures were let go once drawn, so the next view needs them afresh. */
+export function forgetBuilding() {
+  loading = undefined;
 }
 
 const LOOKS: Partial<Record<Surface, { texture: TextureName; rough?: TextureName; roughness?: number }>> = {

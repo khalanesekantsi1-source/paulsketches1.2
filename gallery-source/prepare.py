@@ -41,7 +41,11 @@ for source in sorted(WORK.glob("*-light.npy")):
     coded = to_srgb(np.clip(light / LIGHT_RANGE, 0, 1)) * 255
     # A trace of noise stops soft gradients from showing steps.
     coded += noise.uniform(-0.5, 0.5, coded.shape[:2])[..., None]
-    write(OUT / f"{source.stem}.webp", np.clip(coded.round(), 0, 255).astype(np.uint8)[..., ::-1], 98)
+    picture = np.clip(coded.round(), 0, 255).astype(np.uint8)[..., ::-1]
+    write(OUT / f"{source.stem}.webp", picture, 98)
+    # Phones have less memory to spare.
+    if picture.shape[0] > 1024:
+        write(OUT / f"{source.stem}-small.webp", cv2.resize(picture, (1024, 1024), interpolation=cv2.INTER_AREA), 98)
 
 # Colour textures are evened out to the same average, so the site can tint each to an exact colour.
 AVERAGE = 0.5

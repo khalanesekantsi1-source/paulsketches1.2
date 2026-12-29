@@ -12,6 +12,7 @@ import type { Plan, Point, Pose } from "@/lib/gallery/plan";
 import { useGallery } from "@/lib/gallery/store";
 import type { Materials } from "./materials";
 import type { Space } from "./palette";
+import { releaseWhenSent } from "./pictures";
 import { Shade } from "./shade";
 
 const NAMES = ["walker-1", "walker-2", "sitter-1", "sitter-2", "viewer-1", "viewer-2"] as const;
@@ -49,7 +50,10 @@ function usePeople() {
     let current = true;
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     // Someone who fails to load simply isn't there today.
-    Promise.all(NAMES.map((name) => loader.loadAsync(asset(`people/${name}.glb`)).then((file) => [name, file] as const, () => null)))
+    Promise.all(NAMES.map((name) => loader.loadAsync(asset(`people/${name}.glb`)).then((file) => {
+      releaseWhenSent(file.scene);
+      return [name, file] as const;
+    }, () => null)))
       .then((files) => {
         if (!current) return;
         setPeople(Object.fromEntries(files.filter((file) => file !== null)));

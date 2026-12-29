@@ -4,6 +4,7 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { sizeLabel } from "@/lib/artwork";
+import { onPhone } from "@/lib/gallery/phone";
 import { EASEL_LEAN, type Hung, type Plan } from "@/lib/gallery/plan";
 import { useGallery } from "@/lib/gallery/store";
 import { imageUrl, originalUrl } from "@/lib/gallery/works";
@@ -17,7 +18,7 @@ import { Shade } from "./shade";
 const SHADE = 0.45;
 const RECESS = 0.012;
 const AT_ONCE = 6;
-/** Failures are tried again, the last time with the original in case it can't be resized. */
+/** Failures are tried again, the last time with the original in case it can't be resized. That can be too large for a phone. */
 const RETRY_AFTER = [2000, 6000];
 /** Farther than this between press and release is a drag, not a tap. */
 export const TAP_PIXELS = 6;
@@ -59,7 +60,9 @@ function useImages(hung: Hung[]) {
     };
 
     const load = (path: string, attempt: number) => {
-      loadPicture(attempt < RETRY_AFTER.length ? imageUrl(path, 1080) : originalUrl(path), true).then(
+      const phone = onPhone();
+      const original = !phone && attempt === RETRY_AFTER.length;
+      loadPicture(original ? originalUrl(path) : imageUrl(path, phone ? 640 : 1080), true).then(
         (texture) => {
           if (stopped) return texture.dispose();
           texture.colorSpace = THREE.SRGBColorSpace;
@@ -112,7 +115,7 @@ function useSharper(slug: string | null, hung: Hung[]) {
     if (!path) return;
     let texture: THREE.Texture | null = null;
     let current = true;
-    loadPicture(imageUrl(path, 2048), true).then((loaded) => {
+    loadPicture(imageUrl(path, onPhone() ? 1080 : 2048), true).then((loaded) => {
       if (!current) return loaded.dispose();
       loaded.colorSpace = THREE.SRGBColorSpace;
       loaded.anisotropy = 8;
