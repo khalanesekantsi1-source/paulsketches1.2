@@ -2,10 +2,12 @@ import Link from "next/link";
 import { ArtistInitials } from "@/components/site/artist-initials";
 import { ArrowLink } from "@/components/site/arrow-link";
 import { CommissionButton } from "@/components/site/commission-form";
+import { CommunityPosts } from "@/components/site/community-posts";
 import { contact } from "@/components/site/nav";
 import { PageIntro, PageShell } from "@/components/site/page-intro";
 import { Photo } from "@/components/site/photo";
 import { WorkImage } from "@/components/site/work-image";
+import { POST_FIELDS, type Post } from "@/lib/community";
 import { pageMetadata } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
 
@@ -48,8 +50,27 @@ async function loadCommunity() {
   };
 }
 
+/** Posts everyone can read, and the visitor's own while they wait. `authorId` is set for people who may write. */
+async function loadPosts() {
+  const db = await createClient();
+  if (!db) return { posts: [], authorId: null };
+  const { data: { user } } = await db.auth.getUser();
+  const ask = db.from("community_posts").select(POST_FIELDS).order("created_at", { ascending: false }).limit(30);
+  const [{ data }, { data: profile }] = await Promise.all([
+    user ? ask.or(`status.eq.approved,author_id.eq.${user.id}`) : ask.eq("status", "approved"),
+    user ? db.from("profiles").select("role,approved").eq("id", user.id).maybeSingle() : { data: null },
+  ]);
+  return {
+    posts: ((data ?? []) as unknown as Post[]).map((post) => ({
+      ...post,
+      picture: post.image_path ? db.storage.from("artworks").getPublicUrl(post.image_path).data.publicUrl : null,
+    })),
+    authorId: user && (profile?.role === "admin" || profile?.approved) ? user.id : null,
+  };
+}
+
 export default async function CommunityPage() {
-  const { days, artists } = await loadCommunity();
+  const [{ days, artists }, { posts, authorId }] = await Promise.all([loadCommunity(), loadPosts()]);
   return (
     <PageShell>
       <PageIntro
@@ -58,45 +79,54 @@ export default async function CommunityPage() {
       />
 
       <div className="grid gap-16 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-20">
-        <section aria-labelledby="new-work">
-          <h2 id="new-work" className="text-3xl tracking-tight sm:text-4xl">New on the walls</h2>
-          {days.length ? (
-            <div className="mt-8 space-y-10">
-              {days.map(([date, works]) => (
-                <section key={date} aria-label={date} className="grid gap-x-8 gap-y-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
-                  <h3 className="pt-4 font-sans text-sm text-muted-foreground">{date}</h3>
-                  <ul className="divide-y border-y">
-                    {works.map((work) => (
-                      <li key={work.id}>
-                        <Link href={"/artwork/" + work.slug} className="group flex items-center gap-5 py-4">
-                          <span className="relative block h-24 w-20 shrink-0 overflow-hidden rounded-md bg-paper-deep">
-                            {work.image && (
-                              <WorkImage slug={work.slug}>
-                                <Photo src={work.image} alt="" fill sizes="5rem" className="object-cover" />
-                              </WorkImage>
-                            )}
-                          </span>
-                          <span className="min-w-0">
-                            <span className="block font-heading text-2xl leading-tight text-balance group-hover:text-ochre-deep">{work.title}</span>
-                            {work.artist_credit && <span className="mt-1 block text-foreground/80">{work.artist_credit}</span>}
-                            <span className="block text-sm text-muted-foreground">
-                              {[...new Set([work.category, work.medium].filter(Boolean))].join(", ")}
-                            </span>
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-              <ArrowLink href="/discover">See the whole collection</ArrowLink>
-            </div>
-          ) : (
-            <p className="mt-6 max-w-md text-muted-foreground">
-              Nothing has gone up yet. New work appears here as soon as the gallery approves it.
-            </p>
+        <div className="space-y-16">
+          {(posts.length > 0 || authorId) && (
+            <section id="updates" aria-labelledby="from-artists" className="scroll-mt-24">
+              <h2 id="from-artists" className="mb-8 text-3xl tracking-tight sm:text-4xl">From the artists</h2>
+              <CommunityPosts posts={posts} authorId={authorId} />
+            </section>
           )}
-        </section>
+
+          <section aria-labelledby="new-work">
+            <h2 id="new-work" className="text-3xl tracking-tight sm:text-4xl">New on the walls</h2>
+            {days.length ? (
+              <div className="mt-8 space-y-10">
+                {days.map(([date, works]) => (
+                  <section key={date} aria-label={date} className="grid gap-x-8 gap-y-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
+                    <h3 className="pt-4 font-sans text-sm text-muted-foreground">{date}</h3>
+                    <ul className="divide-y border-y">
+                      {works.map((work) => (
+                        <li key={work.id}>
+                          <Link href={"/artwork/" + work.slug} className="group flex items-center gap-5 py-4">
+                            <span className="relative block h-24 w-20 shrink-0 overflow-hidden rounded-md bg-paper-deep">
+                              {work.image && (
+                                <WorkImage slug={work.slug}>
+                                  <Photo src={work.image} alt="" fill sizes="5rem" className="object-cover" />
+                                </WorkImage>
+                              )}
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block font-heading text-2xl leading-tight text-balance group-hover:text-ochre-deep">{work.title}</span>
+                              {work.artist_credit && <span className="mt-1 block text-foreground/80">{work.artist_credit}</span>}
+                              <span className="block text-sm text-muted-foreground">
+                                {[...new Set([work.category, work.medium].filter(Boolean))].join(", ")}
+                              </span>
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+                <ArrowLink href="/discover">See the whole collection</ArrowLink>
+              </div>
+            ) : (
+              <p className="mt-6 max-w-md text-muted-foreground">
+                Nothing has gone up yet. New work appears here as soon as the gallery approves it.
+              </p>
+            )}
+          </section>
+        </div>
 
         <div className="space-y-14 lg:pt-2">
           {artists.length > 0 && (

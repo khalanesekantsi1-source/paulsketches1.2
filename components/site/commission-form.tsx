@@ -3,11 +3,11 @@
 import { FormEvent, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { contact } from "@/components/site/nav";
+import { Choice } from "@/components/site/choice";
 import { SketchPad, type Sketch } from "@/components/site/sketch-pad";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { artForms } from "@/lib/artwork";
@@ -95,15 +95,11 @@ function CommissionForm({ onSent }: { onSent: () => void }) {
         <div className="grid gap-4 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor={id + "form"}>Art form</FieldLabel>
-            <NativeSelect id={id + "form"} name="artForm" className="h-11 w-full bg-card">
-              {artForms.map((name) => <NativeSelectOption key={name} value={name}>{name}</NativeSelectOption>)}
-            </NativeSelect>
+            <Choice id={id + "form"} name="artForm" defaultValue={artForms[0]} options={artForms} className="w-full bg-card data-[size=default]:h-11" />
           </Field>
           <Field>
             <FieldLabel htmlFor={id + "size"}>Size</FieldLabel>
-            <NativeSelect id={id + "size"} name="size" className="h-11 w-full bg-card">
-              {SIZES.map((name) => <NativeSelectOption key={name} value={name}>{name}</NativeSelectOption>)}
-            </NativeSelect>
+            <Choice id={id + "size"} name="size" defaultValue={SIZES[0]} options={SIZES} className="w-full bg-card data-[size=default]:h-11" />
           </Field>
         </div>
         <Field>

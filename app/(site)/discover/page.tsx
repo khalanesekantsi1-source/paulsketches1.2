@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Choice } from "@/components/site/choice";
 import { PageIntro, PageShell } from "@/components/site/page-intro";
 import { ArtworkCard } from "@/components/site/artwork-card";
 import { ArrowLink } from "@/components/site/arrow-link";
 import { artForms } from "@/lib/artwork";
+import { isCounted } from "@/lib/audience";
 import { pageMetadata } from "@/lib/seo";
 
 function EmptyCollection({ filtered }: { filtered: boolean }) {
@@ -55,7 +57,7 @@ export default async function DiscoverPage({ searchParams }: PageProps) {
   let rows: any[] = [];
 
   if (db) {
-    if (query) await db.from("art_searches").insert({ query, category: category || null });
+    if (query && isCounted((await headers()).get("host"))) await db.from("art_searches").insert({ query, category: category || null });
     let q = db
       .from("artworks")
       .select("id,title,slug,category,medium,description,image_path,thumb_path,status,artist_id,artist_credit,price_amount,currency")
@@ -86,13 +88,13 @@ export default async function DiscoverPage({ searchParams }: PageProps) {
           <span className="sr-only">Search artworks</span>
           <Input name="q" type="search" placeholder="Search by title" defaultValue={query} className="h-11 bg-background" />
         </label>
-        <label>
-          <span className="sr-only">Art form</span>
-          <NativeSelect name="category" defaultValue={category} className="h-11 w-full bg-background">
-            <NativeSelectOption value="">All art forms</NativeSelectOption>
-            {artForms.map((item) => <NativeSelectOption key={item} value={item}>{item}</NativeSelectOption>)}
-          </NativeSelect>
-        </label>
+        <Choice
+          name="category"
+          aria-label="Art form"
+          defaultValue={category}
+          options={[{ value: "", label: "All art forms" }, ...artForms]}
+          className="w-full bg-background data-[size=default]:h-11"
+        />
         <label>
           <span className="sr-only">Material or medium</span>
           <Input name="medium" placeholder="Material, e.g. clay or wool" defaultValue={medium} className="h-11 bg-background" />

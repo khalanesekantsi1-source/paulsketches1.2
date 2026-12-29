@@ -95,6 +95,15 @@
   --color-highland: var(--highland);
   --color-earth: var(--earth);
 
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -150,6 +159,15 @@
   --border: #d5d0c6;
   --input: #cfc9bd;
   --ring: var(--ochre);
+  /* Ochre and highland green, stronger, so that colour-blind readers can tell them apart. */
+  --chart-1: #b5782a;
+  --chart-2: #007a5c;
+  --sidebar: #ece7dd;
+  --sidebar-foreground: #4b473f;
+  --sidebar-accent: #fbf9f4;
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
   --radius: 0.5rem;
 }
 

@@ -27,3 +27,35 @@ export function viewerKey(): string {
     return "anon";
   }
 }
+
+const SHORTEST_LOOK_MS = 1000;
+
+/** Times how long each piece stays open, leaving out time the page was out of view. */
+export function lookTimer(save: (artworkId: string, ms: number) => void, now: () => number = Date.now) {
+  let id: string | null = null;
+  let since: number | null = null;
+  let spent = 0;
+
+  const pause = () => {
+    if (since !== null) spent += now() - since;
+    since = null;
+  };
+  const close = () => {
+    pause();
+    if (id && spent >= SHORTEST_LOOK_MS) save(id, spent);
+    id = null;
+    spent = 0;
+  };
+  return {
+    open(artworkId: string) {
+      close();
+      id = artworkId;
+      since = now();
+    },
+    pause,
+    resume() {
+      if (id && since === null) since = now();
+    },
+    close,
+  };
+}

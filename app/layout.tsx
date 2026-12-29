@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Mono, DM_Sans, Playfair_Display } from "next/font/google";
+import { Audience } from "@/components/site/audience";
 import { Toaster } from "@/components/ui/sonner";
 import { SITE_NAME } from "@/lib/seo";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" data-scroll-behavior="smooth" className={cn(dmSans.variable, playfair.variable, dmMono.variable)}>
       <body className="flex min-h-dvh flex-col">
         <PwaRegister />
+        <Audience />
         {children}
         <Toaster theme="light" position="bottom-center" />
       </body>

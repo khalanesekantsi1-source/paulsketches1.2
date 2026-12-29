@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, Box, ImageIcon, LogOut, Mail, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { artForms } from "@/lib/artwork";
+import { Choice } from "@/components/site/choice";
 import { InquiryDetails } from "@/components/site/inquiry-details";
 import { Photo } from "@/components/site/photo";
 import { createClient } from "@/lib/supabase/client";
@@ -12,7 +13,6 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -77,11 +77,11 @@ type Props = {
 
 const districts = ["Berea", "Butha-Buthe", "Leribe", "Mafeteng", "Maseru", "Mohale's Hoek", "Mokhotlong", "Qacha's Nek", "Quthing", "Thaba-Tseka"];
 const statuses = [
-  ["available", "Available"],
-  ["reserved", "Reserved"],
-  ["sold", "Sold"],
-  ["not_for_sale", "Not for sale"],
-] as const;
+  { value: "available", label: "Available" },
+  { value: "reserved", label: "Reserved" },
+  { value: "sold", label: "Sold" },
+  { value: "not_for_sale", label: "Not for sale" },
+];
 const roomName = (room: number) => (room === 0 ? "Corridor" : "Room " + ["", "I", "II", "III"][room]);
 
 function Stat({ value, label }: { value: number; label: string }) {
@@ -283,6 +283,11 @@ export default function StudioClient({ user, initialProfile, initialArtworks, in
             <Box data-icon="inline-start" />
             Open the 3D gallery
           </Link>
+          {canUpload && (
+            <Link href="/community#updates" className={buttonVariants({ variant: "outline" })}>
+              Post an update
+            </Link>
+          )}
           {isAdmin && (
             <Link href="/admin" className={buttonVariants({ variant: "outline" })}>
               Admin dashboard
@@ -360,18 +365,17 @@ export default function StudioClient({ user, initialProfile, initialArtworks, in
                           </div>
                         </div>
                         <div className="flex items-center gap-2 sm:shrink-0">
-                          <NativeSelect
+                          <Choice
                             aria-label={"Status for " + a.title}
                             value={a.status}
-                            onChange={(e) => changeStatus(a.id, e.target.value)}
-                            size="sm"
-                          >
-                            {statuses.map(([value, label]) => <NativeSelectOption key={value} value={value}>{label}</NativeSelectOption>)}
-                          </NativeSelect>
+                            onChange={(status) => changeStatus(a.id, status)}
+                            options={statuses}
+                            className="w-32"
+                          />
                           {isAdmin && (a.published ? (
                             <Button variant="ghost" size="sm" onClick={() => hideArtwork(a.id)}>Hide</Button>
                           ) : (
-                            <Link href="/admin" className={buttonVariants({ variant: "ghost", size: "sm" })}>Place</Link>
+                            <Link href="/admin/artworks" className={buttonVariants({ variant: "ghost", size: "sm" })}>Place</Link>
                           ))}
                           <Button
                             variant="ghost"
@@ -423,9 +427,7 @@ export default function StudioClient({ user, initialProfile, initialArtworks, in
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Field>
                       <FieldLabel htmlFor="up-category">Art form</FieldLabel>
-                      <NativeSelect id="up-category" name="category" className="h-10 w-full">
-                        {artForms.map((value) => <NativeSelectOption key={value} value={value}>{value}</NativeSelectOption>)}
-                      </NativeSelect>
+                      <Choice id="up-category" name="category" defaultValue={artForms[0]} options={artForms} className="w-full data-[size=default]:h-10" />
                     </Field>
                     <Field>
                       <FieldLabel htmlFor="up-medium">Material or medium</FieldLabel>
@@ -488,9 +490,7 @@ export default function StudioClient({ user, initialProfile, initialArtworks, in
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="pf-district">District</FieldLabel>
-                  <NativeSelect id="pf-district" name="district" defaultValue={profile?.district || "Maseru"} className="h-10 w-full">
-                    {districts.map((d) => <NativeSelectOption key={d} value={d}>{d}</NativeSelectOption>)}
-                  </NativeSelect>
+                  <Choice id="pf-district" name="district" defaultValue={profile?.district || "Maseru"} options={districts} className="w-full data-[size=default]:h-10" />
                 </Field>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field>

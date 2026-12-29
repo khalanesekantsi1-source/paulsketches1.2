@@ -7,6 +7,11 @@ const SITE_URL =
   process.env.SITE_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL : "https://paulsketches12.vercel.app");
 
+/** Where visits are counted for the admin dashboard. Staging shares the database, so it counts none. */
+const COUNTED_HOSTS = process.env.STAGING
+  ? ""
+  : [new URL(SITE_URL).hostname, "paulsketches12.vercel.app", "paulsketches12-pauls-sketches.vercel.app"].join(",");
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // For the Docker image: everything the server needs in one folder.
@@ -14,6 +19,7 @@ const nextConfig: NextConfig = {
   // Written into the build, so they are the same when it runs.
   env: {
     SITE_URL,
+    COUNTED_HOSTS,
     GALLERY_VERSION: process.env.NODE_ENV === "production" ? assetVersion(join(process.cwd(), "public", "gallery")) : "",
   },
   headers: async () => [
