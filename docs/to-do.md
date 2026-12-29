@@ -25,11 +25,10 @@ Things we want for the site that aren't done yet. Take a line out when it's fini
 
 ## Before going live
 
-- **Resize the artwork photos.** Discover, Community, the artwork page and the landing page send the artists' original
-  uploads: about 10 MB for nine pictures, which would be about 0.2 MB at the size the cards show them. Cloudflare is the
-  choice for this, and needs the site's domain on Cloudflare.
 - Try the whole site on a real phone: walking, double-tapping doorways, music and speed.
-- Merge `gallery-3d-rebuild` into `staging`.
+- **Email links from staging.** Add `https://paulssketches.dartcloud.tech/auth/callback` to the allowed redirect addresses in
+  Supabase, or confirming an account made on staging leads to the live site.
+- **Update staging by itself on every push.** Needs the owner of the GitHub repository to add the server's login.
 - Decide whether to delete the old gallery, `public/gallery-experience.html`. It's being kept for now.
 
 ## Tidying up

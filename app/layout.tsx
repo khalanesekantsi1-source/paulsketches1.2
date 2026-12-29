@@ -12,7 +12,7 @@ const dmMono = DM_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "
 export const metadata: Metadata = {
   title: "Paulssketches — Basotho art, shared in a living gallery",
   description: "Discover Basotho visual artists and crafts in an interactive shared gallery.",
-  metadataBase: new URL("https://paulsketches12.vercel.app"),
+  metadataBase: new URL(process.env.SITE_URL || "https://paulsketches12.vercel.app"),
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [{ url: "/icon.svg", type: "image/svg+xml" }],

@@ -1,0 +1,11 @@
+.git
+.next
+.env*
+.superpowers
+node_modules
+docs
+gallery-source
+supabase
+deploy
+*.log
+*.tsbuildinfo

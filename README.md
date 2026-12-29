@@ -61,3 +61,21 @@ Add the two public Supabase values to the Vercel project's Development, Preview 
 - RLS protects profiles, artworks, enquiries and storage.
 - Artist role and approval fields are protected by a database trigger; only an administrator can change them.
 - Do not treat the standalone legacy gallery's browser-only demo password as production authentication.
+
+## Staging
+
+The `staging` branch runs at https://paulssketches.dartcloud.tech, in Docker on our own server behind a Cloudflare tunnel. `main` stays on Vercel.
+
+To update it, start Docker, check out `staging`, and run:
+
+```bash
+STAGING_SSH=user@server deploy/staging/deploy.sh
+```
+
+- It uses the live database, so uploads, enquiries and views there are real. Search engines are told to keep away.
+- The first time on a server, put `TUNNEL_TOKEN=...` in `/opt/paulssketches-staging/tunnel.env`. The token is on the tunnel's page in Cloudflare.
+- To go back to the version before, run this on the server: `docker tag paulssketches:previous paulssketches:staging && cd /opt/paulssketches-staging && docker compose up -d`
+
+## Photos
+
+Uploaded photos are resized by Cloudflare, through `lib/photos.ts` and the `Photo` component. This works from every copy of the site, Vercel included. If a photo can't be resized, the original is shown.
