@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { asset } from "@/lib/gallery/asset";
 import { companyIn, Stroller, type Company } from "@/lib/gallery/people";
 import type { Plan, Point, Pose } from "@/lib/gallery/plan";
 import { useGallery } from "@/lib/gallery/store";
@@ -48,7 +49,7 @@ function usePeople() {
     let current = true;
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     // Someone who fails to load simply isn't there today.
-    Promise.all(NAMES.map((name) => loader.loadAsync(`/gallery/people/${name}.glb`).then((file) => [name, file] as const, () => null)))
+    Promise.all(NAMES.map((name) => loader.loadAsync(asset(`people/${name}.glb`)).then((file) => [name, file] as const, () => null)))
       .then((files) => {
         if (!current) return;
         setPeople(Object.fromEntries(files.filter((file) => file !== null)));

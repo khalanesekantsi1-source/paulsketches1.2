@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { asset } from "@/lib/gallery/asset";
 import { CORRIDOR_RADIUS } from "@/lib/gallery/plan";
 import { loadPicture } from "./pictures";
 import { blankReflection } from "./reflections";
@@ -34,8 +35,6 @@ type Assets = {
   textures: Record<TextureName, THREE.Texture>;
 };
 
-const url = (file: string) => `/gallery/${file}`;
-
 async function named<K extends string, V>(keys: readonly K[], load: (key: K) => Promise<V>) {
   return Object.fromEntries(await Promise.all(keys.map(async (key) => [key, await load(key)]))) as Record<K, V>;
 }
@@ -43,7 +42,7 @@ async function named<K extends string, V>(keys: readonly K[], load: (key: K) => 
 async function load(): Promise<Assets> {
   const models = new GLTFLoader();
   const picture = async (file: string, colour: boolean) => {
-    const texture = await loadPicture(url(file), false);
+    const texture = await loadPicture(asset(file), false);
     texture.anisotropy = 8;
     if (colour) texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
@@ -51,7 +50,7 @@ async function load(): Promise<Assets> {
   const [model, light, texture] = await Promise.all([
     named(MODULES, async (name) => {
       const parts: Partial<Record<Surface, THREE.BufferGeometry>> = {};
-      (await models.loadAsync(url(`${name}.glb`))).scene.traverse((object) => {
+      (await models.loadAsync(asset(`${name}.glb`))).scene.traverse((object) => {
         if (object instanceof THREE.Mesh) parts[(object.material as THREE.Material).name as Surface] = object.geometry;
       });
       return parts;

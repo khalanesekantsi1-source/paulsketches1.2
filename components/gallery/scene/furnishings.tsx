@@ -4,6 +4,7 @@ import { memo, useEffect, useMemo, useState } from "react";
 import { useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { asset } from "@/lib/gallery/asset";
 import type { Furniture, FurnitureKind } from "@/lib/gallery/furniture";
 import { placeAt, type Plan } from "@/lib/gallery/plan";
 import { useGallery } from "@/lib/gallery/store";
@@ -30,7 +31,7 @@ function useModels(kinds: string) {
     let current = true;
     const loader = new GLTFLoader();
     const all = (kinds.split(",") as FurnitureKind[]).map((kind) =>
-      loader.loadAsync(`/gallery/${kind}.glb`).then(({ scene }) => {
+      loader.loadAsync(asset(`${kind}.glb`)).then(({ scene }) => {
         if (!current) return;
         setModels((others) => ({ ...others, [kind]: scene }));
         invalidate();

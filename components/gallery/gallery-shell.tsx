@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Component, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useShallow } from "zustand/react/shallow";
+import { asset } from "@/lib/gallery/asset";
 import { buildPlan } from "@/lib/gallery/plan";
 import { pieceFromHash } from "@/lib/gallery/stage";
 import { useGallery } from "@/lib/gallery/store";
@@ -155,8 +156,8 @@ export function GalleryShell({ works, failed: worksFailed, children }: GallerySh
             data-crossfade
             className={cn("pointer-events-none absolute inset-0 transition-opacity duration-500", shown && "opacity-0")}
           >
-            <source media="(orientation: portrait)" srcSet="/gallery/entrance-tall.webp" />
-            <img src="/gallery/entrance-wide.webp" alt="" className="size-full object-cover" />
+            <source media="(orientation: portrait)" srcSet={asset("entrance-tall.webp")} />
+            <img src={asset("entrance-wide.webp")} alt="" className="size-full object-cover" />
           </picture>
         )}
         <div

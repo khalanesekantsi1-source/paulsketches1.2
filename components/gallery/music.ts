@@ -1,7 +1,8 @@
+import { asset } from "@/lib/gallery/asset";
 import { useGallery } from "@/lib/gallery/store";
 
 /** Already made quiet, because phones ignore the volume a page asks for. */
-const TRACKS = ["/gallery/music/gymnopedie.m4a", "/gallery/music/juni.m4a"];
+const TRACKS = [asset("music/gymnopedie.m4a"), asset("music/juni.m4a")];
 const FADE_SECONDS = 2.5;
 const BETWEEN_TRACKS_MS = 3000;
 const CHOICE = "gallery-sound";
