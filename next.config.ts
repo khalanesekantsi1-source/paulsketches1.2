@@ -31,6 +31,8 @@ const nextConfig: NextConfig = {
     },
   ],
   redirects: async () => [
+    // The site used to live on Vercel, which still answers at its old addresses.
+    { source: "/:path*", has: [{ type: "host", value: "(?:.+\\.)?vercel\\.app" }], destination: SITE_URL + "/:path*", permanent: true },
     // Where the community page used to be.
     { source: "/community.html", destination: "/community", permanent: true },
     // Behind the tunnel to our server, nothing else does this.

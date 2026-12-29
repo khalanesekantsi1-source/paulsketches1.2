@@ -15,7 +15,7 @@ Things we want for the site that aren't done yet. Take a line out when it's fini
 
 ## Content
 
-- **Fill Rooms I, II and III.** They stay closed on the live site until work is published into them. A room shows its first
+- **Fill Rooms I, II and III.** They stay closed until work is published into them. A room shows its first
   easel at 3 works, a second at 5 and a third at 7.
 - **Martin** is credited on two works but has no artist profile, so he isn't on the artists page.
 - **Kevin** has a profile but no published work.
@@ -26,18 +26,13 @@ Things we want for the site that aren't done yet. Take a line out when it's fini
 
 ## Before going live
 
-- **Tell Google about the site.** Once it's live, add its address to Google Search Console and submit `/sitemap.xml` there. If the
-  site gets its own domain, add it in Vercel first: page addresses, the sitemap and shared links follow it from the next deploy.
+- **Tell Google about the new address.** Add https://paulsketches.dartcloud.tech to Google Search Console and submit `/sitemap.xml`
+  there. The old vercel.app addresses lead to it, so links people already have keep working.
 - **Descriptions for the artworks.** None has one yet, so search results show the medium, size and price instead. A sentence or
   two from the artist says more.
 - Try the whole site on a real phone: walking, double-tapping doorways, music and speed.
 - **Show the gallery's own posts.** Visitors can't see Community posts written by an administrator, even approved ones, until
   `supabase/migrations/20261229120000_show_admin_community_posts.sql` is run on the database.
-- **Which version is live.** The live site was built from the branch `fix/community-public-feed-route`, not from `main` (checked
-  29 December 2026). Its visitor counts and artists' posts are now in `staging`. When `staging` goes into `main`, check in Vercel
-  that the live site is built from `main` again.
-- **Email links from staging.** Add `https://paulsketches.dartcloud.tech/auth/callback` to the allowed redirect addresses in
-  Supabase, or confirming an account made on staging leads to the live site.
 - Decide whether to delete the old gallery, `public/gallery-experience.html`. It's being kept for now.
 
 ## Tidying up
