@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Mono, DM_Sans, Playfair_Display } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
+import { SITE_NAME } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import PwaRegister from "./pwa-register";
 import "./globals.css";
@@ -10,22 +11,21 @@ const playfair = Playfair_Display({ subsets: ["latin"], style: ["normal", "itali
 const dmMono = DM_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-dm-mono" });
 
 export const metadata: Metadata = {
-  title: "Paulssketches — Basotho art, shared in a living gallery",
-  description: "Discover Basotho visual artists and crafts in an interactive shared gallery.",
-  metadataBase: new URL(process.env.SITE_URL || "https://paulsketches12.vercel.app"),
+  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
+  description: "A shared gallery for Basotho visual artists and craftspeople.",
+  applicationName: SITE_NAME,
+  metadataBase: new URL(process.env.SITE_URL!),
+  // Lets search results show the art large.
+  robots: { "max-image-preview": "large" },
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    icon: [{ url: "/favicon.ico", sizes: "48x48" }, { url: "/icon.svg", type: "image/svg+xml" }],
+    apple: "/apple-icon.png",
   },
   appleWebApp: {
     capable: true,
-    title: "Paulssketches",
+    title: SITE_NAME,
     statusBarStyle: "black-translucent",
-  },
-  openGraph: {
-    title: "Paulssketches",
-    description: "Basotho art, shared in a living gallery.",
-    type: "website",
   },
 };
 

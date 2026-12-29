@@ -1,11 +1,8 @@
-import type { Metadata } from "next";
 import { LegalPage } from "@/components/site/legal-page";
 import { contact } from "@/components/site/nav";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Terms | Paulssketches",
-  description: "How Paulssketches works for visitors, buyers and artists.",
-};
+export const metadata = pageMetadata({ title: "Terms", description: "How Paulssketches works for visitors, buyers and artists.", path: "/terms" });
 
 export default function TermsPage() {
   return (

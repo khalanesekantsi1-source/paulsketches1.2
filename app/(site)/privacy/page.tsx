@@ -1,11 +1,8 @@
-import type { Metadata } from "next";
 import { LegalPage } from "@/components/site/legal-page";
 import { contact } from "@/components/site/nav";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Privacy | Paulssketches",
-  description: "What information Paulssketches keeps, why, and who can see it.",
-};
+export const metadata = pageMetadata({ title: "Privacy", description: "What information Paulssketches keeps, why, and who can see it.", path: "/privacy" });
 
 export default function PrivacyPage() {
   return (

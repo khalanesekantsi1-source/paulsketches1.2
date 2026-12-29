@@ -1,9 +1,16 @@
 import Link from "next/link";
+import { pageMetadata } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
 import { bento, byLatestWork } from "@/lib/artists";
 import { ArtistTile } from "@/components/site/artist-tile";
 import { PageIntro, PageShell } from "@/components/site/page-intro";
 import { buttonVariants } from "@/components/ui/button";
+
+export const metadata = pageMetadata({
+  title: "Basotho artists",
+  description: "Meet the Basotho artists behind the collection: who they are, where in Lesotho they work and what they make.",
+  path: "/artists",
+});
 
 async function loadArtists() {
   const db = await createClient();

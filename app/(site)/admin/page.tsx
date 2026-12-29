@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
+import { privatePage } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
 import AdminClient from "./admin-client";
+
+export const metadata = privatePage("Admin");
 
 export default async function AdminPage() {
   const db = await createClient();

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -8,6 +9,7 @@ import { PageIntro, PageShell } from "@/components/site/page-intro";
 import { ArtworkCard } from "@/components/site/artwork-card";
 import { ArrowLink } from "@/components/site/arrow-link";
 import { artForms } from "@/lib/artwork";
+import { pageMetadata } from "@/lib/seo";
 
 function EmptyCollection({ filtered }: { filtered: boolean }) {
   return (
@@ -30,11 +32,20 @@ function EmptyCollection({ filtered }: { filtered: boolean }) {
   );
 }
 
-export default async function DiscoverPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string; category?: string; medium?: string }>;
-}) {
+type PageProps = { searchParams: Promise<{ q?: string; category?: string; medium?: string }> };
+
+export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+  const { q, category, medium } = await searchParams;
+  const page = pageMetadata({
+    title: "Discover Basotho art",
+    description: "Browse original work by Basotho artists. Search by title, art form or material, see sizes and prices, and ask about a piece directly.",
+    path: "/discover",
+  });
+  // Endless mixtures of the same pieces aren't worth finding.
+  return q || category || medium ? { ...page, title: "Search the collection", alternates: null, robots: { index: false } } : page;
+}
+
+export default async function DiscoverPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const query = (params.q || "").trim().slice(0, 120);
   const category = params.category || "";

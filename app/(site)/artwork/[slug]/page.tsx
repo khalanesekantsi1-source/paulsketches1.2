@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -9,48 +10,48 @@ import { Badge } from "@/components/ui/badge";
 import { InquiryForm } from "@/components/site/inquiry-form";
 import { priceLabel, sizeLabel, statusLabel } from "@/lib/artwork";
 import photoUrl from "@/lib/photos";
+import { artworkData, artworkSummary, pageMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/site/json-ld";
 import { Photo } from "@/components/site/photo";
 import { WorkImage } from "@/components/site/work-image";
 import ShareButton from "@/components/site/share-button";
 
 type PageProps = { params: Promise<{ slug: string }> };
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { slug } = await params;
+/** Shared by the page and what search engines are told about it, so it is asked for once. */
+const loadWork = cache(async (slug: string) => {
   const db = await createClient();
-  if (!db) return { title: "Artwork | Paulssketches" };
-
+  if (!db) return null;
   const { data: work } = await db
     .from("artworks")
-    .select("title,description,image_path,artist_credit")
+    .select("id,title,slug,category,medium,description,image_path,status,artist_id,artist_credit,credited_profile_id,price_amount,currency,width_cm,height_cm")
     .eq("slug", slug)
     .eq("published", true)
     .maybeSingle();
-
-  if (!work) return { title: "Artwork not found | Paulssketches" };
-
-  const title = `${work.title} by ${work.artist_credit || "a Basotho artist"} | Paulssketches`;
-  const description = (work.description || "Discover original Basotho artwork on Paulssketches.").slice(0, 180);
-  const image = work.image_path
-    ? photoUrl({ src: db.storage.from("artworks").getPublicUrl(work.image_path).data.publicUrl, width: 1080 })
-    : undefined;
-
+  if (!work) return null;
+  const { data: artist } = work.credited_profile_id
+    ? await db.from("profiles").select("id,display_name").eq("id", work.credited_profile_id).maybeSingle()
+    : { data: null };
   return {
-    title,
-    description,
-    openGraph: {
-      title,
-      description,
-      type: "article",
-      ...(image ? { images: [{ url: image, alt: work.title }] } : {}),
-    },
-    twitter: {
-      card: image ? "summary_large_image" : "summary",
-      title,
-      description,
-      ...(image ? { images: [image] } : {}),
-    },
+    work,
+    artist,
+    artistName: (work.artist_credit || artist?.display_name || "Basotho artist") as string,
+    image: work.image_path ? db.storage.from("artworks").getPublicUrl(work.image_path).data.publicUrl : null,
   };
+});
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const found = await loadWork((await params).slug);
+  if (!found) return { title: "Artwork not found" };
+  const { work, artistName, image } = found;
+  const title = `${work.title} by ${artistName}`;
+  return pageMetadata({
+    title,
+    description: artworkSummary(work, artistName),
+    path: "/artwork/" + work.slug,
+    picture: image ? { url: photoUrl({ src: image, width: 1080 }), alt: title } : undefined,
+    type: "article",
+  });
 }
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
@@ -64,29 +65,15 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 
 export default async function ArtworkPage({ params }: PageProps) {
   const { slug } = await params;
-  const db = await createClient();
-  if (!db) notFound();
-
-  const { data: work } = await db
-    .from("artworks")
-    .select("id,title,slug,category,medium,description,image_path,status,artist_id,artist_credit,credited_profile_id,price_amount,currency,width_cm,height_cm")
-    .eq("slug", slug)
-    .eq("published", true)
-    .maybeSingle();
-  if (!work) notFound();
-
-  const { data: artist } = work.credited_profile_id
-    ? await db.from("profiles").select("id,display_name").eq("id", work.credited_profile_id).maybeSingle()
-    : { data: null };
-  const image = work.image_path
-    ? db.storage.from("artworks").getPublicUrl(work.image_path).data.publicUrl
-    : null;
-  const artistName = work.artist_credit || artist?.display_name || "Basotho artist";
+  const found = await loadWork(slug);
+  if (!found) notFound();
+  const { work, artist, artistName, image } = found;
   const size = sizeLabel(work.width_cm, work.height_cm);
   const price = priceLabel(work.price_amount, work.currency);
 
   return (
     <PageShell>
+      <JsonLd data={artworkData(work, { name: artistName, id: artist?.id ?? null }, image && photoUrl({ src: image, width: 1080 }))} />
       <Link href="/discover" className="mb-8 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden="true" />
         Back to the collection

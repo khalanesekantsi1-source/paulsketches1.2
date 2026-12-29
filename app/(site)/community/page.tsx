@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { ArtistInitials } from "@/components/site/artist-initials";
 import { ArrowLink } from "@/components/site/arrow-link";
@@ -7,12 +6,14 @@ import { contact } from "@/components/site/nav";
 import { PageIntro, PageShell } from "@/components/site/page-intro";
 import { Photo } from "@/components/site/photo";
 import { WorkImage } from "@/components/site/work-image";
+import { pageMetadata } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = {
-  title: "Community | Paulssketches",
+export const metadata = pageMetadata({
+  title: "Community",
   description: "New work from Basotho artists as it goes up, the people behind it, and how to take part.",
-};
+  path: "/community",
+});
 
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Maseru" });
 

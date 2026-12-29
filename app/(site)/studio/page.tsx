@@ -1,9 +1,12 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { privatePage } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
 import { buttonVariants } from "@/components/ui/button";
 import { PageIntro, PageShell } from "@/components/site/page-intro";
 import StudioClient from "./studio-client";
+
+export const metadata = privatePage("Artist studio");
 
 export default async function StudioPage() {
   const supabase = await createClient();

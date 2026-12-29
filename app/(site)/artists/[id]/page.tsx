@@ -1,8 +1,13 @@
+import { cache } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Globe, MapPin } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { isBy } from "@/lib/artists";
+import photoUrl from "@/lib/photos";
+import { artistData, artistSummary, pageMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/site/json-ld";
 import { PageShell } from "@/components/site/page-intro";
 import { ArtistInitials } from "@/components/site/artist-initials";
 import { ArtworkCard } from "@/components/site/artwork-card";
@@ -12,10 +17,10 @@ import { Separator } from "@/components/ui/separator";
 
 type PageProps = { params: Promise<{ id: string }> };
 
-export default async function ArtistPage({ params }: PageProps) {
-  const { id } = await params;
+/** Shared by the page and what search engines are told about it, so it is asked for once. */
+const loadArtist = cache(async (id: string) => {
   const db = await createClient();
-  if (!db) notFound();
+  if (!db) return null;
 
   const { data: artist } = await db
     .from("profiles")
@@ -25,7 +30,7 @@ export default async function ArtistPage({ params }: PageProps) {
     .eq("approved", true)
     .maybeSingle();
 
-  if (!artist) notFound();
+  if (!artist) return null;
 
   const name = (artist.display_name || "").trim() || "Independent artist";
   const published = () => db
@@ -43,11 +48,40 @@ export default async function ArtistPage({ params }: PageProps) {
   const pieces = [...found.values()]
     .filter((work) => isBy(artist, work))
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const forms = [...new Set([...(artist.art_forms || []), ...(artist.mediums || [])])] as string[];
+  return {
+    artist,
+    name,
+    forms: [...new Set([...(artist.art_forms || []), ...(artist.mediums || [])])] as string[],
+    pieces: pieces.map((work) => {
+      const photo = (path: string | null) => (path ? db.storage.from("artworks").getPublicUrl(path).data.publicUrl : null);
+      return { ...work, image: photo(work.thumb_path || work.image_path), fullImage: photo(work.image_path) };
+    }),
+  };
+});
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const found = await loadArtist((await params).id);
+  if (!found) return { title: "Artist not found" };
+  const { artist, name, forms, pieces } = found;
+  const shown = pieces.find((work) => work.fullImage);
+  return pageMetadata({
+    title: name + ", Basotho artist",
+    description: artistSummary({ name, bio: artist.bio, district: artist.district, forms }, pieces.length),
+    path: "/artists/" + artist.id,
+    picture: shown?.fullImage ? { url: photoUrl({ src: shown.fullImage, width: 1080 }), alt: `${shown.title}, by ${name}` } : undefined,
+    type: "profile",
+  });
+}
+
+export default async function ArtistPage({ params }: PageProps) {
+  const found = await loadArtist((await params).id);
+  if (!found) notFound();
+  const { artist, name, forms, pieces } = found;
   const place = artist.district ? artist.district + ", Lesotho" : "Lesotho";
 
   return (
     <PageShell>
+      <JsonLd data={artistData({ id: artist.id, name, bio: artist.bio, district: artist.district, links: [artist.website, artist.instagram] })} />
       <Link href="/artists" className="mb-10 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden="true" />
         All artists
@@ -78,7 +112,6 @@ export default async function ArtistPage({ params }: PageProps) {
           {pieces.length ? (
             <div className="grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 xl:grid-cols-3">
               {pieces.map((work) => {
-                const path = work.thumb_path || work.image_path;
                 return (
                   <ArtworkCard
                     key={work.id}
@@ -86,7 +119,7 @@ export default async function ArtistPage({ params }: PageProps) {
                       id: work.id,
                       slug: work.slug,
                       title: work.title,
-                      image: path ? db.storage.from("artworks").getPublicUrl(path).data.publicUrl : null,
+                      image: work.image,
                       detail: [work.category, work.medium].filter(Boolean).join(", "),
                       status: work.status,
                       price:

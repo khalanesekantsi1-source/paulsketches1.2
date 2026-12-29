@@ -1,9 +1,21 @@
 import { Landing, type LandingArtist } from "@/components/gallery/landing";
 import { LandingCurtain } from "@/components/gallery/landing-curtain";
 import type { ArtworkCardData } from "@/components/site/artwork-card";
+import { JsonLd } from "@/components/site/json-ld";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
+import { galleryData, pageMetadata, SITE_NAME } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
+
+const TITLE = `${SITE_NAME}: Basotho art in a 3D gallery`;
+export const metadata = {
+  ...pageMetadata({
+    title: TITLE,
+    description: "Walk through a 3D gallery of original work by Basotho artists from Lesotho. Meet the artists, ask about a piece or commission your own.",
+    path: "/",
+  }),
+  title: { absolute: TITLE },
+};
 
 async function loadLanding(): Promise<{ works: ArtworkCardData[]; artists: LandingArtist[] }> {
   const db = await createClient();
@@ -38,6 +50,7 @@ export default async function HomePage() {
   const { works, artists } = await loadLanding();
   return (
     <LandingCurtain>
+      <JsonLd data={galleryData()} />
       <SiteHeader overEntrance />
       <Landing works={works} artists={artists} />
       {/* Lies over the entrance, and the hand on it, as the rest of the page does. */}

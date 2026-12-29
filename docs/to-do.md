@@ -21,10 +21,15 @@ Things we want for the site that aren't done yet. Take a line out when it's fini
 - **Kevin** has a profile but no published work.
 - **Artist details.** Professor Calvin and Kevin have no district, art forms or biography. Sekantsi Khalane has no biography.
 - **Typos in artwork details.** "Carcoal" should be "Charcoal" on several drawings, and one title reads "NOT AVALAIBLE".
-- **Contact email.** Check that hello@paulsketches.co.ls exists and that somebody reads it.
+- **Contact email.** hello@paulsketches.co.ls can't receive email: its domain doesn't exist (checked 29 December 2026). Set it up or use
+  another address.
 
 ## Before going live
 
+- **Tell Google about the site.** Once it's live, add its address to Google Search Console and submit `/sitemap.xml` there. If the
+  site gets its own domain, add it in Vercel first: page addresses, the sitemap and shared links follow it from the next deploy.
+- **Descriptions for the artworks.** None has one yet, so search results show the medium, size and price instead. A sentence or
+  two from the artist says more.
 - Try the whole site on a real phone: walking, double-tapping doorways, music and speed.
 - **Email links from staging.** Add `https://paulsketches.dartcloud.tech/auth/callback` to the allowed redirect addresses in
   Supabase, or confirming an account made on staging leads to the live site.
