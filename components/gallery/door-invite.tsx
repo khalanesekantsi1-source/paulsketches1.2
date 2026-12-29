@@ -14,7 +14,7 @@ const APPEARS_AFTER_MS = 2600;
  */
 export function DoorInvite({ onEnter }: { onEnter: () => void }) {
   const door = useGallery((state) => state.landmarks?.door);
-  const revealed = useGallery((state) => state.revealed && state.ready);
+  const revealed = useGallery((state) => state.revealed && state.ready && !state.resting);
   const [shown, setShown] = useState(false);
   const last = useRef(0);
 
@@ -39,8 +39,9 @@ export function DoorInvite({ onEnter }: { onEnter: () => void }) {
         last.current = event.timeStamp;
       }}
     >
+      {/* On the smallest phones the heading lies over the entrance, and there is no room for both. */}
       {shown && (
-        <div className="absolute inset-x-0 bottom-[14%] flex animate-invite flex-col items-center gap-2">
+        <div className="absolute inset-x-0 bottom-[14%] flex animate-invite [@media(max-height:600px)_and_(orientation:portrait)]:hidden flex-col items-center gap-2">
           <DoubleTapHand className="size-20 drop-shadow-md md:size-24" />
           <span className="rounded-full bg-card/95 px-3.5 py-1.5 text-center text-sm whitespace-nowrap text-foreground shadow-sm">
             <span className="pointer-fine:hidden">Double-tap to walk in</span>

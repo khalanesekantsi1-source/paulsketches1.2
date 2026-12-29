@@ -19,6 +19,8 @@ type GalleryState = StageState & {
   ready: boolean;
   /** The loading screen has gone. */
   revealed: boolean;
+  /** The visitor chose not to wait, so the gallery goes on loading in its place on the landing page. */
+  resting: boolean;
   /** The entrance doors are open wide enough to walk through. */
   doorsOpen: boolean;
   /** The visitor has walked out through the entrance. */
@@ -54,6 +56,8 @@ type GalleryState = StageState & {
   setProgress(progress: number): void;
   setReady(ready: boolean): void;
   setRevealed(revealed: boolean): void;
+  rest(): void;
+  stopResting(): void;
   setDoorsOpen(doorsOpen: boolean): void;
   setWalkedOut(walkedOut: boolean): void;
   setSound(sound: boolean): void;
@@ -77,6 +81,7 @@ export const useGallery = create<GalleryState>()((set) => ({
   progress: 0,
   ready: false,
   revealed: false,
+  resting: false,
   doorsOpen: false,
   walkedOut: false,
   sound: true,
@@ -98,7 +103,7 @@ export const useGallery = create<GalleryState>()((set) => ({
     set((state) => {
       const next = nextStage(state, event);
       if (next === state) return state;
-      if (next.stage !== "inside") return { ...next, closed: null };
+      if (next.stage !== "inside") return { ...next, closed: null, resting: state.resting && next.stage === "landing" };
       return state.slug ? { ...next, closed: { slug: state.slug, at: state.here } } : next;
     }),
   ask: (request) => set({ request }),
@@ -107,11 +112,13 @@ export const useGallery = create<GalleryState>()((set) => ({
   setProgress: (progress) => set((state) => (progress > state.progress ? { progress } : state)),
   setReady: (ready) => set(ready ? { ready } : { ready, progress: 0, parts: { furniture: false, people: false, art: false } }),
   setRevealed: (revealed) => set({ revealed }),
+  rest: () => set({ revealed: true, resting: true }),
+  stopResting: () => set((state) => (state.resting ? { resting: false } : state)),
   setDoorsOpen: (doorsOpen) => set({ doorsOpen }),
   setWalkedOut: (walkedOut) => set({ walkedOut }),
   setSound: (sound) => set({ sound }),
   setMusic: (music) => set({ music }),
-  setBroken: () => set({ broken: true, ready: false }),
+  setBroken: () => set({ broken: true, ready: false, resting: false }),
   setMissingPiece: (missingPiece) => set({ missingPiece }),
   setVeiled: (veiled) => set({ veiled }),
   setAspect: (id, aspect) =>

@@ -106,11 +106,12 @@ function useAddress(inGallery: boolean, works: GalleryWork[], failed: boolean) {
 
   // Leaving for another page ends the visit, so the next one starts at the entrance.
   useEffect(() => () => {
-    const { send, setReady, setRevealed, setDoorsOpen, setWalkedOut, setMuralUp, setVeiled, setLandingScroll } = useGallery.getState();
+    const { send, setReady, setRevealed, stopResting, setDoorsOpen, setWalkedOut, setMuralUp, setVeiled, setLandingScroll } = useGallery.getState();
     send({ type: "LEAVE" });
     send({ type: "LEFT" });
     setReady(false);
     setRevealed(false);
+    stopResting();
     setDoorsOpen(false);
     setWalkedOut(false);
     setMuralUp(false);
@@ -124,8 +125,8 @@ type GalleryShellProps = { works: GalleryWork[]; failed: boolean; children: Reac
 /** Holds the one 3D view behind both the landing page and the gallery, so moving between them never reloads it. */
 export function GalleryShell({ works, failed: worksFailed, children }: GalleryShellProps) {
   const inGallery = usePathname() === "/gallery";
-  const { aspects, stage, ready, revealed, broken, missingPiece, veiled } = useGallery(
-    useShallow(({ aspects, stage, ready, revealed, broken, missingPiece, veiled }) => ({ aspects, stage, ready, revealed, broken, missingPiece, veiled })),
+  const { aspects, stage, ready, revealed, resting, broken, missingPiece, veiled } = useGallery(
+    useShallow(({ aspects, stage, ready, revealed, resting, broken, missingPiece, veiled }) => ({ aspects, stage, ready, revealed, resting, broken, missingPiece, veiled })),
   );
   const { ask, setMissingPiece } = useGallery.getState();
   const supported = useSyncExternalStore(noSubscription, supportsWebGL, () => true);
@@ -141,7 +142,7 @@ export function GalleryShell({ works, failed: worksFailed, children }: GallerySh
   const shown = canShow && ready;
   // Only fetched for a visitor who would otherwise see bare paper.
   const [needsStill, setNeedsStill] = useState(false);
-  if (!needsStill && revealed && !shown) setNeedsStill(true);
+  if (!needsStill && revealed && !resting && !shown) setNeedsStill(true);
 
   useEffect(startMusic, []);
   useEffect(() => {
@@ -172,6 +173,11 @@ export function GalleryShell({ works, failed: worksFailed, children }: GallerySh
             "pointer-events-none absolute inset-0 bg-paper transition-opacity duration-250",
             veiled ? "opacity-100" : "opacity-0",
           )}
+        />
+        {/* Bare paper for the drawing to wait on, so that the gallery then appears gently. */}
+        <div
+          data-crossfade
+          className={cn("pointer-events-none absolute inset-0 bg-paper transition-opacity duration-700", !resting && "opacity-0")}
         />
         {revealed && inside && canShow && !ready && (
           <div role="status" className="absolute inset-x-0 top-0 h-0.5 overflow-hidden bg-border">

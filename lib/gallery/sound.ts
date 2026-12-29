@@ -6,11 +6,11 @@ export const HEARD = {
   outside: { volume: 0.4, highest: 700 },
 };
 
-type Whereabouts = { stage: Stage; sound: boolean; revealed: boolean; doorsOpen: boolean };
+type Whereabouts = { stage: Stage; sound: boolean; revealed: boolean; resting: boolean; doorsOpen: boolean };
 
 /** Where the visitor hears the music from, or null when there should be none. */
-export function heardFrom({ stage, sound, revealed, doorsOpen }: Whereabouts): keyof typeof HEARD | null {
-  if (!sound || !revealed) return null;
+export function heardFrom({ stage, sound, revealed, resting, doorsOpen }: Whereabouts): keyof typeof HEARD | null {
+  if (!sound || !revealed || resting) return null;
   if (stage === "landing" || stage === "leaving") return "outside";
   return stage === "entering" && !doorsOpen ? "outside" : "inside";
 }

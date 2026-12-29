@@ -26,13 +26,25 @@ function makePlayer() {
   const muffle = new BiquadFilterNode(context, { type: "lowpass", frequency: HEARD.outside.highest, Q: 0.5 });
   const volume = new GainNode(context, { gain: 0 });
   const audio = new Audio(TRACKS[0]);
-  context.createMediaElementSource(audio).connect(muffle).connect(volume).connect(context.destination);
+  const listener = new AnalyserNode(context, { fftSize: 1024 });
+  const music = context.createMediaElementSource(audio);
+  music.connect(listener);
+  music.connect(muffle).connect(volume).connect(context.destination);
   const ease = (what: AudioParam, to: number) => {
     what.cancelScheduledValues(context.currentTime);
     what.setTargetAtTime(to, context.currentTime, EASE_SECONDS);
   };
-  return { context, audio, setVolume: (to: number) => ease(volume.gain, to), setHighest: (to: number) => ease(muffle.frequency, to) };
+  const samples = new Float32Array(listener.fftSize);
+  const loudness = () => {
+    listener.getFloatTimeDomainData(samples);
+    return Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
+  };
+  return { context, audio, loudness, setVolume: (to: number) => ease(volume.gain, to), setHighest: (to: number) => ease(muffle.frequency, to) };
 }
+
+let measure = () => 0;
+/** How loud the music is at this moment, before distance quietens it. */
+export const loudness = () => measure();
 
 /** Plays from inside the gallery, wherever the visitor is. Returns what stops it for good. */
 export function startMusic(): () => void {
@@ -51,6 +63,7 @@ export function startMusic(): () => void {
 
   const make = () => {
     const made = makePlayer();
+    measure = made.loudness;
     made.audio.addEventListener("ended", () => {
       track = (track + 1) % TRACKS.length;
       gap = setTimeout(() => {
@@ -112,6 +125,7 @@ export function startMusic(): () => void {
     clearTimeout(silence);
     clearTimeout(gap);
     setMusic(false);
+    measure = () => 0;
     player?.audio.pause();
     player?.context.close().catch(() => {});
   };

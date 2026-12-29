@@ -50,18 +50,18 @@ export function EntranceDoors({ materials }: { materials: Materials }) {
 
   useEffect(() => {
     // Shown before everything had arrived, or without movement: the doors are simply open.
-    const { ready, revealed } = useGallery.getState();
-    if ((revealed && !ready) || matchMedia("(prefers-reduced-motion: reduce)").matches) swing.current.seconds = Infinity;
+    const { ready, revealed, resting } = useGallery.getState();
+    if ((revealed && !ready && !resting) || matchMedia("(prefers-reduced-motion: reduce)").matches) swing.current.seconds = Infinity;
     invalidate();
     return useGallery.subscribe((state, before) => {
-      if (state.revealed !== before.revealed) invalidate();
+      if (state.revealed !== before.revealed || state.resting !== before.resting) invalidate();
     });
   }, [invalidate]);
 
   useFrame((_, delta) => {
     const now = swing.current;
-    const { revealed, setDoorsOpen } = useGallery.getState();
-    if (now.done || (!revealed && now.seconds !== Infinity)) return;
+    const { revealed, resting, setDoorsOpen } = useGallery.getState();
+    if (now.done || ((!revealed || resting) && now.seconds !== Infinity)) return;
     now.seconds += Math.min(delta, 0.05);
     const open = ease(Math.min(1, Math.max(0, (now.seconds - PAUSE) / OPEN_SECONDS)));
     leaves.current.forEach((leaf, i) => leaf?.rotation.set(0, (i ? -1 : 1) * open * OPEN_ANGLE, 0));

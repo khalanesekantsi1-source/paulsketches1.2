@@ -31,15 +31,22 @@ export function onto(m: number[], x: number, y: number): Spot {
 
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
-/** Matrices that carry an upright box onto a surface in even steps of time, each measured from the box's own corner. */
-export function flight(box: Quad, to: Quad, steps: number): number[][] {
-  const width = box[1].x - box[0].x, height = box[3].y - box[0].y;
+/**
+ * Matrices that carry an upright box onto a surface in even steps of time, each measured from the box's own corner.
+ * `own` is where the page itself puts the box, when it is seen somewhere else.
+ */
+export function flight(
+  box: Quad,
+  to: Quad,
+  steps: number,
+  own = { ...box[0], width: box[1].x - box[0].x, height: box[3].y - box[0].y },
+): number[][] {
   return Array.from({ length: steps + 1 }, (_, i) => {
     const t = ease(i / steps);
     const now = box.map((from, n) => ({
-      x: from.x + (to[n].x - from.x) * t - box[0].x,
-      y: from.y + (to[n].y - from.y) * t - box[0].y,
+      x: from.x + (to[n].x - from.x) * t - own.x,
+      y: from.y + (to[n].y - from.y) * t - own.y,
     })) as Quad;
-    return matrixFor(width, height, now);
+    return matrixFor(own.width, own.height, now);
   });
 }

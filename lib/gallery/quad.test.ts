@@ -31,3 +31,13 @@ test("it leaves and lands gently", () => {
   expect(step(0)).toBeLessThan(step(9));
   expect(step(19)).toBeLessThan(step(9));
 });
+
+test("a box that was moved and shrunk starts its flight from where it is seen", () => {
+  const own = { x: 10, y: 20, width: 800, height: 800 };
+  const path = flight(box, wall, 10, own);
+  const start = onto(path[0], 800, 800), end = onto(path[10], 0, 0);
+  expect(start.x + 10).toBeCloseTo(box[2].x, 4);
+  expect(start.y + 20).toBeCloseTo(box[2].y, 4);
+  expect(end.x + 10).toBeCloseTo(wall[0].x, 4);
+  expect(end.y + 20).toBeCloseTo(wall[0].y, 4);
+});

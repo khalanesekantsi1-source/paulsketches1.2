@@ -19,3 +19,18 @@ test("leaving forgets it", () => {
   send({ type: "LEAVE" });
   expect(getState().closed).toBeNull();
 });
+
+test("the page can be used while the gallery goes on loading in its place", () => {
+  getState().rest();
+  expect(getState()).toMatchObject({ revealed: true, resting: true });
+});
+
+test("the wait in its place ends when the visitor goes in, or when there will be no gallery", () => {
+  getState().rest();
+  getState().send({ type: "ENTER" });
+  expect(getState().resting).toBe(false);
+  setState(getInitialState(), true);
+  getState().rest();
+  getState().setBroken();
+  expect(getState().resting).toBe(false);
+});

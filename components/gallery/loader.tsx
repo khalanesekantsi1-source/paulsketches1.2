@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { flight, type Quad } from "@/lib/gallery/quad";
+import { restingPlace } from "@/lib/gallery/rest";
 import { useGallery } from "@/lib/gallery/store";
 import { cn } from "@/lib/utils";
 import { runSketch, type SketchSize } from "./sketch";
@@ -77,14 +78,19 @@ function startDrawing(holder: HTMLElement, onDone: () => void): Drawing & { size
 /**
  * Covers the page while the gallery loads, drawing Lesotho in charcoal, and colours it in when it is done. On the landing
  * page the drawing then goes to its place on the wall. It is part of the first page sent, so nothing is seen before it.
+ * A visitor who won't wait gets the page, and the drawing carries on where the gallery will be.
  */
 export function Loader({ inGallery }: { inGallery: boolean }) {
   const revealed = useGallery((state) => state.revealed);
+  const resting = useGallery((state) => state.resting);
   const percent = useGallery((state) => (state.ready ? 100 : Math.floor(state.progress * 18) * 5));
   const cover = useRef<HTMLDivElement>(null);
   const map = useRef<HTMLDivElement>(null);
   const [offerSkip, setOfferSkip] = useState(false);
   const [flying, setFlying] = useState(false);
+  const [place, setPlace] = useState<ReturnType<typeof restingPlace> | null>(null);
+  /** The page has come up over it. */
+  const [behind, setBehind] = useState(false);
   const [gone, setGone] = useState(false);
 
   useEffect(() => {
@@ -94,7 +100,9 @@ export function Loader({ inGallery }: { inGallery: boolean }) {
 
     let finished = false;
     const reveal = () => {
-      if (!useGallery.getState().revealed) useGallery.getState().setRevealed(true);
+      const { revealed, resting, setRevealed, stopResting } = useGallery.getState();
+      if (!revealed) setRevealed(true);
+      if (resting) stopResting();
     };
     const finish = () => {
       if (finished) return;
@@ -102,6 +110,24 @@ export function Loader({ inGallery }: { inGallery: boolean }) {
       after(FINISHED_MS, reveal);
     };
     const drawing = startDrawing(drawn, finish);
+
+    /** Where the page itself puts the drawing, wherever it is seen. */
+    const own = () => ({ x: drawn.offsetLeft, y: drawn.offsetTop, width: drawn.offsetWidth, height: drawn.offsetHeight });
+    const settle = () => {
+      const heading = document.querySelector("h1");
+      if (!heading) return;
+      // The words themselves: their boxes are wider.
+      const words = [...heading.parentElement!.children].map((line) => {
+        const range = document.createRange();
+        range.selectNodeContents(line);
+        return range.getBoundingClientRect().right;
+      });
+      const { clientWidth: width, clientHeight: height } = cover.current!;
+      const to = restingPlace({ width, height }, { right: Math.max(...words), top: heading.getBoundingClientRect().top + window.scrollY });
+      const from = own();
+      drawn.style.transform = `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(${to.size / from.width})`;
+      setPlace(to);
+    };
 
     const leave = () => {
       const { landmarks, ready, stage, setMuralUp } = useGallery.getState();
@@ -114,9 +140,8 @@ export function Loader({ inGallery }: { inGallery: boolean }) {
       setFlying(true);
       const { left, top, right, bottom } = drawn.getBoundingClientRect();
       const box: Quad = [{ x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }];
-      drawn.style.transformOrigin = "0 0";
       drawn.animate(
-        flight(box, landmarks.mural, FLIGHT_STEPS).map((matrix) => ({ transform: `matrix3d(${matrix.map((n) => n.toFixed(9)).join()})` })),
+        flight(box, landmarks.mural, FLIGHT_STEPS, own()).map((matrix) => ({ transform: `matrix3d(${matrix.map((n) => n.toFixed(9)).join()})` })),
         { duration: FLIGHT_MS, fill: "forwards" },
       ).onfinish = () => {
         setMuralUp(true);
@@ -125,18 +150,26 @@ export function Loader({ inGallery }: { inGallery: boolean }) {
       };
     };
 
-    const act = (state: { ready: boolean; revealed: boolean }, before?: { ready: boolean; revealed: boolean }) => {
+    type Seen = { ready: boolean; revealed: boolean; resting: boolean };
+    const act = (state: Seen, before?: Seen) => {
       if (state.ready && !before?.ready) {
         drawing.ready();
         after(LONGEST_FINISH_MS, reveal);
       }
-      if (state.revealed && !before?.revealed) leave();
+      if (state.revealed && state.resting && !before?.resting) {
+        settle();
+        after(FADE_MS, () => setBehind(true));
+      }
+      if (state.revealed && !state.resting && (!before?.revealed || before.resting)) leave();
     };
     act(useGallery.getState());
     const unsubscribe = useGallery.subscribe(act);
     after(OFFER_SKIP_MS, () => setOfferSkip(true));
 
-    const resize = () => drawing.resize(drawing.size());
+    const resize = () => {
+      drawing.resize(drawing.size());
+      if (useGallery.getState().resting) settle();
+    };
     window.addEventListener("resize", resize);
     // The page underneath stays where it is.
     const stay = (event: Event) => event.preventDefault();
@@ -158,13 +191,14 @@ export function Loader({ inGallery }: { inGallery: boolean }) {
     <div
       ref={cover}
       data-loader
-      className={cn("fixed inset-0 z-50 flex items-center justify-center overflow-hidden", revealed && "pointer-events-none")}
+      className={cn("fixed inset-0 flex items-center justify-center overflow-hidden", behind ? "z-0" : "z-50", revealed && "pointer-events-none")}
     >
       <noscript>
         <style>{"[data-loader]{display:none}"}</style>
       </noscript>
       <div
         aria-hidden="true"
+        hidden={behind}
         data-crossfade
         className={cn("absolute inset-0 bg-paper transition-opacity duration-700 ease-out", revealed && "opacity-0")}
       >
@@ -187,8 +221,8 @@ export function Loader({ inGallery }: { inGallery: boolean }) {
         aria-valuenow={percent}
         data-crossfade
         className={cn(
-          "@container relative aspect-square h-[min(68svh,92vw)] max-h-[44rem] transition-opacity duration-700 will-change-transform",
-          revealed && !flying && "opacity-0",
+          "@container relative aspect-square h-[min(68svh,92vw)] max-h-[44rem] origin-top-left transition-[opacity,transform] duration-700 ease-out will-change-transform motion-reduce:transition-opacity",
+          revealed && !resting && !flying && "opacity-0",
         )}
       >
         <p aria-hidden="true" className="absolute top-[40%] left-[47.5%] -translate-x-1/2 font-heading text-[12cqw] leading-none tracking-tight whitespace-nowrap">
@@ -203,13 +237,22 @@ export function Loader({ inGallery }: { inGallery: boolean }) {
           ))}
         </p>
       </div>
+      {place && (
+        <p
+          data-crossfade
+          className={cn("absolute mt-3 animate-guide-step text-center text-sm text-muted-foreground transition-opacity duration-300", !resting && "opacity-0")}
+          style={{ left: place.x, top: place.y + place.size, width: place.size }}
+        >
+          The gallery is opening here
+        </p>
+      )}
       {offerSkip && !revealed && percent < 100 && (
         <div className="absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col items-center gap-3 px-5 text-center">
           <p className="text-sm text-muted-foreground">The gallery is still on its way.</p>
           {inGallery ? (
             <Link href="/discover" className={buttonVariants({ variant: "outline", size: "lg" })}>Browse the collection instead</Link>
           ) : (
-            <Button variant="outline" size="lg" onClick={() => useGallery.getState().setRevealed(true)}>Go to the page now</Button>
+            <Button variant="outline" size="lg" onClick={() => useGallery.getState().rest()}>Go to the page now</Button>
           )}
         </div>
       )}

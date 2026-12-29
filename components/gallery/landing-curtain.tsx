@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useGallery } from "@/lib/gallery/store";
 import { cn } from "@/lib/utils";
 import { DoorInvite } from "./door-invite";
+import { DoorNotes } from "./door-notes";
 
 const FADE_MS = 400;
 
@@ -51,6 +52,7 @@ export function LandingCurtain({ children }: { children: React.ReactNode }) {
       data-revealed={revealed || undefined}
       className={cn("relative z-10 flex flex-1 flex-col transition-opacity duration-400", !open && "opacity-0")}
     >
+      <DoorNotes />
       <DoorInvite onEnter={enter} />
       {children}
     </div>
