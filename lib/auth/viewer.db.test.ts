@@ -5,7 +5,7 @@ import { hashPassword } from "./passwords";
 
 const asked = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock("next/headers", () => ({ headers: async () => asked.headers, cookies: async () => ({ set() {} }) }));
-vi.mock("next/navigation", () => ({ redirect: (to: string) => { throw new Error("redirect " + to); } }));
+vi.mock("next/navigation", () => ({ unstable_rethrow() {}, redirect: (to: string) => { throw new Error("redirect " + to); } }));
 const { answer } = await import("./auth");
 const { canSubmit, getViewer, isAdminLooking } = await import("./viewer");
 const { loadQueue, requireAdmin } = await import("@/lib/admin/session");

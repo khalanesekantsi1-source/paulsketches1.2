@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { ArtistInitials } from "@/components/site/artist-initials";
 import { ArrowLink } from "@/components/site/arrow-link";
 import { CommissionButton } from "@/components/site/commission-form";
@@ -66,6 +67,8 @@ async function loadUpdates() {
       canPost: viewer !== null && canSubmit(viewer),
     };
   } catch (error) {
+    // Next.js says "this page needs a visitor" by throwing.
+    unstable_rethrow(error);
     console.error("Couldn’t load the posts:", error);
     return { posts: [], canPost: false };
   }

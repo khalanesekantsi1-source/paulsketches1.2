@@ -130,7 +130,7 @@ export default async function ArtworkPage({ params }: PageProps) {
           </div>
 
           <div className="mt-12 border-t pt-10">
-            <InquiryForm artworkId={work.id} artistId={work.artist_id} title={work.title} artistName={artistName} forSale={work.status === "available"} />
+            <InquiryForm artworkId={work.id} title={work.title} artistName={artistName} forSale={work.status === "available"} />
           </div>
         </div>
       </div>

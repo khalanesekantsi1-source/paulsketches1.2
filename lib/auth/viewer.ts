@@ -1,5 +1,6 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { headers } from "next/headers";
+import { unstable_rethrow } from "next/navigation";
 import { cache } from "react";
 import { db } from "@/lib/db";
 import { auth } from "./auth";
@@ -38,6 +39,8 @@ export async function isAdminLooking(): Promise<boolean> {
   try {
     return (await getViewer())?.role === "admin";
   } catch (error) {
+    // Next.js says "this page needs a visitor" by throwing.
+    unstable_rethrow(error);
     console.error("Couldn’t tell who is looking:", error);
     return false;
   }

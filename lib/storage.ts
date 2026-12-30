@@ -48,9 +48,12 @@ export async function removePictures(paths: string[]): Promise<boolean> {
   }
 }
 
+/** Whether a path is where visitors put the pictures for a commission request. */
+export const isReference = (path: unknown): path is string => typeof path === "string" && path.startsWith("incoming/") && path.length <= 200 && isClean(path);
+
 /** A short-lived address for a picture that came with a commission request. */
 export async function openReference(path: string): Promise<string | null> {
-  if (typeof path !== "string" || !path.startsWith("incoming/") || !isClean(path)) return null;
+  if (!isReference(path)) return null;
   const { data } = await files().from("references").createSignedUrl(path, OPEN_FOR_SECONDS);
   return data?.signedUrl ?? null;
 }

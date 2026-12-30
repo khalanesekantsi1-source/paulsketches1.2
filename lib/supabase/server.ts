@@ -1,26 +1,8 @@
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { connection } from "next/server";
+import { createClient as create } from "./client";
 
+/** The same public client, for pages. They wait for a visitor first, or `next build` would keep the gallery as it was that day. */
 export async function createClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return null;
-
-  const cookieStore = await cookies();
-  return createServerClient(url, key, {
-    cookies: {
-      getAll() {
-        return cookieStore.getAll();
-      },
-      setAll(cookiesToSet) {
-        try {
-          cookiesToSet.forEach(({ name, value, options }) => {
-            cookieStore.set(name, value, options);
-          });
-        } catch {
-          // Server Components cannot write cookies; proxy.ts refreshes sessions.
-        }
-      },
-    },
-  });
+  await connection();
+  return create();
 }

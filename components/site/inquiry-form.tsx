@@ -2,8 +2,9 @@
 
 import { FormEvent, useId, useState } from "react";
 import { toast } from "sonner";
+import { sendEnquiry } from "@/app/actions/enquiries";
 import { contact } from "@/components/site/nav";
-import { createClient } from "@/lib/supabase/client";
+import { ask } from "@/lib/ask";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,7 +13,6 @@ import { cn } from "@/lib/utils";
 
 type InquiryFormProps = {
   artworkId: string;
-  artistId: string | null;
   title: string;
   artistName: string;
   /** Lets the visitor say they want to buy it. */
@@ -22,7 +22,7 @@ type InquiryFormProps = {
   onSent?: () => void;
 };
 
-export function InquiryForm({ artworkId, artistId, title, artistName, forSale, narrow = false, onSent }: InquiryFormProps) {
+export function InquiryForm({ artworkId, title, artistName, forSale, narrow = false, onSent }: InquiryFormProps) {
   const [busy, setBusy] = useState(false);
   const id = useId();
 
@@ -30,29 +30,19 @@ export function InquiryForm({ artworkId, artistId, title, artistName, forSale, n
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const db = createClient();
-    if (!db) {
-      toast.error("Enquiries can’t be sent right now", { description: `Please email ${contact.email} instead.` });
-      return;
-    }
-
     setBusy(true);
-    const { error } = await db.from("inquiries").insert({
-      kind: "artwork",
-      artwork_id: artworkId,
-      artist_id: artistId,
-      name: String(data.get("name")),
-      email: String(data.get("email")),
-      message: String(data.get("message") || ""),
-      details: data.get("buy") ? { wants_to_buy: "yes" } : {},
-      state: "new",
-    });
+    const answer = await ask(
+      sendEnquiry({
+        kind: "artwork",
+        artworkId,
+        name: String(data.get("name")),
+        email: String(data.get("email")),
+        message: String(data.get("message") || ""),
+        wantsToBuy: data.has("buy"),
+      }),
+    );
     setBusy(false);
-
-    if (error) {
-      toast.error("Your enquiry wasn’t sent", { description: `Please try again, or email ${contact.email}.` });
-      return;
-    }
+    if (!answer.ok) return void toast.error("Your enquiry wasn’t sent", { description: `${answer.error} You can also email ${contact.email}.` });
     form.reset();
     toast.success("Enquiry sent", { description: `${artistName} will reply to the email you gave.` });
     onSent?.();
