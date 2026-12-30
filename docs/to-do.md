@@ -33,7 +33,6 @@ Things we want for the site that aren't done yet. Take a line out when it's fini
 - Try the whole site on a real phone: walking, double-tapping doorways, music and speed.
 - **Show the gallery's own posts.** Visitors can't see Community posts written by an administrator, even approved ones, until
   `supabase/migrations/20261229120000_show_admin_community_posts.sql` is run on the database.
-- Decide whether to delete the old gallery, `public/gallery-experience.html`. It's being kept for now.
 
 ## Tidying up
 

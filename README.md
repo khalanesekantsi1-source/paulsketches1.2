@@ -1,6 +1,6 @@
 # Paulssketches — platform upgrade
 
-A Next.js App Router platform for original art, independent artist profiles and an immersive 3D gallery. The earlier standalone gallery is still at `public/gallery-experience.html` until the new one is approved.
+A Next.js App Router platform for original art, independent artist profiles and an immersive 3D gallery.
 
 ## Stack
 
