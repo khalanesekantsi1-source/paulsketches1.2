@@ -1,47 +1,65 @@
-# Paulssketches — platform upgrade
+# Paulssketches
 
-A Next.js App Router platform for original art, independent artist profiles and an immersive 3D gallery.
+Original art from Lesotho, a page for each artist, and a 3D gallery to walk through.
 
-## Stack
+## What it's made of
 
-- Next.js App Router + React + TypeScript
-- Supabase Auth, Postgres, Row Level Security and Storage
-- Docker on our own server, behind a Cloudflare tunnel (see [Deploying](#deploying))
+- Next.js App Router, React and TypeScript.
+- Supabase for the database (Postgres) and the pictures. Its own sign-in isn't used.
+- Better Auth for accounts, with codes sent by email (`lib/auth`).
+- Prisma for the shape of the database, and for everything signed-in people do.
+- Resend for email (`lib/email`).
+- Docker on our own server, behind a Cloudflare tunnel (see [Deploying](#deploying)).
 
 ## Local setup
 
-1. Install Node.js 20.9+.
-2. Install dependencies with `npm install`.
-3. Copy `.env.example` to `.env.local`.
-4. Set:
-   - `NEXT_PUBLIC_SUPABASE_URL` — Supabase project URL.
-   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — Supabase publishable key (or legacy anon key).
-5. Apply SQL migrations in `supabase/migrations` using the Supabase SQL Editor, in filename order.
-6. In Supabase Auth, enable email/password sign-up and configure the site URL and redirect URLs for localhost and the addresses under [Deploying](#deploying), each with `/auth/callback`.
-7. Run `npm run dev`; run `npm run build` before launch.
+You need Node.js 24, pnpm and Docker. Everything runs on your computer, so nothing you do reaches the live site.
 
-## Supabase setup
+1. `pnpm install`
+2. `pnpm db:start` starts a Supabase in Docker and prints its keys. The first time takes a few minutes.
+3. `pnpm db:migrate` makes the tables, and `pnpm test:db` checks them and gives the `site` user its local password. **The tests empty the local database.**
+4. Copy `.env.example` to `.env.development.local` and fill it in:
 
-The first migration creates:
+   | Variable | On your computer |
+   |---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | `http://127.0.0.1:56321` |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the publishable key from step 2 |
+   | `DATABASE_URL` | `postgresql://site:site@127.0.0.1:56322/postgres` |
+   | `BETTER_AUTH_SECRET` | any 32 characters or more |
+   | `SUPABASE_SECRET_KEY` | the secret key from step 2 |
+   | `SITE_URL` | `http://localhost:3210` |
+   | `RESEND_API_KEY` | leave empty, and emails are printed by `pnpm dev` |
+   | `NOTICES_TO` | leave empty |
 
-- `profiles` — public artist profile and private role/approval fields.
-- `artworks` — artist-owned artwork, publication state and sale status.
-- `inquiries` — public artwork/commission enquiries with private artist inbox access.
-- `artworks` Storage bucket with public image reads and per-artist folder write policies.
+5. `pnpm dev --port 3210`. Create an account, and copy the code from the terminal.
 
-After creating your own account, promote the gallery owner manually in the SQL Editor:
+`pnpm test` runs the tests that need no database. Only `NEXT_PUBLIC_SUPABASE_URL` and the publishable key may reach the browser.
+The others are secrets, and never get a `NEXT_PUBLIC_` name.
+
+## Making an administrator
+
+Create an account first. Then run this on the database, as its owner:
 
 ```sql
-update public.profiles
-set role = 'admin', approved = true
-where id = '<YOUR AUTH USER UUID>';
+update public.profiles set role = 'admin', approved = true
+where id = (select id from accounts."user" where email = 'someone@example.com');
 ```
 
-Approve artist profiles from `/admin`. Artists can manage their profile and upload draft artwork after approval.
+On your computer: `docker exec -it supabase_db_paulssketches psql -U postgres`. Administrators approve everyone else at `/admin`.
 
-## Keys
+## Changing the database
 
-The two public Supabase values are in the repository's Actions secrets, and go into the images GitHub builds. Do not add a Supabase `service_role` key to any `NEXT_PUBLIC_*` variable or client-side code.
+`prisma/schema.prisma` says what the tables look like. Row rules, triggers and functions are SQL inside `prisma/migrations`.
+
+1. Change `prisma/schema.prisma`.
+2. `pnpm db:plan` prints the SQL that would make the local database match. Put it in `prisma/migrations/<number>_<what it does>/migration.sql`,
+   and add any row rules by hand. A new table in `public` needs row security, or anyone with the public key can read it.
+3. `pnpm db:migrate`, then `pnpm db:plan` again. It should print an empty migration.
+4. `pnpm test:db`
+
+The live database is changed the same way, by hand, with the owner's address: `MIGRATE_DATABASE_URL=... pnpm db:migrate`. Staging and the
+live site share it, so a change has to work with the version that is live now. The site itself connects as the user `site`, which can
+change rows but not tables.
 
 ## Routes
 
@@ -53,14 +71,23 @@ The two public Supabase values are in the repository's Actions secrets, and go i
 - `/sign-in` — artist account creation and sign-in
 - `/studio` — artist profile, artwork upload, status and enquiries
 - `/admin` — artist approvals and artwork moderation
-- `/gallery` — the 3D gallery (built from `gallery-source/`, see `gallery-source/ASSETS.md`)
+- `/gallery` — the 3D gallery (its materials and models are built in `gallery-source/`, see `gallery-source/ASSETS.md`)
 
-## Security notes
+## Who may do what
 
-- The browser only uses the Supabase publishable/anon key.
-- RLS protects profiles, artworks, enquiries and storage.
-- Artist role and approval fields are protected by a database trigger; only an administrator can change them.
-- Do not treat the standalone legacy gallery's browser-only demo password as production authentication.
+Checked on the server, in `lib/studio.ts`, `lib/posts.ts`, `lib/moderation.ts` and `lib/storage.ts`. The server actions in `app/actions`
+find out who is asking and call those.
+
+| Action | Who |
+|---|---|
+| Edit a profile | its owner, but never their role or approval |
+| Send in artworks, posts and pictures | approved artists and administrators |
+| Change the status of an artwork, or delete it | its artist and administrators |
+| Publish, place, take down, approve, read posts, handle enquiries, open attached pictures | administrators |
+| Send an enquiry | anyone, up to 5 in 10 minutes |
+
+The public pages read with Supabase's public key, so the database's row rules decide what visitors can see. The accounts are in a schema
+that key can't reach.
 
 ## Deploying
 

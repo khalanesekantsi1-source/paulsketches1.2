@@ -31,8 +31,6 @@ Things we want for the site that aren't done yet. Take a line out when it's fini
 - **Descriptions for the artworks.** None has one yet, so search results show the medium, size and price instead. A sentence or
   two from the artist says more.
 - Try the whole site on a real phone: walking, double-tapping doorways, music and speed.
-- **Show the gallery's own posts.** Visitors can't see Community posts written by an administrator, even approved ones, until
-  `supabase/migrations/20261229120000_show_admin_community_posts.sql` is run on the database.
 
 ## Tidying up
 
