@@ -7,7 +7,9 @@ import { contact } from "@/components/site/nav";
 import { PageIntro, PageShell } from "@/components/site/page-intro";
 import { Photo } from "@/components/site/photo";
 import { WorkImage } from "@/components/site/work-image";
-import { POST_FIELDS, type Post } from "@/lib/community";
+import { canSubmit, getViewer } from "@/lib/auth/viewer";
+import { hasDatabase } from "@/lib/db";
+import { loadPosts } from "@/lib/posts";
 import { pageMetadata } from "@/lib/seo";
 import { createClient } from "@/lib/supabase/server";
 
@@ -50,27 +52,27 @@ async function loadCommunity() {
   };
 }
 
-/** Posts everyone can read, and the visitor's own while they wait. `authorId` is set for people who may write. */
-async function loadPosts() {
-  const db = await createClient();
-  if (!db) return { posts: [], authorId: null };
-  const { data: { user } } = await db.auth.getUser();
-  const ask = db.from("community_posts").select(POST_FIELDS).order("created_at", { ascending: false }).limit(30);
-  const [{ data }, { data: profile }] = await Promise.all([
-    user ? ask.or(`status.eq.approved,author_id.eq.${user.id}`) : ask.eq("status", "approved"),
-    user ? db.from("profiles").select("role,approved").eq("id", user.id).maybeSingle() : { data: null },
-  ]);
-  return {
-    posts: ((data ?? []) as unknown as Post[]).map((post) => ({
-      ...post,
-      picture: post.image_path ? db.storage.from("artworks").getPublicUrl(post.image_path).data.publicUrl : null,
-    })),
-    authorId: user && (profile?.role === "admin" || profile?.approved) ? user.id : null,
-  };
+/** What artists wrote. The rest of the page doesn't depend on it, so it shows without posts if they can't be read. */
+async function loadUpdates() {
+  try {
+    if (!hasDatabase()) return { posts: [], canPost: false };
+    const viewer = await getViewer();
+    const [posts, files] = await Promise.all([loadPosts(viewer), createClient()]);
+    return {
+      posts: posts.map((post) => ({
+        ...post,
+        picture: post.image_path && files ? files.storage.from("artworks").getPublicUrl(post.image_path).data.publicUrl : null,
+      })),
+      canPost: viewer !== null && canSubmit(viewer),
+    };
+  } catch (error) {
+    console.error("Couldn’t load the posts:", error);
+    return { posts: [], canPost: false };
+  }
 }
 
 export default async function CommunityPage() {
-  const [{ days, artists }, { posts, authorId }] = await Promise.all([loadCommunity(), loadPosts()]);
+  const [{ days, artists }, { posts, canPost }] = await Promise.all([loadCommunity(), loadUpdates()]);
   return (
     <PageShell>
       <PageIntro
@@ -80,10 +82,10 @@ export default async function CommunityPage() {
 
       <div className="grid gap-16 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-20">
         <div className="space-y-16">
-          {(posts.length > 0 || authorId) && (
+          {(posts.length > 0 || canPost) && (
             <section id="updates" aria-labelledby="from-artists" className="scroll-mt-24">
               <h2 id="from-artists" className="mb-8 text-3xl tracking-tight sm:text-4xl">From the artists</h2>
-              <CommunityPosts posts={posts} authorId={authorId} />
+              <CommunityPosts posts={posts} canPost={canPost} />
             </section>
           )}
 

@@ -7,10 +7,10 @@ import { toast } from "sonner";
 import { approveUpload, deleteArtwork as deleteOnServer, hideArtwork as hideOnServer, saveProfile as saveOnServer, setArtworkStatus, submitArtwork } from "@/app/actions/studio";
 import { districts } from "@/lib/artists";
 import { artForms, statuses } from "@/lib/artwork";
+import { ask } from "@/lib/ask";
 import { authClient } from "@/lib/auth/client";
 import type { Viewer } from "@/lib/auth/viewer";
 import { PICTURE_TYPES, pictureProblem } from "@/lib/pictures";
-import type { Result } from "@/lib/result";
 import type { Studio, StudioArtwork } from "@/lib/studio";
 import { sendFile } from "@/lib/upload";
 import { Choice } from "@/components/site/choice";
@@ -66,10 +66,6 @@ function thumbUrl(path: string | null) {
   return db ? db.storage.from("artworks").getPublicUrl(path).data.publicUrl : null;
 }
 
-/** What an action answers, or why it never got an answer. */
-async function ask<T>(action: Promise<Result<T>>): Promise<Result<T>> {
-  return action.catch(() => ({ ok: false, error: "Check your connection, refresh the page and try again." }));
-}
 const numberIn = (value: FormDataEntryValue | null) => (value ? Number(value) : null);
 
 export default function StudioClient({ viewer, initial }: { viewer: Viewer; initial: Studio }) {

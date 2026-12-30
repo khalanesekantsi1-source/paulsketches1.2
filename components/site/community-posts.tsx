@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useRef, useState } from "react";
 import { toast } from "sonner";
+import { submitPost } from "@/app/actions/posts";
+import { approveUpload } from "@/app/actions/studio";
 import { ArtistInitials } from "@/components/site/artist-initials";
 import { Photo } from "@/components/site/photo";
 import { Badge } from "@/components/ui/badge";
@@ -11,15 +13,14 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { ask } from "@/lib/ask";
 import { longDate } from "@/lib/dates";
 import { authorOf, LONGEST_POST, type Post } from "@/lib/community";
-import { createClient } from "@/lib/supabase/client";
-
-const PICTURES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
-const MOST_BYTES = 12 * 1024 * 1024;
+import { PICTURE_TYPES, pictureProblem } from "@/lib/pictures";
+import { sendFile } from "@/lib/upload";
 
 /** Where approved artists write. An administrator reads each post before it appears. */
-function Composer({ authorId }: { authorId: string }) {
+function Composer() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const form = useRef<HTMLFormElement>(null);
@@ -30,24 +31,21 @@ function Composer({ authorId }: { authorId: string }) {
     const body = String(data.get("body")).trim();
     const file = data.get("picture");
     const picture = file instanceof File && file.size ? file : null;
-    const db = createClient();
-    if (!db || !body) return;
-    if (picture && !PICTURES.includes(picture.type)) return void toast.error("That picture can’t be used", { description: "Use a JPG, PNG, WebP or AVIF image." });
-    if (picture && picture.size > MOST_BYTES) return void toast.error("That picture is too large", { description: "Use one smaller than 12 MB." });
+    if (!body) return;
+    const problem = picture && pictureProblem(picture);
+    if (problem) return void toast.error("That picture can’t be used", { description: problem });
 
     setBusy(true);
-    let path: string | null = null;
     try {
+      let path: string | null = null;
       if (picture) {
-        path = `${authorId}/community/${crypto.randomUUID()}.${picture.type.split("/")[1]}`;
-        const { error } = await db.storage.from("artworks").upload(path, picture, { contentType: picture.type });
-        if (error) return void toast.error("The picture didn’t upload", { description: error.message });
+        const approved = await ask(approveUpload({ type: picture.type, size: picture.size }, "community/"));
+        if (!approved.ok) return void toast.error("The picture didn’t upload", { description: approved.error });
+        if (!(await sendFile(approved.data, picture))) return void toast.error("The picture didn’t upload", { description: "Check your connection and try again." });
+        path = approved.data.path;
       }
-      const { error } = await db.from("community_posts").insert({ author_id: authorId, body, image_path: path, status: "pending" });
-      if (error) {
-        if (path) await db.storage.from("artworks").remove([path]);
-        return void toast.error("Your post wasn’t sent", { description: error.message });
-      }
+      const answer = await ask(submitPost({ body, path }));
+      if (!answer.ok) return void toast.error("Your post wasn’t sent", { description: answer.error });
       form.current?.reset();
       toast.success("Post sent", { description: "It appears here for everyone once the gallery has read it." });
       router.refresh();
@@ -67,7 +65,7 @@ function Composer({ authorId }: { authorId: string }) {
         </Field>
         <Field>
           <FieldLabel htmlFor="post-picture">Picture (optional)</FieldLabel>
-          <Input id="post-picture" name="picture" type="file" accept={PICTURES.join(",")} className="h-auto bg-background py-2" />
+          <Input id="post-picture" name="picture" type="file" accept={PICTURE_TYPES.join(",")} className="h-auto bg-background py-2" />
           <FieldDescription>JPG, PNG, WebP or AVIF, up to 12 MB.</FieldDescription>
         </Field>
         <Button type="submit" size="lg" disabled={busy} className="self-start">{busy ? "Sending…" : "Send for review"}</Button>
@@ -78,10 +76,10 @@ function Composer({ authorId }: { authorId: string }) {
 
 type ShownPost = Post & { picture: string | null };
 
-export function CommunityPosts({ posts, authorId }: { posts: ShownPost[]; authorId: string | null }) {
+export function CommunityPosts({ posts, canPost }: { posts: ShownPost[]; canPost: boolean }) {
   return (
     <div className="space-y-6">
-      {authorId && <Composer authorId={authorId} />}
+      {canPost && <Composer />}
       {posts.length > 0 && (
         <ul className="space-y-6">
           {posts.map((post) => {
