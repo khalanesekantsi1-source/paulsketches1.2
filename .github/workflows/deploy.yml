@@ -32,6 +32,10 @@ jobs:
       - run: npm install --global pnpm@12.21.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+      # A Supabase of its own, for the tests that need a database.
+      - run: pnpm db:start
+      - run: pnpm db:migrate
+      - run: pnpm test:db
 
   image:
     if: github.event_name == 'push'

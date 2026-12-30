@@ -3,7 +3,7 @@ FROM node:24-slim AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 STANDALONE=1
 RUN npm install --global pnpm@12.21.0
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
 # Next writes these into the pages, so they are needed here and again when it runs.

@@ -1,0 +1,171 @@
+// The tables, as Prisma sees them. Row rules, triggers, functions and checks can't be written here: they are in the SQL in
+// prisma/migrations. To change something, see "Changing the database" in the README.
+
+generator client {
+  provider        = "prisma-client"
+  output          = "../lib/generated/prisma"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["public"]
+}
+
+model art_searches {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  query      String
+  category   String?
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([created_at(sort: Desc)], map: "art_searches_created_idx")
+  @@schema("public")
+}
+
+model art_views {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  artwork_id String   @db.Uuid
+  viewer_key String
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  artwork    artworks @relation(fields: [artwork_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([artwork_id, created_at(sort: Desc)], map: "art_views_artwork_created_idx")
+  @@index([created_at(sort: Desc)])
+  @@schema("public")
+}
+
+model artwork_engagement_events {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  artwork_id  String   @db.Uuid
+  session_key String
+  duration_ms Int      @default(0)
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  artwork     artworks @relation(fields: [artwork_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([artwork_id, created_at(sort: Desc)], map: "artwork_engagement_events_artwork_created_idx")
+  @@schema("public")
+}
+
+model artworks {
+  id                        String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  artist_id                 String                      @db.Uuid
+  title                     String
+  slug                      String                      @unique
+  medium                    String?
+  description               String                      @default("")
+  image_path                String
+  thumb_path                String?
+  status                    String                      @default("available")
+  published                 Boolean                     @default(false)
+  created_at                DateTime                    @default(now()) @db.Timestamptz(6)
+  year                      Int?
+  kind                      String                      @default("original")
+  edition_size              Int?
+  moderation_status         String                      @default("pending")
+  materials                 String?
+  technique                 String?
+  year_created              Int?
+  review_note               String?
+  reviewed_by               String?                     @db.Uuid
+  reviewed_at               DateTime?                   @db.Timestamptz(6)
+  category                  String                      @default("Drawing")
+  width_cm                  Decimal?                    @db.Decimal
+  height_cm                 Decimal?                    @db.Decimal
+  price_amount              Decimal?                    @db.Decimal
+  currency                  String                      @default("LSL")
+  room                      Int                         @default(0)
+  slot                      Int?
+  sort                      Int                         @default(0)
+  artist_credit             String                      @default("")
+  credited_profile_id       String?                     @db.Uuid
+  art_views                 art_views[]
+  artwork_engagement_events artwork_engagement_events[]
+  artist                    profiles                    @relation("artist", fields: [artist_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  credited_profile          profiles?                   @relation("credited", fields: [credited_profile_id], references: [id], onUpdate: NoAction)
+  reviewer                  profiles?                   @relation("artwork_reviewer", fields: [reviewed_by], references: [id], onUpdate: NoAction)
+  inquiries                 inquiries[]
+
+  @@unique([room, slot], map: "artworks_room_slot_unique_idx", where: raw("(slot IS NOT NULL)"))
+  @@index([artist_id, created_at(sort: Desc)], map: "artworks_artist_created_idx")
+  @@index([credited_profile_id])
+  @@index([created_at(sort: Desc)], map: "artworks_pending_review_created_idx", where: raw("(published = false)"))
+  @@index([published, created_at(sort: Desc)], map: "artworks_published_created_idx")
+  @@index([reviewed_by])
+  @@schema("public")
+}
+
+model community_posts {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  author_id   String    @db.Uuid
+  body        String
+  image_path  String?
+  status      String    @default("pending")
+  review_note String?
+  reviewed_by String?   @db.Uuid
+  reviewed_at DateTime? @db.Timestamptz(6)
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime  @default(now()) @db.Timestamptz(6)
+  author      profiles  @relation("author", fields: [author_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  reviewer    profiles? @relation("post_reviewer", fields: [reviewed_by], references: [id], onUpdate: NoAction)
+
+  @@index([author_id, created_at(sort: Desc)], map: "community_posts_author_idx")
+  @@index([created_at(sort: Desc)], map: "community_posts_public_feed_idx", where: raw("(status = 'approved'::text)"))
+  @@schema("public")
+}
+
+model inquiries {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  artwork_id String?   @db.Uuid
+  artist_id  String?   @db.Uuid
+  kind       String    @default("artwork")
+  name       String
+  email      String
+  message    String    @default("")
+  state      String    @default("new")
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  details    Json      @default("{}")
+  artist     profiles? @relation(fields: [artist_id], references: [id], onUpdate: NoAction)
+  artwork    artworks? @relation(fields: [artwork_id], references: [id], onUpdate: NoAction)
+
+  @@index([artist_id, created_at(sort: Desc)], map: "inquiries_artist_created_idx")
+  @@index([artwork_id])
+  @@schema("public")
+}
+
+model profiles {
+  id                String            @id @db.Uuid
+  display_name      String            @default("")
+  bio               String            @default("")
+  district          String?
+  mediums           String[]          @default([])
+  website           String?
+  instagram         String?
+  avatar_path       String?
+  role              String            @default("artist")
+  approved          Boolean           @default(false)
+  created_at        DateTime          @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime          @default(now()) @db.Timestamptz(6)
+  art_forms         String[]          @default([])
+  profile_theme     String            @default("violet")
+  artworks          artworks[]        @relation("artist")
+  credited_artworks artworks[]        @relation("credited")
+  reviewed_artworks artworks[]        @relation("artwork_reviewer")
+  community_posts   community_posts[] @relation("author")
+  reviewed_posts    community_posts[] @relation("post_reviewer")
+  inquiries         inquiries[]
+
+  @@index([created_at(sort: Desc)], map: "profiles_pending_review_created_idx", where: raw("(approved = false)"))
+  @@schema("public")
+}
+
+model site_visits {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  visitor_key String
+  session_key String   @unique
+  entry_path  String
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([created_at(sort: Desc)])
+  @@index([visitor_key, created_at(sort: Desc)], map: "site_visits_visitor_created_idx")
+  @@schema("public")
+}
