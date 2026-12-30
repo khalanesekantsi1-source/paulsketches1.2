@@ -1,0 +1,149 @@
+import { randomUUID } from "node:crypto";
+import { beforeEach, expect, test } from "vitest";
+import type { Viewer } from "./auth/viewer";
+import { db } from "./db";
+import { approveArtist, moveEnquiry, openPicture, publishArtwork, reviewPost, takeDownArtwork } from "./moderation";
+import { anon, emptyDatabase, makePerson, sql } from "./testing/database";
+
+let artist: Viewer, admin: Viewer, waiting: Viewer;
+beforeEach(async () => {
+  await emptyDatabase();
+  artist = await makePerson({ name: "Lerato" });
+  // The database only shows work by approved people, so the gallery's own account needs approving too.
+  admin = await makePerson({ name: "Paul", role: "admin" });
+  waiting = await makePerson({ name: "New", approved: false });
+});
+
+const piece = (more: object = {}) =>
+  db().artworks.create({ data: { artist_id: artist.id, title: "Hills", slug: randomUUID(), image_path: "a.jpeg", ...more }, select: { id: true } });
+const stored = (id: string) => db().artworks.findUnique({ where: { id }, select: { published: true, room: true, slot: true, artist_credit: true, credited_profile_id: true } });
+const post = (more: object = {}) => db().community_posts.create({ data: { author_id: artist.id, body: "Hello", ...more }, select: { id: true } });
+const enquiry = () => db().inquiries.create({ data: { name: "Neo", email: "neo@example.com" }, select: { id: true } });
+const placing = (id: string, more: object = {}) => ({ id, room: 0, credit: " Lerato ", profileId: null, ...more });
+
+test("an approved artist can do none of it", async () => {
+  const [work, shown, { id: postId }, { id: enquiryId }] = [await piece(), await piece({ published: true, slot: 0 }), await post(), await enquiry()];
+  const answers = await Promise.all([
+    approveArtist(artist, waiting.id, true),
+    publishArtwork(artist, placing(work.id)),
+    takeDownArtwork(artist, shown.id),
+    moveEnquiry(artist, enquiryId, "closed"),
+    reviewPost(artist, { id: postId, from: "pending", status: "approved", note: null }),
+    openPicture(artist, "incoming/a.png"),
+  ]);
+  for (const answer of answers) expect(answer).toEqual({ ok: false, error: "Only a gallery administrator can do this." });
+  expect((await db().profiles.findUniqueOrThrow({ where: { id: waiting.id } })).approved).toBe(false);
+  expect((await stored(work.id))?.published).toBe(false);
+  expect((await stored(shown.id))?.published).toBe(true);
+  expect((await db().inquiries.findUniqueOrThrow({ where: { id: enquiryId } })).state).toBe("new");
+  expect((await db().community_posts.findUniqueOrThrow({ where: { id: postId } })).status).toBe("pending");
+});
+
+test("an id that isn't one changes nothing", async () => {
+  await enquiry();
+  for (const id of ["", "nonsense", { not: "" } as never, randomUUID()]) {
+    const answers = [
+      await approveArtist(admin, id, false),
+      await publishArtwork(admin, placing(id)),
+      await takeDownArtwork(admin, id),
+      await moveEnquiry(admin, id, "closed"),
+      await reviewPost(admin, { id, from: "pending", status: "approved", note: null }),
+    ];
+    expect(answers.map((answer) => answer.ok)).toEqual([false, false, false, false, false]);
+  }
+  expect(await db().profiles.count({ where: { approved: true } })).toBe(2);
+  expect(await db().inquiries.count({ where: { state: "new" } })).toBe(1);
+});
+
+test("approving an artist, and taking it back", async () => {
+  expect((await approveArtist(admin, waiting.id, true)).ok).toBe(true);
+  expect((await db().profiles.findUniqueOrThrow({ where: { id: waiting.id } })).approved).toBe(true);
+  expect((await approveArtist(admin, waiting.id, false)).ok).toBe(true);
+  expect((await db().profiles.findUniqueOrThrow({ where: { id: waiting.id } })).approved).toBe(false);
+  expect((await approveArtist(admin, waiting.id, "yes" as never)).ok).toBe(false);
+  expect((await approveArtist(admin, admin.id, false)).ok).toBe(false);
+});
+
+test("a piece gets the first free frame, its credit and its artist's profile", async () => {
+  await piece({ published: true, room: 0, slot: 0 });
+  await piece({ published: true, room: 0, slot: 2 });
+  const { id } = await piece();
+  expect(await publishArtwork(admin, placing(id, { profileId: artist.id }))).toEqual({ ok: true, data: null });
+  expect(await stored(id)).toEqual({ published: true, room: 0, slot: 1, artist_credit: "Lerato", credited_profile_id: artist.id });
+});
+
+test("two pieces placed at once get different frames", async () => {
+  const [one, two] = [await piece(), await piece()];
+  const answers = await Promise.all([publishArtwork(admin, placing(one.id)), publishArtwork(admin, placing(two.id))]);
+  expect(answers.map((answer) => answer.ok)).toEqual([true, true]);
+  expect([(await stored(one.id))?.slot, (await stored(two.id))?.slot].sort()).toEqual([0, 1]);
+});
+
+test("a full corridor says so", async () => {
+  for (let slot = 0; slot < 13; slot++) await piece({ published: true, room: 0, slot });
+  const { id } = await piece();
+  expect(await publishArtwork(admin, placing(id))).toEqual({ ok: false, error: "That destination has no free frames. Choose another room or the corridor." });
+  expect((await stored(id))?.published).toBe(false);
+});
+
+test("what the database won't publish comes back as a sentence, and other trouble doesn't", async () => {
+  const { id } = await piece();
+  expect(await publishArtwork(admin, placing(id, { room: 7 }))).toMatchObject({ ok: false, error: expect.stringMatching(/three rooms/) });
+  expect(await publishArtwork(admin, placing(id, { credit: " " }))).toMatchObject({ ok: false });
+  expect(await publishArtwork(admin, placing(id, { profileId: waiting.id }))).toMatchObject({ ok: false, error: expect.stringMatching(/approved artist profile/) });
+  expect(await publishArtwork(admin, placing(id, { profileId: "nonsense" }))).toMatchObject({ ok: false });
+  await expect(publishArtwork(admin, placing(id, { room: 1.5 }))).resolves.toMatchObject({ ok: false });
+  await sql("alter function public.admin_publish_artwork(uuid, integer, text, uuid) rename to away");
+  try {
+    await expect(publishArtwork(admin, placing(id))).rejects.toThrow();
+  } finally {
+    await sql("alter function public.away(uuid, integer, text, uuid) rename to admin_publish_artwork");
+  }
+});
+
+test("telling the database who is asking doesn't outlast the change", async () => {
+  await publishArtwork(admin, placing((await piece()).id));
+  for (let i = 0; i < 6; i++) {
+    const [{ who }] = await db().$queryRaw<{ who: string | null }[]>`select nullif(current_setting('request.jwt.claims', true), '') as who`;
+    expect(who).toBeNull();
+  }
+});
+
+test("taking a piece down keeps it, waiting to be placed", async () => {
+  const { id } = await piece({ published: true, slot: 0 });
+  expect((await takeDownArtwork(admin, id)).ok).toBe(true);
+  expect((await stored(id))?.published).toBe(false);
+});
+
+test("an enquiry moves between the three lists only", async () => {
+  const { id } = await enquiry();
+  expect((await moveEnquiry(admin, id, "replied")).ok).toBe(true);
+  expect((await moveEnquiry(admin, id, "gone")).ok).toBe(false);
+  expect((await db().inquiries.findUniqueOrThrow({ where: { id } })).state).toBe("replied");
+});
+
+test("a review is kept with who made it", async () => {
+  const { id } = await post();
+  expect((await reviewPost(admin, { id, from: "pending", status: "rejected", note: " Too blurry ", reviewed_by: artist.id } as never)).ok).toBe(true);
+  expect(await db().community_posts.findUnique({ where: { id } })).toMatchObject({ status: "rejected", review_note: "Too blurry", reviewed_by: admin.id, reviewed_at: expect.any(Date) });
+  expect((await reviewPost(admin, { id, from: "rejected", status: "approved", note: "ignored" })).ok).toBe(true);
+  expect(await db().community_posts.findUnique({ where: { id } })).toMatchObject({ status: "approved", review_note: null });
+});
+
+test("a post someone else already dealt with, or a refusal without a reason, isn't changed", async () => {
+  const { id } = await post({ status: "approved" });
+  expect(await reviewPost(admin, { id, from: "pending", status: "rejected", note: "No" })).toMatchObject({ ok: false, error: expect.stringMatching(/Refresh/) });
+  expect((await reviewPost(admin, { id, from: "approved", status: "rejected", note: " " })).ok).toBe(false);
+  expect((await reviewPost(admin, { id, from: "approved", status: "rejected", note: "x".repeat(501) })).ok).toBe(false);
+  expect((await reviewPost(admin, { id, from: "approved", status: "pending", note: null })).ok).toBe(false);
+  expect((await reviewPost(admin, { id, from: { not: "" } as never, status: "rejected", note: "No" })).ok).toBe(false);
+  expect((await db().community_posts.findUniqueOrThrow({ where: { id } })).status).toBe("approved");
+});
+
+test("only pictures people sent with a request open", async () => {
+  const path = `incoming/${randomUUID()}.png`;
+  await anon().storage.from("references").upload(path, new File(["x"], "x.png", { type: "image/png" }));
+  const answer = await openPicture(admin, path);
+  expect(answer.ok && (await fetch(answer.data)).ok).toBe(true);
+  for (const wrong of ["other/a.png", "incoming/../a.png", "incoming/missing.png"]) expect((await openPicture(admin, wrong)).ok).toBe(false);
+});

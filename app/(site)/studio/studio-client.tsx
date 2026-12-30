@@ -4,7 +4,8 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Box, ImageIcon, LogOut, Mail, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { approveUpload, deleteArtwork as deleteOnServer, hideArtwork as hideOnServer, saveProfile as saveOnServer, setArtworkStatus, submitArtwork } from "@/app/actions/studio";
+import { takeDownArtwork } from "@/app/actions/admin";
+import { approveUpload, deleteArtwork as deleteOnServer, saveProfile as saveOnServer, setArtworkStatus, submitArtwork } from "@/app/actions/studio";
 import { districts } from "@/lib/artists";
 import { artForms, statuses } from "@/lib/artwork";
 import { ask } from "@/lib/ask";
@@ -164,7 +165,7 @@ export default function StudioClient({ viewer, initial }: { viewer: Viewer; init
   }
 
   async function hideArtwork(id: string) {
-    const answer = await ask(hideOnServer(id));
+    const answer = await ask(takeDownArtwork(id));
     if (!answer.ok) return void toast.error("Artwork not hidden", { description: answer.error });
     setArtworks((a) => a.map((x) => (x.id === id ? { ...x, published: false } : x)));
     toast.success("Artwork hidden from the gallery");

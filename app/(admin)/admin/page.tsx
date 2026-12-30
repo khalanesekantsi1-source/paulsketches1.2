@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
-import { AdminPage, LoadProblem } from "@/components/admin/admin-page";
+import { AdminPage } from "@/components/admin/admin-page";
 import { KeepFresh } from "@/components/admin/keep-fresh";
 import { LiveTile } from "@/components/admin/live-visitors";
 import { RankedBars } from "@/components/admin/ranked-bars";
@@ -8,7 +8,8 @@ import { StatTile } from "@/components/admin/stat-tile";
 import { VisitsChart } from "@/components/admin/trend-charts";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { shortDate } from "@/lib/dates";
+import { dated, shortDate } from "@/lib/dates";
+import { db } from "@/lib/db";
 import { loadAudience } from "@/lib/admin/load-audience";
 import { loadQueue, requireAdmin } from "@/lib/admin/session";
 import { privatePage } from "@/lib/seo";
@@ -19,16 +20,15 @@ const DAYS = 30;
 const counted = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 export default async function OverviewPage() {
-  const { db, user } = await requireAdmin();
+  const viewer = await requireAdmin();
   const [audience, queue, published, approved, latest] = await Promise.all([
     loadAudience(DAYS),
     loadQueue(),
-    db.from("artworks").select("id", { count: "exact", head: true }).eq("published", true),
-    db.from("profiles").select("id", { count: "exact", head: true }).eq("role", "artist").eq("approved", true),
-    db.from("inquiries").select("id,kind,name,message,state,created_at").order("created_at", { ascending: false }).limit(4),
+    db().artworks.count({ where: { published: true } }),
+    db().profiles.count({ where: { role: "artist", approved: true } }),
+    db().inquiries.findMany({ select: { id: true, name: true, message: true, created_at: true }, orderBy: { created_at: "desc" }, take: 4 }),
   ]);
   const { today, totals } = audience;
-  const errors = [...audience.errors, ...[published, approved, latest].flatMap((answer) => answer.error?.message ?? [])];
   const waiting = [
     { href: "/admin/artworks", count: queue.artworks, text: counted(queue.artworks, "artwork to place", "artworks to place") },
     { href: "/admin/artists", count: queue.artists, text: counted(queue.artists, "artist to approve", "artists to approve") },
@@ -37,9 +37,8 @@ export default async function OverviewPage() {
   ].filter((each) => each.count > 0);
 
   return (
-    <AdminPage title="Overview" description={`Hello, ${user.name}. The gallery has ${counted(published.count ?? 0, "piece", "pieces")} by ${counted(approved.count ?? 0, "approved artist", "approved artists")}.`}>
+    <AdminPage title="Overview" description={`Hello, ${viewer.name}. The gallery has ${counted(published, "piece", "pieces")} by ${counted(approved, "approved artist", "approved artists")}.`}>
       <KeepFresh />
-      <LoadProblem errors={errors} />
       <div className="grid gap-4 md:gap-6">
         <div className="grid grid-cols-2 gap-4 md:gap-6 xl:grid-cols-4">
           <LiveTile />
@@ -87,9 +86,9 @@ export default async function OverviewPage() {
               <CardAction><Link href="/admin/enquiries" className={buttonVariants({ variant: "ghost", size: "sm", className: "h-10 md:h-7" })}>See all</Link></CardAction>
             </CardHeader>
             <CardContent>
-              {latest.data?.length ? (
+              {latest.length ? (
                 <ul className="-my-3 divide-y">
-                  {latest.data.map((enquiry) => (
+                  {latest.map(dated).map((enquiry) => (
                     <li key={enquiry.id} className="py-3">
                       <div className="flex items-baseline justify-between gap-3">
                         <p className="truncate font-medium">{enquiry.name}</p>

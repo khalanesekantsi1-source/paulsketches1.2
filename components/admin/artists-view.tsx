@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { MoreHorizontal, UserMinus, UserRound } from "lucide-react";
+import { approveArtist } from "@/app/actions/admin";
 import { ArtistInitials } from "@/components/site/artist-initials";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -24,7 +25,7 @@ export function ArtistsView({ artists }: { artists: Artist[] }) {
   const setApproved = (artist: Artist, value: boolean) =>
     save({
       key: artist.id,
-      ask: (db) => db.from("profiles").update({ approved: value }).eq("id", artist.id).select("id").maybeSingle(),
+      ask: () => approveArtist(artist.id, value),
       done: value ? `${artist.name} is approved` : `${artist.name} is no longer approved`,
       detail: value ? "They can now send in work." : "Their profile is hidden from the site.",
       failed: value ? "The artist wasn’t approved" : "The approval wasn’t withdrawn",

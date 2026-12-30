@@ -1,5 +1,6 @@
 import { canSubmit, type Viewer } from "./auth/viewer";
 import { LONGEST_POST, POST, type Post } from "./community";
+import { dated } from "./dates";
 import { db } from "./db";
 import { text } from "./input";
 import { done, refused, type Result } from "./result";
@@ -16,7 +17,7 @@ export async function loadPosts(viewer: Viewer | null): Promise<Post[]> {
     orderBy: { created_at: "desc" },
     take: MOST_POSTS,
   });
-  return posts.map((post) => ({ ...post, created_at: post.created_at.toISOString() }));
+  return posts.map(dated);
 }
 
 /** Hands a post to the gallery, which reads it before anyone else can. */

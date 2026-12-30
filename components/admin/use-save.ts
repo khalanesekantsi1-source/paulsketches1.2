@@ -2,12 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { createClient } from "@/lib/supabase/client";
+import { ask as answerOf } from "@/lib/ask";
+import type { Result } from "@/lib/result";
 
-type Answer = PromiseLike<{ data: unknown; error: { message: string } | null }>;
-type Save = { key: string; ask: (db: SupabaseClient) => Answer; done: string; detail?: string; failed: string };
+type Save = { key: string; ask: () => Promise<Result<unknown>>; done: string; detail?: string; failed: string };
 
 /** Saves one change at a time, says how it went, and loads the page's lists again. */
 export function useSave() {
@@ -17,25 +16,18 @@ export function useSave() {
   const [isRefreshing, start] = useTransition();
 
   async function save({ key, ask, done, detail, failed }: Save): Promise<boolean> {
-    const db = createClient();
-    if (!db || saving) return false;
+    if (saving) return false;
     setSaving(key);
     setLast(key);
-    try {
-      const { data, error } = await ask(db);
-      if (error || !data) {
-        toast.error(failed, { description: error?.message ?? "Nothing was changed. Refresh the page and try again." });
-        return false;
-      }
-      toast.success(done, detail ? { description: detail } : undefined);
-      start(() => router.refresh());
-      return true;
-    } catch {
-      toast.error(failed, { description: "Check your connection and try again." });
+    const answer = await answerOf(ask());
+    setSaving(null);
+    if (!answer.ok) {
+      toast.error(failed, { description: answer.error });
       return false;
-    } finally {
-      setSaving(null);
     }
+    toast.success(done, detail ? { description: detail } : undefined);
+    start(() => router.refresh());
+    return true;
   }
   return { save, isBusy: saving !== null || isRefreshing, isSaving: (key: string) => saving === key || (isRefreshing && last === key) };
 }

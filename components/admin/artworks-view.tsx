@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { Box, EyeOff, FileText, ImageIcon, MoreHorizontal } from "lucide-react";
+import { publishArtwork, takeDownArtwork } from "@/app/actions/admin";
 import { Choice } from "@/components/site/choice";
 import { Photo } from "@/components/site/photo";
 import { Badge } from "@/components/ui/badge";
@@ -64,13 +65,7 @@ function Submission({ work, artists }: { work: Work; artists: Artist[] }) {
     event.preventDefault();
     save({
       key: work.id,
-      ask: (db) =>
-        db.rpc("admin_publish_artwork", {
-          p_artwork_id: work.id,
-          p_room: Number(place),
-          p_artist_credit: credit.trim(),
-          p_credited_profile_id: profile || null,
-        }),
+      ask: () => publishArtwork({ id: work.id, room: Number(place), credit, profileId: profile || null }),
       done: `“${work.title}” is on show`,
       detail: `Hanging in: ${PLACES[Number(place)].label}.`,
       failed: "The piece wasn’t published",
@@ -125,7 +120,7 @@ function Published({ works }: { works: Work[] }) {
   async function takeDown(work: Work) {
     await save({
       key: work.id,
-      ask: (db) => db.from("artworks").update({ published: false }).eq("id", work.id).select("id").maybeSingle(),
+      ask: () => takeDownArtwork(work.id),
       done: `“${work.title}” was taken down`,
       detail: "It’s back in the list of pieces to place.",
       failed: "The piece wasn’t taken down",

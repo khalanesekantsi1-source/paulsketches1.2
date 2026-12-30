@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { reviewPost } from "@/app/actions/admin";
 import { Photo } from "@/components/site/photo";
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -16,20 +17,14 @@ import { useSave } from "./use-save";
 
 type ShownPost = Post & { picture: string | null };
 
-export function PostsView({ posts, reviewer }: { posts: ShownPost[]; reviewer: string }) {
+export function PostsView({ posts }: { posts: ShownPost[] }) {
   const { save, isBusy, isSaving } = useSave();
   const [refusing, setRefusing] = useState<ShownPost | null>(null);
 
   function review(post: ShownPost, status: "approved" | "rejected", note: string | null) {
-    const now = new Date().toISOString();
     return save({
       key: post.id,
-      ask: (db) =>
-        db.from("community_posts")
-          .update({ status, review_note: note, reviewed_by: reviewer, reviewed_at: now, updated_at: now })
-          // Someone else may have dealt with it in the meantime.
-          .eq("id", post.id).eq("status", post.status)
-          .select("id").maybeSingle(),
+      ask: () => reviewPost({ id: post.id, from: post.status, status, note }),
       done: status === "approved" ? "The post is approved" : post.status === "approved" ? "The post was taken down" : "The post was turned down",
       detail: status === "approved" ? undefined : "The artist can read your note on the Community page.",
       failed: "Your decision wasn’t saved",

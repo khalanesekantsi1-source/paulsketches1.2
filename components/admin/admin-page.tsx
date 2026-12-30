@@ -20,15 +20,6 @@ export function AdminPage({ title, description, actions, children }: AdminPagePr
   );
 }
 
-export function LoadProblem({ errors }: { errors: string[] }) {
-  if (!errors.length) return null;
-  return (
-    <p role="alert" className="mb-6 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
-      Some of this didn’t load, so numbers and lists may be incomplete. Refresh the page to try again. ({errors.join("; ")})
-    </p>
-  );
-}
-
 export function Empty({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
   return (
     <div className={cn("rounded-xl border border-dashed border-input px-6 py-12 text-center", className)}>

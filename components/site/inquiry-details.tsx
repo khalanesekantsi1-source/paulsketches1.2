@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { openPicture } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
-import { createClient } from "@/lib/supabase/client";
-
-const OPEN_FOR_SECONDS = 300;
+import { ask } from "@/lib/ask";
 
 const LABELS: Record<string, string> = {
   wants_to_buy: "Wants to buy",
@@ -32,11 +31,11 @@ export function InquiryDetails({ details, canOpenFiles = false }: InquiryDetails
     // Opened before waiting, or the browser would block it as a pop-up.
     const tab = window.open("", "_blank");
     setOpening(path);
-    const result = await createClient()?.storage.from("references").createSignedUrl(path, OPEN_FOR_SECONDS);
+    const answer = await ask(openPicture(path));
     setOpening(null);
-    if (result?.data && tab) {
+    if (answer.ok && tab) {
       tab.opener = null;
-      tab.location.href = result.data.signedUrl;
+      tab.location.href = answer.data;
       return;
     }
     tab?.close();

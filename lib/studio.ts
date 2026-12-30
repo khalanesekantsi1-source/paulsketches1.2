@@ -1,6 +1,7 @@
 import { canSubmit, type Viewer } from "./auth/viewer";
 import { districts } from "./artists";
 import { artForms, statuses } from "./artwork";
+import { dated } from "./dates";
 import { db } from "./db";
 import { isId, link, list, number, text } from "./input";
 import { done, refused, type Result } from "./result";
@@ -13,9 +14,6 @@ const ARTWORK = {
   id: true, title: true, slug: true, category: true, medium: true, status: true, published: true, image_path: true, thumb_path: true,
   artist_credit: true, room: true, slot: true, created_at: true,
 } as const;
-type Row = { created_at: Date };
-/** Dates travel to the browser as text. */
-const dated = <T extends Row>(row: T) => ({ ...row, created_at: row.created_at.toISOString() });
 
 /** Everything on someone's studio page. */
 export async function loadStudio(viewer: Viewer) {
@@ -145,12 +143,4 @@ export async function deleteArtwork(viewer: Viewer, id: string): Promise<Result<
   const own = paths.filter((path) => ownsPath({ id: artwork.artist_id }, path));
   const removed = await removePictures(own);
   return { ok: true, data: { picturesRemoved: removed && own.length === paths.length } };
-}
-
-/** Takes a piece out of the gallery. Nothing is deleted, and it can be put up again. */
-export async function hideArtwork(viewer: Viewer, id: string): Promise<Result> {
-  if (viewer.role !== "admin") return refused("Only a gallery administrator can take a piece down.");
-  if (!isId(id)) return refused(NOT_YOURS);
-  const { count } = await db().artworks.updateMany({ where: { id }, data: { published: false } });
-  return count ? done : refused(NOT_YOURS);
 }

@@ -8,11 +8,11 @@ import { privatePage } from "@/lib/seo";
 export const metadata = privatePage("Admin");
 
 export default async function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const [{ user }, queue, jar] = await Promise.all([requireAdmin(), loadQueue(), cookies()]);
+  const [viewer, queue, jar] = await Promise.all([requireAdmin(), loadQueue(), cookies()]);
   return (
     <TooltipProvider>
       <SidebarProvider defaultOpen={jar.get("sidebar_state")?.value !== "false"}>
-        <AdminSidebar user={user} queue={queue} />
+        <AdminSidebar user={viewer} queue={queue} />
         <SidebarInset className="min-w-0">{children}</SidebarInset>
       </SidebarProvider>
     </TooltipProvider>

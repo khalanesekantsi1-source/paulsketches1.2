@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Viewer } from "./auth/viewer";
 import { db } from "./db";
 import { approveUpload, openReference, ownsPath, removePictures } from "./storage";
-import { deleteArtwork, hideArtwork, loadStudio, saveProfile, setArtworkStatus, submitArtwork, type ArtworkInput, type ProfileInput } from "./studio";
+import { deleteArtwork, loadStudio, saveProfile, setArtworkStatus, submitArtwork, type ArtworkInput, type ProfileInput } from "./studio";
 import { anon, emptyDatabase, makePerson } from "./testing/database";
 import { sendFile } from "./upload";
 
@@ -162,14 +162,6 @@ test("deleting a piece never removes a picture from another artist's folder", as
   const { id } = await published(artist, path);
   expect(await deleteArtwork(artist, id)).toEqual({ ok: true, data: { picturesRemoved: false } });
   expect(await isThere(path)).toBe(true);
-});
-
-test("only an administrator hides a piece", async () => {
-  const { id } = await published();
-  expect((await hideArtwork(artist, id)).ok).toBe(false);
-  expect((await stored(id))?.published).toBe(true);
-  expect((await hideArtwork(admin, id)).ok).toBe(true);
-  expect((await stored(id))?.published).toBe(false);
 });
 
 test("a visitor's reference picture opens only from its own folder", async () => {
