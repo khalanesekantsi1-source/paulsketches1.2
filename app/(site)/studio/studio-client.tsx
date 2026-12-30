@@ -4,7 +4,15 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Box, ImageIcon, LogOut, Mail, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { artForms } from "@/lib/artwork";
+import { approveUpload, deleteArtwork as deleteOnServer, hideArtwork as hideOnServer, saveProfile as saveOnServer, setArtworkStatus, submitArtwork } from "@/app/actions/studio";
+import { districts } from "@/lib/artists";
+import { artForms, statuses } from "@/lib/artwork";
+import { authClient } from "@/lib/auth/client";
+import type { Viewer } from "@/lib/auth/viewer";
+import { PICTURE_TYPES, pictureProblem } from "@/lib/pictures";
+import type { Result } from "@/lib/result";
+import type { Studio, StudioArtwork } from "@/lib/studio";
+import { sendFile } from "@/lib/upload";
 import { Choice } from "@/components/site/choice";
 import { InquiryDetails } from "@/components/site/inquiry-details";
 import { Photo } from "@/components/site/photo";
@@ -26,62 +34,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-type Profile = {
-  id: string;
-  display_name: string | null;
-  bio: string | null;
-  district: string | null;
-  mediums: string[] | null;
-  art_forms: string[] | null;
-  website: string | null;
-  instagram: string | null;
-  avatar_path: string | null;
-  profile_theme?: string | null;
-  role: string;
-  approved: boolean;
-} | null;
-type Artwork = {
-  id: string;
-  title: string;
-  slug: string;
-  category: string;
-  medium: string | null;
-  status: string;
-  published: boolean;
-  image_path: string | null;
-  thumb_path: string | null;
-  artist_credit: string | null;
-  room: number;
-  slot: number | null;
-  created_at: string;
-};
-type Inquiry = {
-  id: string;
-  kind: string;
-  name: string;
-  email: string;
-  message: string | null;
-  details: Record<string, unknown> | null;
-  state: string;
-  created_at: string;
-  artwork_id: string | null;
-};
-type Props = {
-  user: { id: string; email: string; role: string; approved: boolean };
-  initialProfile: Profile;
-  initialArtworks: Artwork[];
-  initialInquiries: Inquiry[];
-  viewCounts: Record<string, number>;
-  recentSearches: string[];
-};
-
-const districts = ["Berea", "Butha-Buthe", "Leribe", "Mafeteng", "Maseru", "Mohale's Hoek", "Mokhotlong", "Qacha's Nek", "Quthing", "Thaba-Tseka"];
-const statuses = [
-  { value: "available", label: "Available" },
-  { value: "reserved", label: "Reserved" },
-  { value: "sold", label: "Sold" },
-  { value: "not_for_sale", label: "Not for sale" },
-];
 const roomName = (room: number) => (room === 0 ? "Corridor" : "Room " + ["", "I", "II", "III"][room]);
 
 function Stat({ value, label }: { value: number; label: string }) {
@@ -114,152 +66,116 @@ function thumbUrl(path: string | null) {
   return db ? db.storage.from("artworks").getPublicUrl(path).data.publicUrl : null;
 }
 
-export default function StudioClient({ user, initialProfile, initialArtworks, initialInquiries, viewCounts, recentSearches }: Props) {
-  const [profile, setProfile] = useState<Profile>(initialProfile);
-  const [artworks, setArtworks] = useState(initialArtworks);
-  const [inquiries] = useState(initialInquiries);
+/** What an action answers, or why it never got an answer. */
+async function ask<T>(action: Promise<Result<T>>): Promise<Result<T>> {
+  return action.catch(() => ({ ok: false, error: "Check your connection, refresh the page and try again." }));
+}
+const numberIn = (value: FormDataEntryValue | null) => (value ? Number(value) : null);
+
+export default function StudioClient({ viewer, initial }: { viewer: Viewer; initial: Studio }) {
+  const { inquiries, viewCounts, recentSearches } = initial;
+  const [profile, setProfile] = useState(initial.profile);
+  const [artworks, setArtworks] = useState(initial.artworks);
   const [tab, setTab] = useState("works");
   const [busy, setBusy] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState<Artwork | null>(null);
-  const canUpload = user.role === "admin" || user.approved;
-  const isAdmin = user.role === "admin";
+  const [pendingDelete, setPendingDelete] = useState<StudioArtwork | null>(null);
+  const isAdmin = viewer.role === "admin";
+  const canUpload = isAdmin || viewer.approved;
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const db = createClient();
-    if (!db) return;
-    setBusy(true);
     const f = new FormData(event.currentTarget);
-    const list = (key: string) => String(f.get(key) || "").split(",").map((x) => x.trim()).filter(Boolean);
-    const row = {
-      id: user.id,
-      display_name: String(f.get("display_name") || ""),
-      bio: String(f.get("bio") || ""),
-      district: String(f.get("district") || ""),
+    const get = (key: string) => String(f.get(key) || "").trim();
+    const list = (key: string) => get(key).split(",").map((x) => x.trim()).filter(Boolean);
+    const input = {
+      display_name: get("display_name"),
+      bio: get("bio"),
+      district: get("district"),
       mediums: list("mediums"),
       art_forms: list("art_forms"),
-      website: String(f.get("website") || ""),
-      instagram: String(f.get("instagram") || ""),
+      website: get("website"),
+      instagram: get("instagram"),
     };
-    const { error } = await db.from("profiles").upsert(row);
+    setBusy(true);
+    const answer = await ask(saveOnServer(input));
     setBusy(false);
-    if (error) {
-      toast.error("Profile not saved", { description: error.message });
-      return;
-    }
-    setProfile({ ...profile, ...row, avatar_path: profile?.avatar_path ?? null, role: profile?.role || "artist", approved: profile?.approved || false });
+    if (!answer.ok) return void toast.error("Profile not saved", { description: answer.error });
+    setProfile({ id: viewer.id, ...input });
     toast.success("Profile saved");
   }
 
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canUpload) {
-      toast("Your account is awaiting approval", { description: "Complete your profile; uploads unlock once the gallery approves you." });
-      setTab("profile");
-      return;
-    }
     const form = event.currentTarget;
     const f = new FormData(form);
     const file = f.get("image");
-    const db = createClient();
-    const fail = (title: string, description?: string) => toast.error(title, description ? { description } : undefined);
+    const fail = (title: string, description?: string) => void toast.error(title, description ? { description } : undefined);
 
-    if (!db || !(file instanceof File) || !file.size) return fail("Choose an artwork image first");
-    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type)) return fail("Unsupported image type", "Use a JPG, PNG, WebP or AVIF image.");
-    if (file.size > 12 * 1024 * 1024) return fail("Image is too large", "Use an image smaller than 12 MB.");
-
-    const title = String(f.get("title") || "").trim();
-    const artistCredit = String(f.get("artist_credit") || "").trim();
-    const category = String(f.get("category") || "Other");
-    const medium = String(f.get("medium") || "").trim();
-    if (!title) return fail("Add a title for the artwork");
-    if (!artistCredit) return fail("Add the artist or studio name to credit");
-
-    const widthText = String(f.get("width_cm") || ""), heightText = String(f.get("height_cm") || ""), priceText = String(f.get("price_amount") || "");
-    const width = widthText ? Number(widthText) : null, height = heightText ? Number(heightText) : null, price = priceText ? Number(priceText) : null;
-    if ((widthText && (!Number.isFinite(width) || Number(width) < 1)) || (heightText && (!Number.isFinite(height) || Number(height) < 1)) || (priceText && (!Number.isFinite(price) || Number(price) < 0))) {
-      return fail("Check the size and price", "Sizes must be positive and the price zero or more.");
-    }
-
-    const base = title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "artwork";
-    const slug = base + "-" + Date.now().toString(36);
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "") || "artwork-image";
-    const path = user.id + "/" + crypto.randomUUID() + "-" + safeName;
+    if (!(file instanceof File) || !file.size) return fail("Choose an artwork image first");
+    const problem = pictureProblem(file);
+    if (problem) return fail("That image can’t be used", problem);
+    const get = (key: string) => String(f.get(key) || "").trim();
+    if (!get("title")) return fail("Add a title for the artwork");
+    if (!get("artist_credit")) return fail("Add the artist or studio name to credit");
 
     setBusy(true);
     try {
-      const up = await db.storage.from("artworks").upload(path, file, { contentType: file.type, upsert: false });
-      if (up.error) return fail("Image upload failed", up.error.message);
-      const { data: created, error } = await db.from("artworks").insert({
-        artist_id: user.id, title, slug, category, medium: medium || category,
-        description: String(f.get("description") || "").trim(), artist_credit: artistCredit,
-        credited_profile_id: isAdmin ? null : user.id, image_path: path, thumb_path: path,
-        width_cm: width, height_cm: height, price_amount: price, currency: "LSL",
-        status: "available", published: false, room: 0, slot: null,
-      }).select("id,title,slug,category,medium,status,published,image_path,thumb_path,artist_credit,room,slot,created_at").single();
-      if (error || !created) {
-        await db.storage.from("artworks").remove([path]);
-        return fail("Artwork details not saved", error?.message || "Please try again.");
-      }
-      setArtworks((current) => [created as Artwork, ...current]);
+      const approved = await ask(approveUpload({ type: file.type, size: file.size }));
+      if (!approved.ok) return fail("Image upload failed", approved.error);
+      if (!(await sendFile(approved.data, file))) return fail("Image upload failed", "Check your connection and try again.");
+      const answer = await ask(
+        submitArtwork({
+          title: get("title"),
+          artist_credit: get("artist_credit"),
+          category: get("category"),
+          medium: get("medium"),
+          description: get("description"),
+          width_cm: numberIn(f.get("width_cm")),
+          height_cm: numberIn(f.get("height_cm")),
+          price_amount: numberIn(f.get("price_amount")),
+          path: approved.data.path,
+        }),
+      );
+      if (!answer.ok) return fail("Artwork details not saved", answer.error);
+      setArtworks((current) => [answer.data, ...current]);
       setTab("works");
       form.reset();
       toast.success("Artwork submitted for review", { description: "It appears in the gallery once an administrator approves and places it." });
-    } catch (error) {
-      fail("Upload interrupted", error instanceof Error ? error.message : "Please try again.");
+    } catch {
+      fail("Upload interrupted", "Check your connection and try again.");
     } finally {
       setBusy(false);
     }
   }
 
   async function changeStatus(id: string, status: string) {
-    const db = createClient();
-    if (!db) return;
-    const { error } = await db.from("artworks").update({ status }).eq("id", id);
-    if (error) toast.error("Status not changed", { description: error.message });
-    else {
-      setArtworks((a) => a.map((x) => (x.id === id ? { ...x, status } : x)));
-      toast.success("Status updated");
-    }
+    const answer = await ask(setArtworkStatus(id, status));
+    if (!answer.ok) return void toast.error("Status not changed", { description: answer.error });
+    setArtworks((a) => a.map((x) => (x.id === id ? { ...x, status } : x)));
+    toast.success("Status updated");
   }
 
-  async function deleteArtwork(artwork: Artwork) {
+  async function deleteArtwork(artwork: StudioArtwork) {
     if (busy) return;
     setBusy(true);
-    try {
-      const db = createClient();
-      if (!db) return;
-      // Supabase RLS independently restricts this delete to the owner or an admin.
-      const { data: deleted, error } = await db.from("artworks").delete().eq("id", artwork.id).select("id").maybeSingle();
-      if (error) return void toast.error("Artwork not deleted", { description: error.message });
-      if (!deleted) return void toast.error("Artwork not deleted", { description: "It was not found, or you don’t have permission to delete it." });
-      setArtworks((current) => current.filter((item) => item.id !== artwork.id));
-      const paths = Array.from(new Set([artwork.image_path, artwork.thumb_path].filter((p): p is string => Boolean(p))));
-      const storageError = paths.length ? (await db.storage.from("artworks").remove(paths)).error : null;
-      if (storageError) toast("Artwork deleted", { description: "Its stored image couldn’t be cleaned up. Please let the site administrator know." });
-      else toast.success("Artwork deleted");
-    } catch {
-      toast.error("Something went wrong while deleting", { description: "Refresh the page and check your collection." });
-    } finally {
-      setBusy(false);
-      setPendingDelete(null);
-    }
+    const answer = await ask(deleteOnServer(artwork.id));
+    setBusy(false);
+    setPendingDelete(null);
+    if (!answer.ok) return void toast.error("Artwork not deleted", { description: answer.error });
+    setArtworks((current) => current.filter((item) => item.id !== artwork.id));
+    if (answer.data.picturesRemoved) toast.success("Artwork deleted");
+    else toast("Artwork deleted", { description: "Its stored image couldn’t be cleaned up. Please let the site administrator know." });
   }
 
   async function hideArtwork(id: string) {
-    const db = createClient();
-    if (!db) return;
-    const { error } = await db.from("artworks").update({ published: false }).eq("id", id);
-    if (error) toast.error("Artwork not hidden", { description: error.message });
-    else {
-      setArtworks((a) => a.map((x) => (x.id === id ? { ...x, published: false } : x)));
-      toast.success("Artwork hidden from the gallery");
-    }
+    const answer = await ask(hideOnServer(id));
+    if (!answer.ok) return void toast.error("Artwork not hidden", { description: answer.error });
+    setArtworks((a) => a.map((x) => (x.id === id ? { ...x, published: false } : x)));
+    toast.success("Artwork hidden from the gallery");
   }
 
   async function signOut() {
-    const db = createClient();
-    await db?.auth.signOut();
+    await authClient.signOut();
     window.location.href = "/";
   }
 
@@ -276,7 +192,7 @@ export default function StudioClient({ user, initialProfile, initialArtworks, in
           <h1 className="text-4xl leading-[1.05] tracking-tight sm:text-5xl md:text-6xl">
             {profile?.display_name || "Your studio"}
           </h1>
-          <p className="mt-2 text-muted-foreground">{user.email}</p>
+          <p className="mt-2 text-muted-foreground">{viewer.email}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/gallery" className={buttonVariants({ variant: "outline" })}>
@@ -431,7 +347,7 @@ export default function StudioClient({ user, initialProfile, initialArtworks, in
                     </Field>
                     <Field>
                       <FieldLabel htmlFor="up-medium">Material or medium</FieldLabel>
-                      <Input id="up-medium" name="medium" placeholder="e.g. wool, clay, oil paint" className="h-10" />
+                      <Input id="up-medium" name="medium" maxLength={200} placeholder="e.g. wool, clay, oil paint" className="h-10" />
                     </Field>
                   </div>
                   <div className="grid gap-4 sm:grid-cols-3">
@@ -450,11 +366,11 @@ export default function StudioClient({ user, initialProfile, initialArtworks, in
                   </div>
                   <Field>
                     <FieldLabel htmlFor="up-desc">About this work</FieldLabel>
-                    <Textarea id="up-desc" name="description" rows={4} />
+                    <Textarea id="up-desc" name="description" rows={4} maxLength={5000} />
                   </Field>
                   <Field>
                     <FieldLabel htmlFor="up-image">Artwork image</FieldLabel>
-                    <Input id="up-image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/avif" required className="h-auto py-2" />
+                    <Input id="up-image" name="image" type="file" accept={PICTURE_TYPES.join(",")} required className="h-auto py-2" />
                     <FieldDescription>JPG, PNG, WebP or AVIF, up to 12 MB.</FieldDescription>
                   </Field>
                   <Button type="submit" size="lg" disabled={busy} className="self-start">
@@ -470,8 +386,8 @@ export default function StudioClient({ user, initialProfile, initialArtworks, in
           <Panel
             title="Your artist profile"
             description="This is what visitors see in the artists directory."
-            action={user.approved && user.role === "artist" ? (
-              <Link href={"/artists/" + user.id} className={buttonVariants({ variant: "outline" })}>
+            action={viewer.approved && !isAdmin ? (
+              <Link href={"/artists/" + viewer.id} className={buttonVariants({ variant: "outline" })}>
                 View public profile
                 <ArrowUpRight data-icon="inline-end" className="text-ochre" />
               </Link>

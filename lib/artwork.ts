@@ -13,14 +13,14 @@ export const artForms = [
   "Other",
 ];
 
-const STATUS: Record<string, string> = {
-  available: "Available",
-  reserved: "Reserved",
-  sold: "Sold",
-  not_for_sale: "Not for sale",
-};
+export const statuses = [
+  { value: "available", label: "Available" },
+  { value: "reserved", label: "Reserved" },
+  { value: "sold", label: "Sold" },
+  { value: "not_for_sale", label: "Not for sale" },
+];
 
-export const statusLabel = (status: string): string => STATUS[status] ?? status;
+export const statusLabel = (status: string): string => statuses.find((each) => each.value === status)?.label ?? status;
 
 export function priceLabel(price: number | string | null, currency: string | null): string {
   return price === null ? "Price on request" : `${currency || "LSL"} ${Number(price).toLocaleString("en")}`;
