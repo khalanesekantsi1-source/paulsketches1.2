@@ -21,6 +21,7 @@ export type EnquiryInput =
 async function notify(artistId: string | null, notice: Omit<EnquiryNotice, "studioUrl">) {
   try {
     const instead = process.env.NOTICES_TO;
+    if (process.env.STAGING && !instead) throw new Error("NOTICES_TO isn’t set on staging, so no artist is emailed by mistake.");
     const ids = artistId ? [artistId] : (await db().profiles.findMany({ where: { role: "admin" }, select: { id: true } })).map((admin) => admin.id);
     const to = instead ? [instead] : (await db().user.findMany({ where: { id: { in: ids } }, select: { email: true } })).map((user) => user.email);
     const studioUrl = process.env.SITE_URL + (artistId ? "/studio" : "/admin/enquiries");

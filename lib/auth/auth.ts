@@ -1,24 +1,40 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
 import { db } from "@/lib/db";
 import { codeMessage, existingAccountMessage } from "@/lib/email/messages";
 import { sendEmail } from "@/lib/email/send";
+import { limiter, visitorOf } from "@/lib/limit";
+import { mayEmail } from "./code-limit";
 import { hashPassword, verifyPassword } from "./passwords";
 
 const LONGEST_NAME = 80;
 const DAY = 60 * 60 * 24;
 
+const ASK_FOR_CODE = "/email-otp/request-password-reset";
 /** What the site's own pages ask for. Better Auth offers more, such as signing in without a password, and none of it is needed. */
-const OPEN_PATHS = ["/sign-up/email", "/sign-in/email", "/sign-out", "/get-session", "/email-otp/request-password-reset", "/email-otp/reset-password"];
+const OPEN_PATHS = ["/sign-up/email", "/sign-in/email", "/sign-out", "/get-session", ASK_FOR_CODE, "/email-otp/reset-password"];
 const BASE_PATH = "/api/auth";
+const CODE_PROBLEMS = ["INVALID_OTP", "OTP_EXPIRED", "TOO_MANY_ATTEMPTS"];
+const NO_MORE_TODAY = { code: "TOO_MANY_EMAILS", message: "Too many emails" };
+
+/** Resend sends 100 emails a day for free. One visitor shouldn't be able to use them all up. */
+const mayAskForEmail = limiter(30, DAY * 1000);
 
 /**
  * There is one kind of code, and using it always sets a password. If confirming an address left the password alone,
  * a stranger could sign up with someone's address first, and keep a working password once its owner confirmed it.
  */
-const sendCode = (email: string) => auth().api.requestPasswordResetEmailOTP({ body: { email } });
+async function sendCode(email: string) {
+  try {
+    await auth().api.requestPasswordResetEmailOTP({ body: { email } });
+  } catch (error) {
+    // The code they were sent before still works.
+    if (!(error instanceof APIError && error.status === "TOO_MANY_REQUESTS")) throw error;
+  }
+}
 
 function create() {
   const secret = process.env.BETTER_AUTH_SECRET;
@@ -38,16 +54,24 @@ function create() {
       password: { hash: hashPassword, verify: verifyPassword },
       // The page can't say that an address has an account, or anyone could look up who does. Its owner is told instead.
       onExistingUserSignUp: async ({ user }) => {
-        if (user.emailVerified) await sendEmail(user.email, existingAccountMessage(new URL("/sign-in", site).href));
-        else await sendCode(user.email);
+        if (!user.emailVerified) await sendCode(user.email);
+        else if ((await mayEmail(user.email)) === "yes") await sendEmail(user.email, existingAccountMessage(new URL("/sign-in", site).href));
       },
     },
     emailVerification: {
       sendOnSignUp: true,
       sendOnSignIn: true,
-      sendVerificationEmail: async ({ user }) => void (await sendCode(user.email)),
+      sendVerificationEmail: ({ user }) => sendCode(user.email),
     },
     session: { expiresIn: 30 * DAY },
+    hooks: {
+      // Every code goes this way. It's checked before a new one is made, because that would end the one before.
+      before: createAuthMiddleware(async ({ path, body }) => {
+        if (path !== ASK_FOR_CODE || typeof body?.email !== "string") return;
+        const may = await mayEmail(body.email);
+        if (may !== "yes") throw new APIError("TOO_MANY_REQUESTS", may === "tomorrow" ? NO_MORE_TODAY : undefined);
+      }),
+    },
     databaseHooks: {
       user: {
         create: {
@@ -95,5 +119,15 @@ export function auth() {
 export async function answer(request: Request): Promise<Response> {
   const path = new URL(request.url).pathname.slice(BASE_PATH.length);
   if (!OPEN_PATHS.includes(path)) return Response.json({ message: "Not found" }, { status: 404 });
-  return auth().handler(request);
+  const visitor = visitorOf(request.headers);
+  if (visitor && [ASK_FOR_CODE, "/sign-up/email"].includes(path) && !mayAskForEmail(visitor)) return Response.json(NO_MORE_TODAY, { status: 429 });
+
+  const response = await auth().handler(request);
+  // The next two would otherwise differ in small ways between addresses with an account and those without.
+  if (path === "/sign-up/email" && response.ok) return Response.json({ sent: true });
+  if (path === "/email-otp/reset-password" && !response.ok) {
+    const { code } = await response.clone().json().catch(() => ({}));
+    if (CODE_PROBLEMS.includes(code)) return Response.json({ code: "INVALID_OTP", message: "Invalid code" }, { status: 400 });
+  }
+  return response;
 }

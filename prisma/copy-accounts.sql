@@ -1,6 +1,6 @@
 -- Copies the accounts people made through Supabase into Better Auth's tables, with their id and password, so nobody has to
 -- register again. It only reads Supabase's own tables, and can be run as often as needed: whoever is there already keeps
--- their new password. The answer lists everyone who has no account afterwards, and why. Run it as the database's owner.
+-- their new password. The answer lists everyone who has no account afterwards, or shouldn't have one, and why. Run it as the database's owner.
 begin;
 
 insert into accounts."user" (id, name, email, email_verified, created_at)
@@ -40,7 +40,9 @@ select
     when u.deleted_at is not null then 'was deleted'
     when u.banned_until > now() then 'is banned'
     else 'someone already has an account with this address'
-  end as reason
+  end as reason,
+  a.id is not null as can_sign_in
 from auth.users u
-where not exists (select 1 from accounts."user" a where a.id = u.id)
+left join accounts."user" a on a.id = u.id
+where a.id is null or u.deleted_at is not null or u.banned_until > now()
 order by u.created_at;

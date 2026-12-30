@@ -187,6 +187,16 @@ model user {
   @@schema("accounts")
 }
 
+/// How many emails an address was sent, so nobody can flood it or keep guessing codes.
+model code_limit {
+  email         String   @id
+  sent          Int
+  first_sent_at DateTime @db.Timestamptz(6)
+  sent_at       DateTime @db.Timestamptz(6)
+
+  @@schema("accounts")
+}
+
 model session {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId    String   @map("user_id") @db.Uuid

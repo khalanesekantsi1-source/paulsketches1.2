@@ -72,10 +72,17 @@ test("whoever isn't copied is listed with the reason", async () => {
   expect(await db().user.count()).toBe(1);
 });
 
+test("someone banned after they were copied is listed, because they can still sign in", async () => {
+  const id = await signedUpBefore();
+  await copyAccounts();
+  await sql("update auth.users set banned_until = '2999-01-01' where id = $1", [id]);
+  expect(await copyAccounts()).toMatchObject([{ email: "Lerato@Example.com", reason: "is banned", can_sign_in: true }]);
+});
+
 test("accounts can't be read or written with the public key", async () => {
   await signedUpBefore();
   await copyAccounts();
-  for (const table of ["user", "session", "account", "verification"]) {
+  for (const table of ["user", "session", "account", "verification", "code_limit"]) {
     expect((await anon().schema("accounts" as "public").from(table).select("*")).error).not.toBeNull();
     for (const role of ["anon", "authenticated"]) {
       await expect(sql(`begin; set local role ${role}; select * from accounts."${table}"; commit;`)).rejects.toThrow("permission denied");

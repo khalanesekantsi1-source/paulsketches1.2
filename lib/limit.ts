@@ -10,3 +10,10 @@ export function limiter(most: number, windowMs: number): (key: string) => boolea
     return true;
   };
 }
+
+/** Who a request comes from, as Cloudflare says, or null without it. One home has many IPv6 addresses, which all start the same. */
+export function visitorOf(headers: Headers): string | null {
+  const address = headers.get("cf-connecting-ip");
+  if (!address?.includes(":")) return address;
+  return [...address.split("::")[0].split(":"), "0", "0", "0", "0"].slice(0, 4).join(":");
+}

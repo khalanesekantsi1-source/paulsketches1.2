@@ -349,15 +349,15 @@ test("files outside incoming/ are refused");
 
 ### Task 13: The live site
 
-- [ ] **Step 1:** Ask for a yes. Run `copy-accounts.sql` again, then merge `staging` into `main` and push.
+- [ ] **Step 1:** Ask for a yes. Run `copy-accounts.sql` again, then merge `staging` into `main` and push. Once the new version is up, run it once more, for anyone who signed up in between.
 - [ ] **Step 2:** Repeat the short checks: existing sign-in, new sign-up, the public pages, one enquiry. Watch the server's log.
 - [ ] **Step 3:** If it goes wrong, start `paulssketches:main-previous` (README, "Deploying"). The old version still works with this database. Accounts made in between stay in Better Auth and work again once it's back.
 
 ### Task 14: Clean-up, after a few quiet days
 
-**Files:** Create `prisma/migrations/2_retire_supabase_auth/migration.sql`. Modify `prisma/schema.prisma`, `docs/to-do.md`.
+**Files:** Create `prisma/migrations/3_retire_supabase_auth/migration.sql`. Modify `prisma/schema.prisma`, `docs/to-do.md`.
 
-- [ ] **Step 1:** Ask for a yes, since going back isn't possible after this. Run `copy-accounts.sql` one last time and switch off sign-ups in Supabase.
-- [ ] **Step 2:** The migration drops the `on_auth_user_created` trigger, links `profiles.id` to `accounts.user` with delete cascade, and takes away `authenticated`'s and `anon`'s right to change `profiles`, `artworks`, `community_posts` and `inquiries`. Visitors keep adding views, visits, searches and `references` pictures, which the public pages use.
+- [ ] **Step 1:** Ask for a yes, since going back isn't possible after this. Run `copy-accounts.sql` one last time and switch off sign-ups **and email sign-in** in Supabase, because an old password would otherwise still open Supabase's own API.
+- [ ] **Step 2:** The migration drops the `on_auth_user_created` trigger, links `profiles.id` to `accounts.user` with delete cascade, and takes away `authenticated`'s and `anon`'s right to change `profiles`, `artworks`, `community_posts` and `inquiries`, their right to read `inquiries`, and the storage rules for signed-in people and administrators. Visitors keep adding views, visits, searches and `references` pictures, which the public pages use.
 - [ ] **Step 3:** Test it locally: a leftover Supabase session can't change a profile, the public key can't add an enquiry directly, and the public key can still read published work. Then apply it to the live database and repeat the short checks.
 - [ ] **Step 4:** Show the user what is in the older tables (`artists`, `artist_private`) and ask whether to delete them. Commit.

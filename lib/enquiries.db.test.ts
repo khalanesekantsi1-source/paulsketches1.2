@@ -67,6 +67,15 @@ test("NOTICES_TO replaces every recipient", async () => {
   expect((await emailed())[0]).toEqual(["tests@example.com"]);
 });
 
+test("staging without NOTICES_TO emails nobody", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubEnv("STAGING", "1");
+  expect((await sendEnquiry(asking((await piece()).id))).ok).toBe(true);
+  await vi.waitFor(() => expect(log).toHaveBeenCalled());
+  expect(sendEmail).not.toHaveBeenCalled();
+  log.mockRestore();
+});
+
 test("the enquiry is saved and answers ok when sendEmail answers false", async () => {
   sendEmail.mockResolvedValue(false);
   expect((await sendEnquiry(asking((await piece()).id))).ok).toBe(true);

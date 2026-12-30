@@ -23,12 +23,12 @@ export async function sql<Row = Record<string, unknown>>(text: string, values?: 
   }
 }
 
-export const copyAccounts = () => sql<{ email: string; reason: string }>(readFileSync("prisma/copy-accounts.sql", "utf8"));
+export const copyAccounts = () => sql<{ email: string; reason: string; can_sign_in: boolean }>(readFileSync("prisma/copy-accounts.sql", "utf8"));
 
 /** Puts the database back to having nobody and nothing in it. */
 export async function emptyDatabase() {
   await sql(`truncate public.profiles, public.artworks, public.inquiries, public.art_searches, public.site_visits cascade;
-    truncate accounts."user", accounts.verification cascade;
+    truncate accounts."user", accounts.verification, accounts.code_limit cascade;
     delete from auth.users;`);
 }
 

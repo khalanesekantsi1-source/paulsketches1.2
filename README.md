@@ -47,6 +47,19 @@ where id = (select id from accounts."user" where email = 'someone@example.com');
 
 On your computer: `docker exec -it supabase_db_paulssketches psql -U postgres`. Administrators approve everyone else at `/admin`.
 
+## Removing someone
+
+When a person asks for their account to go, note their id (`select id from accounts."user" where email = '...'`). Then, as the
+database's owner:
+
+```sql
+delete from public.profiles where id = '<id>';   -- with their artworks and posts
+delete from accounts."user" where id = '<id>';
+delete from auth.users where id = '<id>';        -- the old account, or the next copy would bring it back
+```
+
+Their pictures are in the folder with that id, in the `artworks` bucket on Supabase's storage page.
+
 ## Changing the database
 
 `prisma/schema.prisma` says what the tables look like. Row rules, triggers and functions are SQL inside `prisma/migrations`.
@@ -57,7 +70,8 @@ On your computer: `docker exec -it supabase_db_paulssketches psql -U postgres`. 
 3. `pnpm db:migrate`, then `pnpm db:plan` again. It should print an empty migration.
 4. `pnpm test:db`
 
-The live database is changed the same way, by hand, with the owner's address: `MIGRATE_DATABASE_URL=... pnpm db:migrate`. Staging and the
+The live database is changed the same way, by hand, with the owner's address: `MIGRATE_DATABASE_URL=... pnpm db:migrate`. End that
+address with `?sslmode=require&sslaccept=strict&sslcert=supabase-ca.crt`, so that the password only goes to Supabase. Staging and the
 live site share it, so a change has to work with the version that is live now. The site itself connects as the user `site`, which can
 change rows but not tables.
 
@@ -109,7 +123,8 @@ Both run in Docker on our own server, behind one Cloudflare tunnel. Every push u
   things there never emails an artist. After changing one, run `docker compose up -d --no-deps main` (or `staging`). Without them the public
   pages still work, but nobody can sign in or send an enquiry.
 - `DATABASE_URL` is `postgresql://site.<project>:<password>@<pooler address>:5432/postgres`, Supabase's session pooler. The database allows 15
-  connections in all, and each site uses up to 4.
+  connections in all, and each site uses up to 4. The connection is always encrypted, and checked with `prisma/supabase-ca.crt`, which
+  is good until April 2031.
 - Staging uses the live database, so uploads and enquiries there are real. Visits aren't counted, and search engines are told to keep away.
 
 ## Photos

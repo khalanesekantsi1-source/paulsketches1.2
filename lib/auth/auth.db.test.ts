@@ -13,11 +13,11 @@ const { answer } = await import("./auth");
 const EMAIL = "lerato@example.com";
 
 /** What the sign-in page's requests look like to the server. */
-async function ask(path: string, body: object, cookie = "") {
+async function ask(path: string, body: object, cookie = "", from = "") {
   const response = await answer(
     new Request("http://localhost:3210/api/auth" + path, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Origin: "http://localhost:3210", Cookie: cookie },
+      headers: { "Content-Type": "application/json", Origin: "http://localhost:3210", Cookie: cookie, ...(from && { "cf-connecting-ip": from }) },
       body: JSON.stringify(body),
     }),
   );
@@ -38,6 +38,8 @@ async function emails(count: number) {
   await vi.waitFor(() => expect(outbox.length).toBeGreaterThanOrEqual(count));
   return outbox;
 }
+/** An address can have one email a minute. */
+const aMinuteLater = () => db().$executeRaw`update accounts.code_limit set sent_at = sent_at - interval '60 seconds', first_sent_at = first_sent_at - interval '60 seconds'`;
 const codeIn = ({ message }: { message: Message }) => message.text.match(/\b\d{6}\b/)![0];
 const otherThan = (code: string) => (code === "000000" ? "111111" : "000000");
 
@@ -46,6 +48,7 @@ async function member(password = "right one") {
   await signUp(password);
   await enterCode(codeIn((await emails(1))[0]), password);
   outbox.length = 0;
+  await aMinuteLater();
 }
 
 beforeEach(async () => {
@@ -103,7 +106,7 @@ test("three wrong tries use the code up", async () => {
   await signUp();
   const code = codeIn((await emails(1))[0]);
   for (let i = 0; i < 3; i++) expect((await enterCode(otherThan(code))).body.code).toBe("INVALID_OTP");
-  expect((await enterCode(code)).body.code).toBe("TOO_MANY_ATTEMPTS");
+  expect((await enterCode(code)).body.code).toBe("INVALID_OTP");
   expect((await signIn()).body.code).toBe("EMAIL_NOT_VERIFIED");
 });
 
@@ -113,12 +116,13 @@ test("a code stops working after 10 minutes", async () => {
   const { expiresAt } = await db().verification.findFirstOrThrow();
   expect(Math.round((expiresAt.getTime() - Date.now()) / 60_000)).toBe(10);
   await db().verification.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } });
-  expect((await enterCode(code)).body.code).toBe("OTP_EXPIRED");
+  expect((await enterCode(code)).body.code).toBe("INVALID_OTP");
 });
 
 test("signing in before confirming is refused, and sends a code", async () => {
   await signUp();
   await emails(1);
+  await aMinuteLater();
   const { status, body, signedIn } = await signIn();
   expect(status).toBe(403);
   expect(body.code).toBe("EMAIL_NOT_VERIFIED");
@@ -131,6 +135,7 @@ test("signing in before confirming is refused, and sends a code", async () => {
 test("signing up again before confirming sends a new code", async () => {
   await signUp();
   await emails(1);
+  await aMinuteLater();
   expect((await signUp()).status).toBe(200);
   const second = (await emails(2))[1];
   expect((await enterCode(codeIn(second))).status).toBe(200);
@@ -140,6 +145,7 @@ test("signing up again before confirming sends a new code", async () => {
 test("whoever signs up first with someone else's address gets nothing from it", async () => {
   await signUp("the stranger's");
   await emails(1);
+  await aMinuteLater();
   await signUp("the owner's");
   await enterCode(codeIn((await emails(2))[1]), "the owner's");
   expect((await signIn("the stranger's")).status).toBe(401);
@@ -147,14 +153,14 @@ test("whoever signs up first with someone else's address gets nothing from it", 
 });
 
 test("signing up with an address that has an account looks the same, and tells only its owner", async () => {
-  const first = await signUp("right one", "new@example.com");
+  const as = (name: string, email: string) => ask("/sign-up/email", { name, email, password: "another one" });
+  const first = await as("Neo ", "new@example.com");
   await emails(1);
   outbox.length = 0;
   await member();
-  const second = await signUp("another one");
+  const second = await as("Neo ", EMAIL);
   expect(second.status).toBe(first.status);
-  expect(Object.keys(second.body).sort()).toEqual(Object.keys(first.body).sort());
-  expect(Object.keys(second.body.user).sort()).toEqual(Object.keys(first.body.user).sort());
+  expect(second.body).toEqual(first.body);
 
   const [email] = await emails(1);
   expect(email.to).toBe(EMAIL);
@@ -225,4 +231,60 @@ test("another website can't sign someone in", async () => {
     }),
   );
   expect(response.status).toBe(403);
+});
+
+test("wrong codes get the same answers, whether or not the address has an account", async () => {
+  await member();
+  await askForCode();
+  const code = codeIn((await emails(1))[0]);
+  for (let i = 0; i < 4; i++) {
+    const [known, unknown] = [await enterCode(otherThan(code)), await enterCode(otherThan(code), "right one", "nobody@example.com")];
+    expect([known.status, known.body]).toEqual([unknown.status, unknown.body]);
+  }
+});
+
+test("an address gets one code a minute, and the one it has keeps working", async () => {
+  await member();
+  expect((await askForCode()).status).toBe(200);
+  const code = codeIn((await emails(1))[0]);
+  expect((await askForCode()).status).toBe(429);
+  expect((await askForCode(EMAIL.toUpperCase())).status).toBe(429);
+  await signUp();
+  await new Promise((done) => setTimeout(done, 200));
+  expect(outbox).toHaveLength(1);
+  expect((await enterCode(code, "a new one")).status).toBe(200);
+});
+
+test("an address gets ten emails a day, whoever asks and however", async () => {
+  await member(); // the first
+  for (let i = 2; i <= 10; i++) {
+    expect((await (i % 2 ? askForCode() : signUp())).status).toBe(200);
+    await emails(i - 1);
+    await aMinuteLater();
+  }
+  expect((await askForCode()).body.code).toBe("TOO_MANY_EMAILS");
+  expect((await signUp()).status).toBe(200);
+  await new Promise((done) => setTimeout(done, 200));
+  expect(outbox).toHaveLength(9);
+
+  await db().$executeRaw`update accounts.code_limit set first_sent_at = first_sent_at - interval '1 day'`;
+  expect((await askForCode()).status).toBe(200);
+});
+
+test("an address without an account is limited the same way", async () => {
+  expect((await askForCode("nobody@example.com")).status).toBe(200);
+  expect((await askForCode("nobody@example.com")).status).toBe(429);
+});
+
+test("codes asked for at the same moment count as one", async () => {
+  await member();
+  const answers = await Promise.all(Array.from({ length: 5 }, () => askForCode()));
+  expect(answers.filter((each) => each.status === 200)).toHaveLength(1);
+});
+
+test("one visitor can't use up the day's emails", async () => {
+  const from = (i: number, ip: string) => ask("/email-otp/request-password-reset", { email: `person${i}@example.com` }, "", ip);
+  for (let i = 0; i < 30; i++) expect((await from(i, `2001:db8:1:2::${i}`)).status).toBe(200);
+  expect((await from(30, "2001:db8:1:2::99")).body.code).toBe("TOO_MANY_EMAILS");
+  expect((await from(30, "2001:db8:1:3::1")).status).toBe(200);
 });

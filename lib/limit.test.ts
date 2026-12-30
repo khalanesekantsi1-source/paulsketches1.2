@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { limiter } from "./limit";
+import { limiter, visitorOf } from "./limit";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -20,4 +20,13 @@ test("being refused doesn't make the wait longer", () => {
   allow("a");
   vi.advanceTimersByTime(100);
   expect(allow("a")).toBe(true);
+});
+
+test("a home's IPv6 addresses count as one visitor", () => {
+  const visitor = (ip?: string) => visitorOf(new Headers(ip ? { "cf-connecting-ip": ip } : {}));
+  expect(visitor("203.0.113.9")).toBe("203.0.113.9");
+  expect(visitor("2001:db8:1:2:aaaa:bbbb:cccc:dddd")).toBe("2001:db8:1:2");
+  expect(visitor("2001:db8:1:2::1")).toBe("2001:db8:1:2");
+  expect(visitor("2001:db8::1")).toBe(visitor("2001:db8::2"));
+  expect(visitor()).toBeNull();
 });

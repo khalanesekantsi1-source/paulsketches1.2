@@ -9,9 +9,8 @@ test("a pasted code is only its digits", () => {
 
 test("every problem is told in plain words", () => {
   expect(authMessage({ code: "INVALID_EMAIL_OR_PASSWORD" })).toBe("That email and password don’t match. Try again, or reset your password.");
-  expect(authMessage({ code: "INVALID_OTP" })).toBe("That code isn’t right. Check the latest email from us.");
-  expect(authMessage({ code: "OTP_EXPIRED" })).toBe("That code has expired. Send a new one.");
-  expect(authMessage({ code: "TOO_MANY_ATTEMPTS" })).toBe("That code was tried too many times. Send a new one.");
+  expect(authMessage({ code: "INVALID_OTP" })).toBe("That code isn’t right, or it no longer works. Check the latest email from us, or send a new code.");
+  expect(authMessage({ code: "TOO_MANY_EMAILS", status: 429 })).toBe("That’s all the emails we can send for today. Use the code in the latest one, or try again tomorrow.");
   expect(authMessage({ code: "PASSWORD_TOO_SHORT" })).toBe("Use at least 8 characters for your password.");
   expect(authMessage({ code: "INVALID_EMAIL" })).toBe("Check your email address.");
   expect(authMessage({ status: 429 })).toBe("Too many tries. Wait a minute, then try again.");
