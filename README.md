@@ -104,6 +104,12 @@ Both run in Docker on our own server, behind one Cloudflare tunnel. Every push u
 - To put up a version without GitHub, start Docker and run `SERVER=user@server deploy/deploy.sh main`. The next push replaces it.
 - Changes to the files in `deploy` have to be copied by hand: `update.sh` and `compose.yaml` go in `/opt/paulssketches` on the server, and the timer and service in `/etc/systemd/system`. `staging-worker.js` is the Cloudflare Worker `paulsketches-staging`, which passes staging's address on to the tunnel; the file says why it's needed.
 - The first time on a server, put `TUNNEL_TOKEN=...` in `/opt/paulssketches/tunnel.env` (the token is on the tunnel's page in Cloudflare), then run `systemctl enable --now paulssketches@main.timer paulssketches@staging.timer`, and `docker compose up -d` once both images are there.
+- The secrets are in `/opt/paulssketches/main.env` and `staging.env` on the server, readable by root only: `DATABASE_URL`,
+  `BETTER_AUTH_SECRET` (a different one for each), `SUPABASE_SECRET_KEY` and `RESEND_API_KEY`. Staging also has `NOTICES_TO`, so that trying
+  things there never emails an artist. After changing one, run `docker compose up -d --no-deps main` (or `staging`). Without them the public
+  pages still work, but nobody can sign in or send an enquiry.
+- `DATABASE_URL` is `postgresql://site.<project>:<password>@<pooler address>:5432/postgres`, Supabase's session pooler. The database allows 15
+  connections in all, and each site uses up to 4.
 - Staging uses the live database, so uploads and enquiries there are real. Visits aren't counted, and search engines are told to keep away.
 
 ## Photos

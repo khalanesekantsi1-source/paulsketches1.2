@@ -22,3 +22,5 @@ lib/generated
 
 # The staging tunnel's token
 tunnel.env
+main.env
+staging.env
