@@ -3,8 +3,8 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
+import { whoIsLooking } from "@/lib/auth/who-is-looking";
 import { isBot, isCounted, lesothoDay, LIVE_CHANNEL, sectionOf } from "@/lib/audience";
-import { isAdministrator } from "@/lib/supabase/is-administrator";
 
 /** The gallery needs a phone's full attention first. */
 const WAIT_MS = 3000;
@@ -48,7 +48,7 @@ export function Audience() {
     const start = async () => {
       const { createClient } = await import("@/lib/supabase/client");
       const db = createClient();
-      if (!db || (await isAdministrator(db)) || stopped) return;
+      if (!db || (await whoIsLooking()).isAdmin || stopped) return;
 
       const channel = db.channel(LIVE_CHANNEL, { config: { presence: { key: crypto.randomUUID() } } });
       channel.subscribe((status) => {

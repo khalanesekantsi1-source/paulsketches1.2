@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
     COUNTED_HOSTS,
     GALLERY_VERSION: process.env.NODE_ENV === "production" ? assetVersion(join(process.cwd(), "public", "gallery")) : "",
   },
+  // On staging a Cloudflare Worker passes requests on under another address, which Next would otherwise refuse as foreign.
+  experimental: { serverActions: { allowedOrigins: [new URL(SITE_URL).host] } },
   headers: async () => [
     // Search engines should find the real site, not the copy it's tried out on.
     ...(process.env.STAGING ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }] : []),
