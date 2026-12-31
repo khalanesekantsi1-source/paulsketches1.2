@@ -1,9 +1,10 @@
 import { canSubmit, type Viewer } from "./auth/viewer";
 import { districts } from "./artists";
-import { artForms, statuses } from "./artwork";
+import { statuses } from "./artwork";
+import { readDetails, type ArtworkDetails } from "./artwork-details";
 import { dated } from "./dates";
 import { db } from "./db";
-import { isId, link, list, number, text } from "./input";
+import { isId, link, list, text } from "./input";
 import { done, refused, type Result } from "./result";
 import { ownsPath, removePictures } from "./storage";
 
@@ -84,15 +85,7 @@ export async function askAgain(viewer: Viewer): Promise<Result> {
   return count ? done : refused("Nothing was changed. Refresh the page and try again.");
 }
 
-export type ArtworkInput = {
-  title: string;
-  artist_credit: string;
-  category: string;
-  medium: string;
-  description: string;
-  width_cm: number | null;
-  height_cm: number | null;
-  price_amount: number | null;
+export type ArtworkInput = ArtworkDetails & {
   /** Where the picture was uploaded to. */
   path: string;
 };
@@ -105,21 +98,16 @@ function slugFor(title: string) {
 /** Hands a piece to the gallery. It's private until an administrator puts it up. */
 export async function submitArtwork(viewer: Viewer, input: ArtworkInput): Promise<Result<StudioArtwork>> {
   if (!canSubmit(viewer)) return refused("You can send in work once the gallery approves you.");
-  const [title, credit, category, medium, description] = [text(input.title), text(input.artist_credit), text(input.category), text(input.medium), text(input.description)];
-  const [width, height, price] = [number(input.width_cm, 1, 1000), number(input.height_cm, 1, 1000), number(input.price_amount, 0, 1e9)];
-  if (!title || title.length > 120) return refused("Enter a title of up to 120 characters.");
-  if (!credit || credit.length > 120) return refused("Enter the artist or studio name to credit.");
-  if (!artForms.includes(category)) return refused("Choose an art form from the list.");
-  if (medium.length > 200 || description.length > 5000) return refused("Shorten the material or the text about this work.");
-  if (width === undefined || height === undefined || price === undefined) return refused("Check the size and price. Sizes go from 1 to 1000 cm, and the price is zero or more.");
+  const details = readDetails(input);
+  if (!details.ok) return details;
   if (!ownsPath(viewer, input.path)) return refused("Choose the picture again.");
 
   try {
     const artwork = await db().artworks.create({
       data: {
-        artist_id: viewer.id, title, slug: slugFor(title), category, medium: medium || category, description, artist_credit: credit,
+        ...details.data, artist_id: viewer.id, slug: slugFor(details.data.title),
         credited_profile_id: viewer.role === "admin" ? null : viewer.id, image_path: input.path, thumb_path: input.path,
-        width_cm: width, height_cm: height, price_amount: price, currency: "LSL", status: "available", published: false, room: 0, slot: null,
+        currency: "LSL", status: "available", published: false, room: 0, slot: null,
       },
       select: ARTWORK,
     });

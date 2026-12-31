@@ -1,3 +1,5 @@
+import { statuses } from "./artwork";
+import { readDetails, type ArtworkDetails } from "./artwork-details";
 import type { Viewer } from "./auth/viewer";
 import { db } from "./db";
 import { turnedDownMessage } from "./email/messages";
@@ -90,6 +92,31 @@ export async function publishArtwork(viewer: Viewer, { id, room, credit, profile
     if (reason) return refused(reason);
     throw error;
   }
+}
+
+/** A `status` of null leaves it as it is, so that a correction can't undo an artist marking a piece as sold. */
+export type ArtworkEdit = ArtworkDetails & { id: string; profileId: string | null; status: string | null };
+
+/** Corrects a piece that is on show. It keeps its picture, its frame and its address. */
+export async function editArtwork(viewer: Viewer, edit: ArtworkEdit): Promise<Result> {
+  if (!isAdmin(viewer)) return NOT_ALLOWED;
+  const { id, profileId, status } = edit;
+  if (!isId(id) || (profileId !== null && !isId(profileId))) return NOT_CHANGED;
+  const details = readDetails(edit);
+  if (!details.ok) return details;
+  if (status !== null && !statuses.some((each) => each.value === status)) return refused("Choose a status from the list.");
+
+  const work = await db().artworks.findFirst({ where: { id, published: true }, select: { credited_profile_id: true } });
+  if (!work) return NOT_CHANGED;
+  // A link made before an artist's approval was withdrawn may stay, or nothing else about the piece could be corrected.
+  if (profileId !== null && profileId !== work.credited_profile_id && !(await db().profiles.count({ where: { id: profileId, role: "artist", approved: true } }))) {
+    return refused("Choose an approved artist profile, or credit by name only.");
+  }
+  const { count } = await db().artworks.updateMany({
+    where: { id, published: true },
+    data: { ...details.data, credited_profile_id: profileId, ...(status !== null && { status }) },
+  });
+  return answer(count);
 }
 
 /** Nothing is deleted, and the piece can be put up again. */

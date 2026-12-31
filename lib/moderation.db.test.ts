@@ -6,7 +6,7 @@ import { anon, emptyDatabase, makePerson, sql } from "./testing/database";
 
 const sendEmail = vi.hoisted(() => vi.fn());
 vi.mock("./email/send", () => ({ sendEmail }));
-const { approveArtist, moveEnquiry, openPicture, publishArtwork, reviewPost, takeDownArtwork, turnDownArtist, turnDownArtwork } = await import("./moderation");
+const { approveArtist, editArtwork, moveEnquiry, openPicture, publishArtwork, reviewPost, takeDownArtwork, turnDownArtist, turnDownArtwork } = await import("./moderation");
 
 let artist: Viewer, admin: Viewer, waiting: Viewer;
 beforeEach(async () => {
@@ -23,6 +23,10 @@ const piece = (more: object = {}) =>
 const stored = (id: string) => db().artworks.findUnique({ where: { id }, select: { published: true, room: true, slot: true, artist_credit: true, credited_profile_id: true } });
 const post = (more: object = {}) => db().community_posts.create({ data: { author_id: artist.id, body: "Hello", ...more }, select: { id: true } });
 const enquiry = () => db().inquiries.create({ data: { name: "Neo", email: "neo@example.com" }, select: { id: true } });
+const edit = (id: string, more: object = {}) => ({
+  id, title: " Charcoal hills ", artist_credit: "Lerato M.", category: "Drawing", medium: "", description: "Dawn.", width_cm: 40.5, height_cm: null, price_amount: 900,
+  profileId: null, status: null, ...more,
+});
 const placing = (id: string, more: object = {}) => ({ id, room: 0, credit: " Lerato ", profileId: null, ...more });
 
 test("an approved artist can do none of it", async () => {
@@ -36,6 +40,7 @@ test("an approved artist can do none of it", async () => {
     openPicture(artist, "incoming/a.png"),
     turnDownArtist(artist, waiting.id, "No"),
     turnDownArtwork(artist, work.id, "No"),
+    editArtwork(artist, edit(shown.id)),
   ]);
   for (const answer of answers) expect(answer).toEqual({ ok: false, error: "Only a gallery administrator can do this." });
   expect((await db().profiles.findUniqueOrThrow({ where: { id: waiting.id } })).approved).toBe(false);
@@ -56,6 +61,7 @@ test("an id that isn't one changes nothing", async () => {
       await reviewPost(admin, { id, from: "pending", status: "approved", note: null }),
       await turnDownArtist(admin, id, "No"),
       await turnDownArtwork(admin, id, "No"),
+      await editArtwork(admin, edit(id)),
     ];
     for (const answer of answers) expect(answer.ok).toBe(false);
   }
@@ -203,4 +209,39 @@ test("a decision stands when the email fails", async () => {
   sendEmail.mockResolvedValue(false);
   expect((await turnDownArtist(admin, waiting.id, "No")).ok).toBe(true);
   expect((await db().profiles.findUniqueOrThrow({ where: { id: waiting.id } })).turned_down_at).not.toBeNull();
+});
+
+test("editing changes the details, and never the frame, picture or address", async () => {
+  const { id } = await piece({ published: true, room: 1, slot: 3 });
+  const before = await db().artworks.findUniqueOrThrow({ where: { id } });
+  expect(await editArtwork(admin, edit(id, { profileId: artist.id, slug: "x", room: 2, slot: 9, image_path: "b.jpeg", published: false }))).toEqual({ ok: true, data: null });
+  const after = await db().artworks.findUniqueOrThrow({ where: { id } });
+  expect(after).toMatchObject({ title: "Charcoal hills", artist_credit: "Lerato M.", category: "Drawing", medium: "Drawing", description: "Dawn.", credited_profile_id: artist.id, height_cm: null });
+  expect([Number(after.width_cm), Number(after.price_amount)]).toEqual([40.5, 900]);
+  for (const key of ["slug", "room", "slot", "image_path", "thumb_path", "published", "artist_id", "currency"] as const) expect(after[key]).toEqual(before[key]);
+});
+
+test("a status is only saved when it was changed", async () => {
+  const { id } = await piece({ published: true, slot: 0, status: "sold" });
+  expect((await editArtwork(admin, edit(id))).ok).toBe(true);
+  expect((await db().artworks.findUniqueOrThrow({ where: { id } })).status).toBe("sold");
+  expect((await editArtwork(admin, edit(id, { status: "available" }))).ok).toBe(true);
+  expect((await db().artworks.findUniqueOrThrow({ where: { id } })).status).toBe("available");
+});
+
+test("a link to an artist who isn't approved can stay, but not be made", async () => {
+  const [linked, free] = [await piece({ published: true, slot: 0, credited_profile_id: waiting.id }), await piece({ published: true, slot: 1 })];
+  expect((await editArtwork(admin, edit(linked.id, { profileId: waiting.id }))).ok).toBe(true);
+  expect((await stored(linked.id))?.credited_profile_id).toBe(waiting.id);
+  expect(await editArtwork(admin, edit(free.id, { profileId: waiting.id }))).toEqual({ ok: false, error: "Choose an approved artist profile, or credit by name only." });
+  expect((await stored(free.id))?.credited_profile_id).toBeNull();
+});
+
+test("a wrong edit, or one of a piece that isn't on show, changes nothing", async () => {
+  const [shown, hidden] = [await piece({ published: true, slot: 0 }), await piece()];
+  for (const wrong of [{ title: " " }, { category: "Nonsense" }, { width_cm: 0 }, { price_amount: -1 }, { status: "stolen" }, { profileId: "nonsense" }]) {
+    expect((await editArtwork(admin, edit(shown.id, wrong))).ok, JSON.stringify(wrong)).toBe(false);
+  }
+  expect((await editArtwork(admin, edit(hidden.id))).ok).toBe(false);
+  expect(await db().artworks.count({ where: { title: "Hills" } })).toBe(2);
 });
