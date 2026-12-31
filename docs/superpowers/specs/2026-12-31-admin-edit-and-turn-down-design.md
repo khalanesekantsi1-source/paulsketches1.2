@@ -1,5 +1,7 @@
 # Editing published work and turning down requests: design
 
+> **Changed when `main` was merged in (2026-12-31):** the columns are `profiles.rejected_at` and `profiles.rejection_reason`, which the live database already had, not `turned_down_at` and `review_note`. The triggers are in `prisma/migrations/4_turned_down`.
+
 Approved in conversation on 31 December 2026. Lines marked *(call)* were decided while writing this up.
 
 ## Why

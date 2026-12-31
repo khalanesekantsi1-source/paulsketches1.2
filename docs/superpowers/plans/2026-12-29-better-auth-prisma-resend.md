@@ -355,7 +355,7 @@ test("files outside incoming/ are refused");
 
 ### Task 14: Clean-up, after a few quiet days
 
-**Files:** Create `prisma/migrations/3_retire_supabase_auth/migration.sql`. Modify `prisma/schema.prisma`, `docs/to-do.md`.
+**Files:** Create `prisma/migrations/5_retire_supabase_auth/migration.sql`. Modify `prisma/schema.prisma`, `docs/to-do.md`.
 
 - [ ] **Step 1:** Ask for a yes, since going back isn't possible after this. Run `copy-accounts.sql` one last time and switch off sign-ups **and email sign-in** in Supabase, because an old password would otherwise still open Supabase's own API.
 - [ ] **Step 2:** The migration drops the `on_auth_user_created` trigger, links `profiles.id` to `accounts.user` with delete cascade, and takes away `authenticated`'s and `anon`'s right to change `profiles`, `artworks`, `community_posts` and `inquiries`, their right to read `inquiries`, and the storage rules for signed-in people and administrators. Visitors keep adding views, visits, searches and `references` pictures, which the public pages use.

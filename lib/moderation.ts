@@ -31,7 +31,7 @@ const tellWhy = (id: string, title: string | null, note: string) =>
 export async function approveArtist(viewer: Viewer, id: string, approved: boolean, wasTurnedDown = false): Promise<Result> {
   if (!isAdmin(viewer)) return NOT_ALLOWED;
   if (!isId(id) || typeof approved !== "boolean") return NOT_CHANGED;
-  const { count } = await db().profiles.updateMany({ where: { id, role: "artist", turned_down_at: wasTurnedDown ? { not: null } : null }, data: { approved } });
+  const { count } = await db().profiles.updateMany({ where: { id, role: "artist", rejected_at: wasTurnedDown ? { not: null } : null }, data: { approved } });
   return answer(count);
 }
 
@@ -43,8 +43,8 @@ export async function turnDownArtist(viewer: Viewer, id: string, note: string): 
   if (!reason.ok) return reason;
   // Someone else may have decided in the meantime.
   const { count } = await db().profiles.updateMany({
-    where: { id, role: "artist", approved: false, turned_down_at: null },
-    data: { turned_down_at: new Date(), review_note: reason.data },
+    where: { id, role: "artist", approved: false, rejected_at: null },
+    data: { rejected_at: new Date(), rejection_reason: reason.data },
   });
   if (count) tellWhy(id, null, reason.data);
   return answer(count);

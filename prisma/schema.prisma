@@ -23,13 +23,17 @@ model art_searches {
 }
 
 model art_views {
-  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id         BigInt   @id @default(autoincrement())
   artwork_id String   @db.Uuid
+  /// Filled in by the database.
+  artist_id  String?  @db.Uuid
   viewer_key String
   created_at DateTime @default(now()) @db.Timestamptz(6)
   artwork    artworks @relation(fields: [artwork_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([artwork_id, created_at(sort: Desc)], map: "art_views_artwork_created_idx")
+  @@index([artist_id, created_at(sort: Desc)], map: "art_views_artist_time")
+  @@index([artwork_id], map: "art_views_work")
   @@index([created_at(sort: Desc)])
   @@schema("public")
 }
@@ -51,7 +55,7 @@ model artworks {
   artist_id                 String                      @db.Uuid
   title                     String
   slug                      String                      @unique
-  medium                    String?
+  medium                    String                      @default("Graphite on paper")
   description               String                      @default("")
   image_path                String
   thumb_path                String?
@@ -147,9 +151,9 @@ model profiles {
   updated_at        DateTime          @default(now()) @db.Timestamptz(6)
   art_forms         String[]          @default([])
   profile_theme     String            @default("violet")
-  /// Set while the gallery has turned this person down. `review_note` says why, and stays when they ask again.
-  turned_down_at    DateTime?         @db.Timestamptz(6)
-  review_note       String?
+  /// Set while the gallery has turned this person down. `rejection_reason` says why, and stays when they ask again.
+  rejected_at       DateTime?         @db.Timestamptz(6)
+  rejection_reason  String?
   artworks          artworks[]        @relation("artist")
   credited_artworks artworks[]        @relation("credited")
   reviewed_artworks artworks[]        @relation("artwork_reviewer")
@@ -158,6 +162,7 @@ model profiles {
   inquiries         inquiries[]
 
   @@index([created_at(sort: Desc)], map: "profiles_pending_review_created_idx", where: raw("(approved = false)"))
+  @@index([rejected_at(sort: Desc)], map: "profiles_rejected_artist_applications_idx", where: raw("((role = 'artist'::text) AND (rejected_at IS NOT NULL))"))
   @@schema("public")
 }
 

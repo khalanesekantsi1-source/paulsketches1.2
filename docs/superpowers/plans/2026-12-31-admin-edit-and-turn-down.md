@@ -1,5 +1,7 @@
 # Admin Editing and Turning Down Implementation Plan
 
+> **Changed when `main` was merged in (2026-12-31):** the columns are `profiles.rejected_at` and `profiles.rejection_reason`, which the live database already had, not `turned_down_at` and `review_note`. The triggers are in `prisma/migrations/4_turned_down`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Administrators can correct pieces that are on show, and turn down artists and pieces with a reason the person can read.

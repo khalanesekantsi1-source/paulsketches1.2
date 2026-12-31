@@ -21,7 +21,7 @@ export async function loadStudio(viewer: Viewer) {
   const [profile, artworks, inquiries, views, searches] = await Promise.all([
     db().profiles.findUnique({
       where: { id: viewer.id },
-      select: { id: true, display_name: true, bio: true, district: true, mediums: true, art_forms: true, website: true, instagram: true, turned_down_at: true, review_note: true },
+      select: { id: true, display_name: true, bio: true, district: true, mediums: true, art_forms: true, website: true, instagram: true, rejected_at: true, rejection_reason: true },
     }),
     db().artworks.findMany({ where: { artist_id: viewer.id }, select: ARTWORK, orderBy: { created_at: "desc" } }),
     db().inquiries.findMany({
@@ -41,7 +41,7 @@ export async function loadStudio(viewer: Viewer) {
   return {
     profile,
     /** Why the gallery turned this person down, until they ask again. */
-    turnedDown: profile?.turned_down_at ? profile.review_note : null,
+    turnedDown: profile?.rejected_at ? profile.rejection_reason : null,
     artworks: artworks.map(dated),
     inquiries: inquiries.map((inquiry) => ({ ...dated(inquiry), details: inquiry.details as Record<string, unknown> | null })),
     viewCounts: Object.fromEntries(views.map((view) => [view.artwork_id, view._count])) as Record<string, number>,
@@ -50,7 +50,7 @@ export async function loadStudio(viewer: Viewer) {
 }
 
 export type Studio = Awaited<ReturnType<typeof loadStudio>>;
-export type StudioProfile = Omit<NonNullable<Studio["profile"]>, "turned_down_at" | "review_note">;
+export type StudioProfile = Omit<NonNullable<Studio["profile"]>, "rejected_at" | "rejection_reason">;
 export type StudioArtwork = Studio["artworks"][number];
 export type StudioInquiry = Studio["inquiries"][number];
 
@@ -81,7 +81,7 @@ export async function saveProfile(viewer: Viewer, input: ProfileInput): Promise<
 
 /** Puts someone who was turned down back among the people waiting. The note stays, so the gallery sees what it said before. */
 export async function askAgain(viewer: Viewer): Promise<Result> {
-  const { count } = await db().profiles.updateMany({ where: { id: viewer.id, approved: false, turned_down_at: { not: null } }, data: { turned_down_at: null } });
+  const { count } = await db().profiles.updateMany({ where: { id: viewer.id, approved: false, rejected_at: { not: null } }, data: { rejected_at: null } });
   return count ? done : refused("Nothing was changed. Refresh the page and try again.");
 }
 

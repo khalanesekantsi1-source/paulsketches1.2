@@ -195,12 +195,12 @@ test("the studio shows someone's own work, enquiries and views", async () => {
 
 test("someone turned down sees why, and can ask again", async () => {
   expect((await askAgain(waiting)).ok).toBe(false);
-  await db().profiles.update({ where: { id: waiting.id }, data: { turned_down_at: new Date(), review_note: "Tell us more." } });
+  await db().profiles.update({ where: { id: waiting.id }, data: { rejected_at: new Date(), rejection_reason: "Tell us more." } });
   expect((await loadStudio(waiting)).turnedDown).toBe("Tell us more.");
   expect((await askAgain(waiting)).ok).toBe(true);
   expect((await loadStudio(waiting)).turnedDown).toBeNull();
   // The gallery still sees what it said the last time.
-  expect(await db().profiles.findUnique({ where: { id: waiting.id } })).toMatchObject({ approved: false, turned_down_at: null, review_note: "Tell us more." });
+  expect(await db().profiles.findUnique({ where: { id: waiting.id } })).toMatchObject({ approved: false, rejected_at: null, rejection_reason: "Tell us more." });
 });
 
 test("an artist sees why a piece was turned down", async () => {

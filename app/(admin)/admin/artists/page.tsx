@@ -13,7 +13,7 @@ export default async function ArtistsPage() {
   const [profiles, works] = await Promise.all([
     db().profiles.findMany({
       where: { role: "artist" },
-      select: { id: true, display_name: true, bio: true, district: true, mediums: true, art_forms: true, approved: true, turned_down_at: true, review_note: true, created_at: true },
+      select: { id: true, display_name: true, bio: true, district: true, mediums: true, art_forms: true, approved: true, rejected_at: true, rejection_reason: true, created_at: true },
       orderBy: { created_at: "desc" },
       take: 500,
     }),
@@ -26,8 +26,8 @@ export default async function ArtistsPage() {
     district: artist.district,
     makes: [...new Set([...artist.art_forms, ...artist.mediums])].join(", "),
     approved: artist.approved,
-    turnedDown: artist.turned_down_at !== null,
-    note: artist.review_note,
+    turnedDown: artist.rejected_at !== null,
+    note: artist.rejection_reason,
     joined: artist.created_at,
     pieces: works.filter((work) => isBy(artist, work)).length,
   }));

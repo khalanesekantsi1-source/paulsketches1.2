@@ -67,7 +67,7 @@ test("an id that isn't one changes nothing", async () => {
   }
   expect(await db().profiles.count({ where: { approved: true } })).toBe(2);
   expect(await db().inquiries.count({ where: { state: "new" } })).toBe(1);
-  expect(await db().profiles.count({ where: { turned_down_at: { not: null } } })).toBe(0);
+  expect(await db().profiles.count({ where: { rejected_at: { not: null } } })).toBe(0);
 });
 
 test("approving an artist, and taking it back", async () => {
@@ -164,10 +164,10 @@ test("only pictures people sent with a request open", async () => {
 });
 
 test("a note is gone as soon as its artist or piece is public", async () => {
-  await db().profiles.update({ where: { id: waiting.id }, data: { turned_down_at: new Date(), review_note: "Too short" } });
+  await db().profiles.update({ where: { id: waiting.id }, data: { rejected_at: new Date(), rejection_reason: "Too short" } });
   // The way a version of the site that knows nothing of notes does it.
   await sql("update public.profiles set approved = true where id = $1", [waiting.id]);
-  expect(await db().profiles.findUnique({ where: { id: waiting.id } })).toMatchObject({ approved: true, turned_down_at: null, review_note: null });
+  expect(await db().profiles.findUnique({ where: { id: waiting.id } })).toMatchObject({ approved: true, rejected_at: null, rejection_reason: null });
   const { id } = await piece({ moderation_status: "rejected", review_note: "Too dark", reviewed_by: admin.id, reviewed_at: new Date() });
   await publishArtwork(admin, placing(id, { wasTurnedDown: true }));
   expect(await db().artworks.findUnique({ where: { id } })).toMatchObject({ published: true, moderation_status: "approved", review_note: null, reviewed_by: null, reviewed_at: null });
@@ -178,7 +178,7 @@ test("a note is gone as soon as its artist or piece is public", async () => {
 test("turning a person down keeps the reason and emails them once", async () => {
   const answers = await Promise.all([turnDownArtist(admin, waiting.id, " Tell us more. "), turnDownArtist(admin, waiting.id, " Tell us more. ")]);
   expect(answers.filter((answer) => answer.ok)).toHaveLength(1);
-  expect(await db().profiles.findUnique({ where: { id: waiting.id } })).toMatchObject({ approved: false, turned_down_at: expect.any(Date), review_note: "Tell us more." });
+  expect(await db().profiles.findUnique({ where: { id: waiting.id } })).toMatchObject({ approved: false, rejected_at: expect.any(Date), rejection_reason: "Tell us more." });
   await vi.waitFor(() => expect(sendEmail).toHaveBeenCalled());
   expect(sendEmail).toHaveBeenCalledTimes(1);
   expect(sendEmail.mock.calls[0][0]).toEqual([waiting.email]);
@@ -201,14 +201,14 @@ test("nothing public is turned down, and a reason is needed", async () => {
   expect((await turnDownArtist(admin, artist.id, "No")).ok).toBe(false);
   expect((await turnDownArtist(admin, admin.id, "No")).ok).toBe(false);
   for (const note of [" ", "x".repeat(501), null as never]) expect((await turnDownArtist(admin, waiting.id, note)).ok).toBe(false);
-  expect(await db().profiles.count({ where: { turned_down_at: { not: null } } })).toBe(0);
+  expect(await db().profiles.count({ where: { rejected_at: { not: null } } })).toBe(0);
   expect(sendEmail).not.toHaveBeenCalled();
 });
 
 test("a decision stands when the email fails", async () => {
   sendEmail.mockResolvedValue(false);
   expect((await turnDownArtist(admin, waiting.id, "No")).ok).toBe(true);
-  expect((await db().profiles.findUniqueOrThrow({ where: { id: waiting.id } })).turned_down_at).not.toBeNull();
+  expect((await db().profiles.findUniqueOrThrow({ where: { id: waiting.id } })).rejected_at).not.toBeNull();
 });
 
 test("editing changes the details, and never the frame, picture or address", async () => {
@@ -249,7 +249,7 @@ test("a wrong edit, or one of a piece that isn't on show, changes nothing", asyn
 test("an old list can't overturn someone else's refusal", async () => {
   await turnDownArtist(admin, waiting.id, "No");
   expect((await approveArtist(admin, waiting.id, true)).ok).toBe(false);
-  expect(await db().profiles.findUnique({ where: { id: waiting.id } })).toMatchObject({ approved: false, review_note: "No" });
+  expect(await db().profiles.findUnique({ where: { id: waiting.id } })).toMatchObject({ approved: false, rejection_reason: "No" });
   expect((await approveArtist(admin, waiting.id, true, true)).ok).toBe(true);
   const { id } = await piece();
   await turnDownArtwork(admin, id, "Too dark");

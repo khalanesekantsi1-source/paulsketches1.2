@@ -5,5 +5,8 @@ import { defineConfig } from "prisma/config";
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: { path: "prisma/migrations" },
+  // Left from an older version of the site. Nothing uses them, and `pnpm db:plan` leaves them alone.
+  experimental: { externalTables: true },
+  tables: { external: ["public.artists", "public.artist_private", "public.artist_emails"] },
   datasource: { url: process.env.MIGRATE_DATABASE_URL || "postgresql://postgres:postgres@127.0.0.1:56322/postgres" },
 });

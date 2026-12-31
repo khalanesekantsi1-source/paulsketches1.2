@@ -1,15 +1,9 @@
--- Why the gallery turned a person down, and when. The version of the site that knows nothing of this keeps working.
--- AlterTable
-ALTER TABLE "public"."profiles" ADD COLUMN     "review_note" TEXT,
-ADD COLUMN     "turned_down_at" TIMESTAMPTZ(6);
-
-alter table public.profiles add constraint profiles_review_note_length check (char_length(review_note) <= 500);
-
+-- Why the gallery turned a person down is in `profiles.rejection_reason`, and when in `rejected_at`.
 -- What is public can be read by anyone, so a note to its artist can't stay on it.
 create function public.clear_profile_review() returns trigger language plpgsql set search_path to '' as $$
 begin
-  new.turned_down_at := null;
-  new.review_note := null;
+  new.rejected_at := null;
+  new.rejection_reason := null;
   return new;
 end;
 $$;
