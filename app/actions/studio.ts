@@ -8,6 +8,7 @@ import * as studio from "@/lib/studio";
 
 export const approveUpload = async (file: { type: string; size: number }, folder: storage.Folder = "") => asViewer((viewer) => storage.approveUpload(viewer, file, folder));
 export const saveProfile = async (input: studio.ProfileInput) => asViewer((viewer) => studio.saveProfile(viewer, input));
+export const askAgain = async () => asViewer((viewer) => studio.askAgain(viewer));
 export const submitArtwork = async (input: studio.ArtworkInput) => asViewer((viewer) => studio.submitArtwork(viewer, input));
 export const setArtworkStatus = async (id: string, status: string) => asViewer((viewer) => studio.setArtworkStatus(viewer, id, status));
 export const deleteArtwork = async (id: string) => asViewer((viewer) => studio.deleteArtwork(viewer, id));

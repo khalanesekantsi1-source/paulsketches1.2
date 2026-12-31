@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { codeMessage, enquiryMessage, existingAccountMessage } from "./messages";
+import { codeMessage, enquiryMessage, existingAccountMessage, turnedDownMessage } from "./messages";
 
 const enquiry = { from: "Ana", email: "ana@example.com", about: "Blue hills", text: "Is it still for sale?", studioUrl: "https://example.com/studio" };
 
@@ -47,4 +47,14 @@ test("what a visitor typed can't become part of the page", () => {
 test("a line break in a name can't add a header", () => {
   expect(enquiryMessage({ ...enquiry, from: "Ana\r\nBcc: x@y.z" }).subject).not.toMatch(/[\r\n]/);
   expect(enquiryMessage({ ...enquiry, about: "Blue\nhills" }).subject).not.toMatch(/[\r\n]/);
+});
+
+test("a refusal carries the reason and the way back", () => {
+  const person = turnedDownMessage({ title: null, note: "Tell us more.", studioUrl: "https://example.com/studio" });
+  expect(person.subject).toBe("About your Paulssketches profile");
+  for (const part of ["Tell us more.", "ask again", "https://example.com/studio"]) expect(person.text).toContain(part);
+  const work = turnedDownMessage({ title: "Blue\nhills", note: "<b>Too dark</b>\nTry again", studioUrl: "https://example.com/studio" });
+  expect(work.subject).toBe("About “Blue hills”");
+  expect(work.html).toContain("&lt;b&gt;Too dark&lt;/b&gt;<br>Try again");
+  expect(work.text).not.toContain("ask again");
 });

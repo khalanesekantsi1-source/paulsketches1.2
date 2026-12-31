@@ -12,7 +12,7 @@ const NOT_YOURS = "It wasn’t found, or it isn’t yours to change. Refresh the
 
 const ARTWORK = {
   id: true, title: true, slug: true, category: true, medium: true, status: true, published: true, image_path: true, thumb_path: true,
-  artist_credit: true, room: true, slot: true, created_at: true,
+  artist_credit: true, room: true, slot: true, created_at: true, moderation_status: true, review_note: true,
 } as const;
 
 /** Everything on someone's studio page. */
@@ -20,7 +20,7 @@ export async function loadStudio(viewer: Viewer) {
   const [profile, artworks, inquiries, views, searches] = await Promise.all([
     db().profiles.findUnique({
       where: { id: viewer.id },
-      select: { id: true, display_name: true, bio: true, district: true, mediums: true, art_forms: true, website: true, instagram: true },
+      select: { id: true, display_name: true, bio: true, district: true, mediums: true, art_forms: true, website: true, instagram: true, turned_down_at: true, review_note: true },
     }),
     db().artworks.findMany({ where: { artist_id: viewer.id }, select: ARTWORK, orderBy: { created_at: "desc" } }),
     db().inquiries.findMany({
@@ -39,6 +39,8 @@ export async function loadStudio(viewer: Viewer) {
   ]);
   return {
     profile,
+    /** Why the gallery turned this person down, until they ask again. */
+    turnedDown: profile?.turned_down_at ? profile.review_note : null,
     artworks: artworks.map(dated),
     inquiries: inquiries.map((inquiry) => ({ ...dated(inquiry), details: inquiry.details as Record<string, unknown> | null })),
     viewCounts: Object.fromEntries(views.map((view) => [view.artwork_id, view._count])) as Record<string, number>,
@@ -47,7 +49,7 @@ export async function loadStudio(viewer: Viewer) {
 }
 
 export type Studio = Awaited<ReturnType<typeof loadStudio>>;
-export type StudioProfile = NonNullable<Studio["profile"]>;
+export type StudioProfile = Omit<NonNullable<Studio["profile"]>, "turned_down_at" | "review_note">;
 export type StudioArtwork = Studio["artworks"][number];
 export type StudioInquiry = Studio["inquiries"][number];
 
@@ -74,6 +76,12 @@ export async function saveProfile(viewer: Viewer, input: ProfileInput): Promise<
   const fields = { display_name: name, bio, district: district || null, mediums, art_forms: forms, website, instagram };
   await db().profiles.upsert({ where: { id: viewer.id }, create: { id: viewer.id, ...fields }, update: { ...fields, updated_at: new Date() }, select: { id: true } });
   return done;
+}
+
+/** Puts someone who was turned down back among the people waiting. The note stays, so the gallery sees what it said before. */
+export async function askAgain(viewer: Viewer): Promise<Result> {
+  const { count } = await db().profiles.updateMany({ where: { id: viewer.id, approved: false, turned_down_at: { not: null } }, data: { turned_down_at: null } });
+  return count ? done : refused("Nothing was changed. Refresh the page and try again.");
 }
 
 export type ArtworkInput = {

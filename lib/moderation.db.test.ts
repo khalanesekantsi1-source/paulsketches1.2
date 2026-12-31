@@ -1,12 +1,16 @@
 import { randomUUID } from "node:crypto";
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import type { Viewer } from "./auth/viewer";
 import { db } from "./db";
-import { approveArtist, moveEnquiry, openPicture, publishArtwork, reviewPost, takeDownArtwork } from "./moderation";
 import { anon, emptyDatabase, makePerson, sql } from "./testing/database";
+
+const sendEmail = vi.hoisted(() => vi.fn());
+vi.mock("./email/send", () => ({ sendEmail }));
+const { approveArtist, moveEnquiry, openPicture, publishArtwork, reviewPost, takeDownArtwork, turnDownArtist, turnDownArtwork } = await import("./moderation");
 
 let artist: Viewer, admin: Viewer, waiting: Viewer;
 beforeEach(async () => {
+  sendEmail.mockReset().mockResolvedValue(true);
   await emptyDatabase();
   artist = await makePerson({ name: "Lerato" });
   // The database only shows work by approved people, so the gallery's own account needs approving too.
@@ -30,6 +34,8 @@ test("an approved artist can do none of it", async () => {
     moveEnquiry(artist, enquiryId, "closed"),
     reviewPost(artist, { id: postId, from: "pending", status: "approved", note: null }),
     openPicture(artist, "incoming/a.png"),
+    turnDownArtist(artist, waiting.id, "No"),
+    turnDownArtwork(artist, work.id, "No"),
   ]);
   for (const answer of answers) expect(answer).toEqual({ ok: false, error: "Only a gallery administrator can do this." });
   expect((await db().profiles.findUniqueOrThrow({ where: { id: waiting.id } })).approved).toBe(false);
@@ -48,11 +54,14 @@ test("an id that isn't one changes nothing", async () => {
       await takeDownArtwork(admin, id),
       await moveEnquiry(admin, id, "closed"),
       await reviewPost(admin, { id, from: "pending", status: "approved", note: null }),
+      await turnDownArtist(admin, id, "No"),
+      await turnDownArtwork(admin, id, "No"),
     ];
-    expect(answers.map((answer) => answer.ok)).toEqual([false, false, false, false, false]);
+    for (const answer of answers) expect(answer.ok).toBe(false);
   }
   expect(await db().profiles.count({ where: { approved: true } })).toBe(2);
   expect(await db().inquiries.count({ where: { state: "new" } })).toBe(1);
+  expect(await db().profiles.count({ where: { turned_down_at: { not: null } } })).toBe(0);
 });
 
 test("approving an artist, and taking it back", async () => {
@@ -158,4 +167,40 @@ test("a note is gone as soon as its artist or piece is public", async () => {
   expect(await db().artworks.findUnique({ where: { id } })).toMatchObject({ published: true, moderation_status: "approved", review_note: null });
   await takeDownArtwork(admin, id);
   expect(await db().artworks.findUnique({ where: { id } })).toMatchObject({ published: false, moderation_status: "approved" });
+});
+
+test("turning a person down keeps the reason and emails them once", async () => {
+  const answers = await Promise.all([turnDownArtist(admin, waiting.id, " Tell us more. "), turnDownArtist(admin, waiting.id, " Tell us more. ")]);
+  expect(answers.filter((answer) => answer.ok)).toHaveLength(1);
+  expect(await db().profiles.findUnique({ where: { id: waiting.id } })).toMatchObject({ approved: false, turned_down_at: expect.any(Date), review_note: "Tell us more." });
+  await vi.waitFor(() => expect(sendEmail).toHaveBeenCalled());
+  expect(sendEmail).toHaveBeenCalledTimes(1);
+  expect(sendEmail.mock.calls[0][0]).toEqual([waiting.email]);
+  expect(sendEmail.mock.calls[0][1].text).toContain("Tell us more.");
+});
+
+test("turning a piece down keeps the reason, who decided, and emails its artist", async () => {
+  const { id } = await piece();
+  expect((await turnDownArtwork(admin, id, " Too dark ")).ok).toBe(true);
+  expect(await db().artworks.findUnique({ where: { id } })).toMatchObject({ published: false, moderation_status: "rejected", review_note: "Too dark", reviewed_by: admin.id, reviewed_at: expect.any(Date) });
+  await vi.waitFor(() => expect(sendEmail).toHaveBeenCalled());
+  expect(sendEmail.mock.calls[0][0]).toEqual([artist.email]);
+  expect(sendEmail.mock.calls[0][1].subject).toBe("About “Hills”");
+  expect((await turnDownArtwork(admin, id, "Again")).ok).toBe(false);
+});
+
+test("nothing public is turned down, and a reason is needed", async () => {
+  const shown = await piece({ published: true, slot: 0 });
+  expect((await turnDownArtwork(admin, shown.id, "No")).ok).toBe(false);
+  expect((await turnDownArtist(admin, artist.id, "No")).ok).toBe(false);
+  expect((await turnDownArtist(admin, admin.id, "No")).ok).toBe(false);
+  for (const note of [" ", "x".repeat(501), null as never]) expect((await turnDownArtist(admin, waiting.id, note)).ok).toBe(false);
+  expect(await db().profiles.count({ where: { turned_down_at: { not: null } } })).toBe(0);
+  expect(sendEmail).not.toHaveBeenCalled();
+});
+
+test("a decision stands when the email fails", async () => {
+  sendEmail.mockResolvedValue(false);
+  expect((await turnDownArtist(admin, waiting.id, "No")).ok).toBe(true);
+  expect((await db().profiles.findUniqueOrThrow({ where: { id: waiting.id } })).turned_down_at).not.toBeNull();
 });

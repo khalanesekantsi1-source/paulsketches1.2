@@ -2,7 +2,7 @@ import { artForms } from "./artwork";
 import { longDate } from "./dates";
 import { db } from "./db";
 import { enquiryMessage, type EnquiryNotice } from "./email/messages";
-import { sendEmail } from "./email/send";
+import { notify } from "./email/notify";
 import { isId, text } from "./input";
 import { done, refused, type Result } from "./result";
 import { isReference } from "./storage";
@@ -17,19 +17,13 @@ export type EnquiryInput =
   /** `files` are the pictures the visitor has already uploaded to `references`. */
   | (Visitor & { kind: "commission"; artForm: string; size: string; neededBy: string; files: string[] });
 
-/** Tells whoever should answer. On staging NOTICES_TO is set, so real artists never hear about a test. */
-async function notify(artistId: string | null, notice: Omit<EnquiryNotice, "studioUrl">) {
-  try {
-    const instead = process.env.NOTICES_TO;
-    if (process.env.STAGING && !instead) throw new Error("NOTICES_TO isn’t set on staging, so no artist is emailed by mistake.");
-    const ids = artistId ? [artistId] : (await db().profiles.findMany({ where: { role: "admin" }, select: { id: true } })).map((admin) => admin.id);
-    const to = instead ? [instead] : (await db().user.findMany({ where: { id: { in: ids } }, select: { email: true } })).map((user) => user.email);
-    const studioUrl = process.env.SITE_URL + (artistId ? "/studio" : "/admin/enquiries");
-    await sendEmail(to, enquiryMessage({ ...notice, studioUrl }), notice.email);
-  } catch (error) {
-    console.error("Nobody was told about an enquiry:", error);
-  }
-}
+/** Tells whoever should answer. */
+const tell = (artistId: string | null, notice: Omit<EnquiryNotice, "studioUrl">) =>
+  notify(
+    artistId ? [artistId] : "administrators",
+    enquiryMessage({ ...notice, studioUrl: process.env.SITE_URL + (artistId ? "/studio" : "/admin/enquiries") }),
+    notice.email,
+  );
 
 /** Saves what a visitor asks. Anyone can call this, so nothing in it is taken on trust. */
 export async function sendEnquiry(input: EnquiryInput): Promise<Result> {
@@ -50,7 +44,7 @@ export async function sendEnquiry(input: EnquiryInput): Promise<Result> {
     });
     const said = [message || "They didn’t add a message.", wantsToBuy && "They would like to buy it."].filter(Boolean).join("\n\n");
     // Not awaited: the visitor is done, whatever happens to the email.
-    void notify(artwork.artist_id, { from: name, email, about: artwork.title, text: said });
+    void tell(artwork.artist_id, { from: name, email, about: artwork.title, text: said });
     return done;
   }
 
@@ -73,7 +67,7 @@ export async function sendEnquiry(input: EnquiryInput): Promise<Result> {
       neededBy && `Needed by: ${longDate(neededBy)}`,
       files.length > 0 && `${files.length} ${files.length === 1 ? "picture" : "pictures"} attached, which you can open in the admin pages`,
     ].filter(Boolean);
-    void notify(null, { from: name, email, about: null, text: `${message}\n\n${facts.join("\n")}` });
+    void tell(null, { from: name, email, about: null, text: `${message}\n\n${facts.join("\n")}` });
     return done;
   }
   return refused("That can’t be sent.");

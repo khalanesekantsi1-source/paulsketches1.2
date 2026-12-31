@@ -1,5 +1,7 @@
 import type { Viewer } from "./auth/viewer";
 import { db } from "./db";
+import { turnedDownMessage } from "./email/messages";
+import { notify } from "./email/notify";
 import { Prisma } from "./generated/prisma/client";
 import { isId, text } from "./input";
 import { done, refused, type Result } from "./result";
@@ -12,11 +14,53 @@ const LONGEST_NOTE = 500;
 const isAdmin = ({ role }: Viewer) => role === "admin";
 const answer = (count: number): Result => (count ? done : NOT_CHANGED);
 
+/** Why something is turned down. The person it's about reads it. */
+function readNote(note: unknown): Result<string> {
+  const reason = text(note);
+  if (!reason) return refused("Say why, so the artist knows.");
+  return reason.length > LONGEST_NOTE ? refused("Keep your note under 500 characters.") : { ok: true, data: reason };
+}
+
+/** Emails someone the reason. Not awaited: the decision stands, whatever happens to the email. */
+const tellWhy = (id: string, title: string | null, note: string) =>
+  void notify([id], turnedDownMessage({ title, note, studioUrl: process.env.SITE_URL + "/studio" }));
+
 export async function approveArtist(viewer: Viewer, id: string, approved: boolean): Promise<Result> {
   if (!isAdmin(viewer)) return NOT_ALLOWED;
   if (!isId(id) || typeof approved !== "boolean") return NOT_CHANGED;
   const { count } = await db().profiles.updateMany({ where: { id, role: "artist" }, data: { approved } });
   return answer(count);
+}
+
+/** For someone who waits for approval. They can ask again, and an administrator can still approve them. */
+export async function turnDownArtist(viewer: Viewer, id: string, note: string): Promise<Result> {
+  if (!isAdmin(viewer)) return NOT_ALLOWED;
+  if (!isId(id)) return NOT_CHANGED;
+  const reason = readNote(note);
+  if (!reason.ok) return reason;
+  // Someone else may have decided in the meantime.
+  const { count } = await db().profiles.updateMany({
+    where: { id, role: "artist", approved: false, turned_down_at: null },
+    data: { turned_down_at: new Date(), review_note: reason.data },
+  });
+  if (count) tellWhy(id, null, reason.data);
+  return answer(count);
+}
+
+/** For a piece that waits to be placed. Nothing is deleted, and it can still be published. */
+export async function turnDownArtwork(viewer: Viewer, id: string, note: string): Promise<Result> {
+  if (!isAdmin(viewer)) return NOT_ALLOWED;
+  if (!isId(id)) return NOT_CHANGED;
+  const reason = readNote(note);
+  if (!reason.ok) return reason;
+  const [work] = await db().artworks.updateManyAndReturn({
+    where: { id, published: false, moderation_status: { not: "rejected" } },
+    data: { moderation_status: "rejected", review_note: reason.data, reviewed_by: viewer.id, reviewed_at: new Date() },
+    select: { artist_id: true, title: true },
+  });
+  if (!work) return NOT_CHANGED;
+  tellWhy(work.artist_id, work.title, reason.data);
+  return done;
 }
 
 /** What the placing function in the database says when it refuses, or null when something else went wrong. */
@@ -69,14 +113,13 @@ export type Review = { id: string; from: string; status: string; note: string | 
 export async function reviewPost(viewer: Viewer, { id, from, status, note }: Review): Promise<Result> {
   if (!isAdmin(viewer)) return NOT_ALLOWED;
   if (!isId(id) || typeof from !== "string" || !["approved", "rejected"].includes(status)) return NOT_CHANGED;
-  const reason = status === "rejected" ? text(note) : null;
-  if (reason === "") return refused("Say why, so the artist knows.");
-  if (reason && reason.length > LONGEST_NOTE) return refused("Keep your note under 500 characters.");
+  const reason = status === "rejected" ? readNote(note) : null;
+  if (reason && !reason.ok) return reason;
   const now = new Date();
   // Someone else may have dealt with it in the meantime.
   const { count } = await db().community_posts.updateMany({
     where: { id, status: from },
-    data: { status, review_note: reason, reviewed_by: viewer.id, reviewed_at: now, updated_at: now },
+    data: { status, review_note: reason?.data ?? null, reviewed_by: viewer.id, reviewed_at: now, updated_at: now },
   });
   return answer(count);
 }

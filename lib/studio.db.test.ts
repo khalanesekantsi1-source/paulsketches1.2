@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Viewer } from "./auth/viewer";
 import { db } from "./db";
 import { approveUpload, openReference, ownsPath, removePictures } from "./storage";
-import { deleteArtwork, loadStudio, saveProfile, setArtworkStatus, submitArtwork, type ArtworkInput, type ProfileInput } from "./studio";
+import { askAgain, deleteArtwork, loadStudio, saveProfile, setArtworkStatus, submitArtwork, type ArtworkInput, type ProfileInput } from "./studio";
 import { anon, emptyDatabase, makePerson } from "./testing/database";
 import { sendFile } from "./upload";
 
@@ -191,4 +191,19 @@ test("the studio shows someone's own work, enquiries and views", async () => {
   expect(studio.viewCounts).toEqual({ [id]: 2 });
   expect(studio.recentSearches).toEqual([]);
   expect((await loadStudio(admin)).recentSearches).toEqual(["wool"]);
+});
+
+test("someone turned down sees why, and can ask again", async () => {
+  expect((await askAgain(waiting)).ok).toBe(false);
+  await db().profiles.update({ where: { id: waiting.id }, data: { turned_down_at: new Date(), review_note: "Tell us more." } });
+  expect((await loadStudio(waiting)).turnedDown).toBe("Tell us more.");
+  expect((await askAgain(waiting)).ok).toBe(true);
+  expect((await loadStudio(waiting)).turnedDown).toBeNull();
+  // The gallery still sees what it said the last time.
+  expect(await db().profiles.findUnique({ where: { id: waiting.id } })).toMatchObject({ approved: false, turned_down_at: null, review_note: "Tell us more." });
+});
+
+test("an artist sees why a piece was turned down", async () => {
+  await db().artworks.create({ data: { artist_id: artist.id, title: "Hills", slug: "hills", image_path: "a.jpeg", moderation_status: "rejected", review_note: "Too dark" }, select: { id: true } });
+  expect((await loadStudio(artist)).artworks).toMatchObject([{ published: false, moderation_status: "rejected", review_note: "Too dark" }]);
 });

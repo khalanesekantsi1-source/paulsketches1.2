@@ -6,6 +6,8 @@ const escape = (text: string) => text.replace(/[&<>"']/g, (c) => ENTITIES[c]);
 /** A subject is a header, so a line break in it could start another one. */
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
+/** What someone typed, with their line breaks. */
+const lines = (text: string) => escape(text).replace(/\r?\n/g, "<br>");
 const paragraph = (html: string) => `<p style="margin:0 0 16px">${html}</p>`;
 const link = (url: string, label: string) => `<a href="${escape(url)}" style="color:#7d5a2c">${escape(label)}</a>`;
 
@@ -54,6 +56,21 @@ export function enquiryMessage({ from, email, about, text, studioUrl }: EnquiryN
   return {
     subject: title,
     text: `${title}.\n\n${text}\n\n${reply}\nAll your enquiries: ${studioUrl}\n`,
-    html: page(paragraph(`${escape(title)}.`) + paragraph(escape(text).replace(/\r?\n/g, "<br>")) + paragraph(escape(reply)) + paragraph(link(studioUrl, "See all your enquiries"))),
+    html: page(paragraph(`${escape(title)}.`) + paragraph(lines(text)) + paragraph(escape(reply)) + paragraph(link(studioUrl, "See all your enquiries"))),
+  };
+}
+
+/** `title` is the piece that was turned down, or `null` when it's the person. */
+export type Refusal = { title: string | null; note: string; studioUrl: string };
+
+export function turnedDownMessage({ title, note, studioUrl }: Refusal): Message {
+  const piece = title === null ? null : `“${oneLine(title)}”`;
+  const [subject, what, next] = piece
+    ? [`About ${piece}`, `The gallery looked at ${piece} and decided not to show it. This is why:`, "You can send in another piece from your studio"]
+    : ["About your Paulssketches profile", "The gallery looked at your profile and hasn’t approved it yet. This is why:", "You can change your profile and ask again in your studio"];
+  return {
+    subject,
+    text: `${what}\n\n${note}\n\n${next}: ${studioUrl}\n`,
+    html: page(paragraph(escape(what)) + paragraph(lines(note)) + paragraph(link(studioUrl, next))),
   };
 }

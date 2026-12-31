@@ -12,7 +12,7 @@ import { ask } from "@/lib/ask";
 import { authClient } from "@/lib/auth/client";
 import type { Viewer } from "@/lib/auth/viewer";
 import { PICTURE_TYPES, pictureProblem } from "@/lib/pictures";
-import type { Studio, StudioArtwork } from "@/lib/studio";
+import type { Studio, StudioArtwork, StudioProfile } from "@/lib/studio";
 import { sendFile } from "@/lib/upload";
 import { Choice } from "@/components/site/choice";
 import { InquiryDetails } from "@/components/site/inquiry-details";
@@ -71,7 +71,7 @@ const numberIn = (value: FormDataEntryValue | null) => (value ? Number(value) : 
 
 export default function StudioClient({ viewer, initial }: { viewer: Viewer; initial: Studio }) {
   const { inquiries, viewCounts, recentSearches } = initial;
-  const [profile, setProfile] = useState(initial.profile);
+  const [profile, setProfile] = useState<StudioProfile | null>(initial.profile);
   const [artworks, setArtworks] = useState(initial.artworks);
   const [tab, setTab] = useState("works");
   const [busy, setBusy] = useState(false);
