@@ -97,7 +97,8 @@ find out who is asking and call those.
 | Edit a profile | its owner, but never their role or approval |
 | Send in artworks, posts and pictures | approved artists and administrators |
 | Change the status of an artwork, or delete it | its artist and administrators |
-| Publish, place, take down, approve, read posts, handle enquiries, open attached pictures | administrators |
+| Publish, place, correct and take down artworks, approve or turn down artists and artworks, read posts, handle enquiries, open attached pictures | administrators |
+| Ask again after being turned down | the person themselves |
 | Send an enquiry | anyone, up to 5 in 10 minutes |
 
 The public pages read with Supabase's public key, so the database's row rules decide what visitors can see. The accounts are in a schema

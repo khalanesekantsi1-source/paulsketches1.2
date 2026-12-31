@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, Box, ImageIcon, LogOut, Mail, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { takeDownArtwork } from "@/app/actions/admin";
-import { approveUpload, deleteArtwork as deleteOnServer, saveProfile as saveOnServer, setArtworkStatus, submitArtwork } from "@/app/actions/studio";
+import { approveUpload, askAgain as askOnServer, deleteArtwork as deleteOnServer, saveProfile as saveOnServer, setArtworkStatus, submitArtwork } from "@/app/actions/studio";
 import { districts } from "@/lib/artists";
 import { artForms, statuses } from "@/lib/artwork";
 import { ask } from "@/lib/ask";
@@ -73,6 +73,7 @@ export default function StudioClient({ viewer, initial }: { viewer: Viewer; init
   const { inquiries, viewCounts, recentSearches } = initial;
   const [profile, setProfile] = useState<StudioProfile | null>(initial.profile);
   const [artworks, setArtworks] = useState(initial.artworks);
+  const [turnedDown, setTurnedDown] = useState(initial.turnedDown);
   const [tab, setTab] = useState("works");
   const [busy, setBusy] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<StudioArtwork | null>(null);
@@ -99,6 +100,15 @@ export default function StudioClient({ viewer, initial }: { viewer: Viewer; init
     if (!answer.ok) return void toast.error("Profile not saved", { description: answer.error });
     setProfile({ id: viewer.id, ...input });
     toast.success("Profile saved");
+  }
+
+  async function askAgain() {
+    setBusy(true);
+    const answer = await ask(askOnServer());
+    setBusy(false);
+    if (!answer.ok) return void toast.error("The gallery wasn’t asked", { description: answer.error });
+    setTurnedDown(null);
+    toast.success("You’ve asked again", { description: "The gallery will look at your profile." });
   }
 
   async function upload(event: FormEvent<HTMLFormElement>) {
@@ -184,7 +194,7 @@ export default function StudioClient({ viewer, initial }: { viewer: Viewer; init
       <div className="flex flex-col gap-6 pb-8 md:flex-row md:items-end md:justify-between">
         <div>
           <div className="mb-3">
-            {canUpload ? <Badge variant="outline">Approved artist</Badge> : <Badge variant="secondary">Awaiting approval</Badge>}
+            {canUpload ? <Badge variant="outline">Approved artist</Badge> : <Badge variant="secondary">{turnedDown ? "Not approved" : "Awaiting approval"}</Badge>}
           </div>
           <h1 className="text-4xl leading-[1.05] tracking-tight sm:text-5xl md:text-6xl">
             {profile?.display_name || "Your studio"}
@@ -221,7 +231,18 @@ export default function StudioClient({ viewer, initial }: { viewer: Viewer; init
         <Stat value={inquiries.length} label="Enquiries" />
       </div>
 
-      {!canUpload && (
+      {!canUpload && turnedDown && (
+        <div className="mb-8 rounded-xl border border-ochre/40 bg-ochre/10 px-5 py-4 text-sm leading-relaxed">
+          <p className="font-medium">The gallery hasn’t approved your profile yet.</p>
+          <p className="mt-1 max-w-prose whitespace-pre-line wrap-anywhere"><span className="text-muted-foreground">From the gallery: </span>{turnedDown}</p>
+          <p className="mt-1">Change your profile below, then ask again.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button variant="outline" size="lg" onClick={() => setTab("profile")}>Change your profile</Button>
+            <Button size="lg" disabled={busy} onClick={askAgain}>Ask again</Button>
+          </div>
+        </div>
+      )}
+      {!canUpload && !turnedDown && (
         <p className="mb-8 rounded-xl border border-ochre/40 bg-ochre/10 px-5 py-4 text-sm leading-relaxed">
           Your artist application is awaiting approval. Complete your profile below; the Add artwork tab unlocks as soon as the gallery approves you.
         </p>
@@ -266,7 +287,7 @@ export default function StudioClient({ viewer, initial }: { viewer: Viewer; init
                               {a.published ? (
                                 <Badge variant="outline">{roomName(a.room)}</Badge>
                               ) : (
-                                <Badge variant="secondary">Awaiting review</Badge>
+                                <Badge variant="secondary">{a.moderation_status === "rejected" ? "Turned down" : "Awaiting review"}</Badge>
                               )}
                               <span className="font-mono">{viewCounts[a.id] || 0} views</span>
                               {a.published && (
@@ -275,6 +296,9 @@ export default function StudioClient({ viewer, initial }: { viewer: Viewer; init
                                 </Link>
                               )}
                             </div>
+                            {!a.published && a.moderation_status === "rejected" && a.review_note && (
+                              <p className="mt-2 max-w-prose text-sm whitespace-pre-line wrap-anywhere"><span className="text-muted-foreground">From the gallery: </span>{a.review_note}</p>
+                            )}
                           </div>
                         </div>
                         <div className="flex items-center gap-2 sm:shrink-0">
