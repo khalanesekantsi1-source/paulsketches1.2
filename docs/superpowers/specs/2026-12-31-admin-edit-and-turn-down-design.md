@@ -51,13 +51,17 @@ change on the next page load. A linked artist has to be approved, unless the lin
 if the administrator changed it, so it can't undo an artist marking the piece as sold in the meantime *(call)*.
 
 **Turning down a person.** "Turn down" sits beside "Approve artist" and asks for a reason of up to 500 characters. The person moves to a
-"Turned down" tab, where they can still be approved. Their studio shows the reason, and "Ask again" moves them back to "To approve". The
+"Turned down" tab, where they can still be approved. Their studio shows the reason, and "Ask again" saves an open profile form and moves them back to "To approve". The
 administrator then sees the earlier reason *(call)*. Approving clears it, because approved profiles are public. "Withdraw approval" stays
 as it is, and puts the person back in "To approve".
 
 **Turning down a piece.** The same button and dialog, beside "Approve and publish". The piece moves to a "Turned down" tab with its
 publishing form, so it can still go up. In the artist's studio it is marked "Turned down" with the reason. To try again they send in a
 new piece. Publishing clears the reason. A piece that is taken down goes back to "To place", as now.
+
+**Two administrators.** Approving or publishing from a list loaded before someone else turned the person or piece down is refused, and asks
+for a refresh. Otherwise the reason would vanish while its email is already out *(added after review)*. A piece that is turned down also
+gives up the frame it had.
 
 **Telling people.** One email each time, with the reason and a link to the studio. It follows the rules for enquiries: a failed email
 never undoes the decision, and on staging everything goes to `NOTICES_TO`. Two clicks, or two administrators at once, send one

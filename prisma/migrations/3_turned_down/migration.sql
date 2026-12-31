@@ -20,6 +20,8 @@ create function public.clear_artwork_review() returns trigger language plpgsql s
 begin
   new.moderation_status := 'approved';
   new.review_note := null;
+  new.reviewed_by := null;
+  new.reviewed_at := null;
   return new;
 end;
 $$;

@@ -3,7 +3,8 @@
 import { asViewer } from "@/lib/auth/as-viewer";
 import * as moderation from "@/lib/moderation";
 
-export const approveArtist = async (id: string, approved: boolean) => asViewer((viewer) => moderation.approveArtist(viewer, id, approved));
+export const approveArtist = async (id: string, approved: boolean, wasTurnedDown: boolean) =>
+  asViewer((viewer) => moderation.approveArtist(viewer, id, approved, wasTurnedDown));
 export const turnDownArtist = async (id: string, note: string) => asViewer((viewer) => moderation.turnDownArtist(viewer, id, note));
 export const turnDownArtwork = async (id: string, note: string) => asViewer((viewer) => moderation.turnDownArtwork(viewer, id, note));
 export const publishArtwork = async (placing: moderation.Placing) => asViewer((viewer) => moderation.publishArtwork(viewer, placing));

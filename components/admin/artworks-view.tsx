@@ -67,7 +67,7 @@ function Submission({ work, artists, isTurnedDown }: { work: Work; artists: Arti
     event.preventDefault();
     save({
       key: work.id,
-      ask: () => publishArtwork({ id: work.id, room: Number(place), credit, profileId: profile || null }),
+      ask: () => publishArtwork({ id: work.id, room: Number(place), credit, profileId: profile || null, wasTurnedDown: isTurnedDown }),
       done: `“${work.title}” is on show`,
       detail: `Hanging in: ${PLACES[Number(place)].label}.`,
       failed: "The piece wasn’t published",

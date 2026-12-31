@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Box, ImageIcon, LogOut, Mail, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -80,9 +80,11 @@ export default function StudioClient({ viewer, initial }: { viewer: Viewer; init
   const isAdmin = viewer.role === "admin";
   const canUpload = isAdmin || viewer.approved;
 
-  async function saveProfile(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const f = new FormData(event.currentTarget);
+  /** There only while the Profile tab is open. */
+  const profileForm = useRef<HTMLFormElement>(null);
+
+  async function storeProfile(form: HTMLFormElement): Promise<boolean> {
+    const f = new FormData(form);
     const get = (key: string) => String(f.get(key) || "").trim();
     const list = (key: string) => get(key).split(",").map((x) => x.trim()).filter(Boolean);
     const input = {
@@ -97,12 +99,23 @@ export default function StudioClient({ viewer, initial }: { viewer: Viewer; init
     setBusy(true);
     const answer = await ask(saveOnServer(input));
     setBusy(false);
-    if (!answer.ok) return void toast.error("Profile not saved", { description: answer.error });
+    if (!answer.ok) {
+      toast.error("Profile not saved", { description: answer.error });
+      return false;
+    }
     setProfile({ id: viewer.id, ...input });
-    toast.success("Profile saved");
+    return true;
+  }
+
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (await storeProfile(event.currentTarget)) toast.success("Profile saved");
   }
 
   async function askAgain() {
+    // What they just typed is what they want the gallery to read.
+    const form = profileForm.current;
+    if (form && (!form.reportValidity() || !(await storeProfile(form)))) return;
     setBusy(true);
     const answer = await ask(askOnServer());
     setBusy(false);
@@ -414,7 +427,7 @@ export default function StudioClient({ viewer, initial }: { viewer: Viewer; init
               </Link>
             ) : undefined}
           >
-            <form onSubmit={saveProfile} className="max-w-2xl">
+            <form ref={profileForm} onSubmit={saveProfile} className="max-w-2xl">
               <FieldGroup>
                 <Field>
                   <FieldLabel htmlFor="pf-name">Artist or studio name</FieldLabel>

@@ -168,9 +168,9 @@ test("a note is gone as soon as its artist or piece is public", async () => {
   // The way a version of the site that knows nothing of notes does it.
   await sql("update public.profiles set approved = true where id = $1", [waiting.id]);
   expect(await db().profiles.findUnique({ where: { id: waiting.id } })).toMatchObject({ approved: true, turned_down_at: null, review_note: null });
-  const { id } = await piece({ moderation_status: "rejected", review_note: "Too dark" });
-  await publishArtwork(admin, placing(id));
-  expect(await db().artworks.findUnique({ where: { id } })).toMatchObject({ published: true, moderation_status: "approved", review_note: null });
+  const { id } = await piece({ moderation_status: "rejected", review_note: "Too dark", reviewed_by: admin.id, reviewed_at: new Date() });
+  await publishArtwork(admin, placing(id, { wasTurnedDown: true }));
+  expect(await db().artworks.findUnique({ where: { id } })).toMatchObject({ published: true, moderation_status: "approved", review_note: null, reviewed_by: null, reviewed_at: null });
   await takeDownArtwork(admin, id);
   expect(await db().artworks.findUnique({ where: { id } })).toMatchObject({ published: false, moderation_status: "approved" });
 });
@@ -244,4 +244,24 @@ test("a wrong edit, or one of a piece that isn't on show, changes nothing", asyn
   }
   expect((await editArtwork(admin, edit(hidden.id))).ok).toBe(false);
   expect(await db().artworks.count({ where: { title: "Hills" } })).toBe(2);
+});
+
+test("an old list can't overturn someone else's refusal", async () => {
+  await turnDownArtist(admin, waiting.id, "No");
+  expect((await approveArtist(admin, waiting.id, true)).ok).toBe(false);
+  expect(await db().profiles.findUnique({ where: { id: waiting.id } })).toMatchObject({ approved: false, review_note: "No" });
+  expect((await approveArtist(admin, waiting.id, true, true)).ok).toBe(true);
+  const { id } = await piece();
+  await turnDownArtwork(admin, id, "Too dark");
+  expect(await publishArtwork(admin, placing(id))).toMatchObject({ ok: false, error: expect.stringMatching(/Refresh/) });
+  expect(await db().artworks.findUnique({ where: { id } })).toMatchObject({ published: false, review_note: "Too dark" });
+  expect((await publishArtwork(admin, placing(id, { wasTurnedDown: true }))).ok).toBe(true);
+});
+
+test("a piece that is turned down leaves its frame to another", async () => {
+  const [old, next] = [await piece({ published: true, slot: 0 }), await piece()];
+  await takeDownArtwork(admin, old.id);
+  await turnDownArtwork(admin, old.id, "No");
+  await publishArtwork(admin, placing(next.id));
+  expect((await stored(next.id))?.slot).toBe(0);
 });

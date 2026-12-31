@@ -27,10 +27,11 @@ function readNote(note: unknown): Result<string> {
 const tellWhy = (id: string, title: string | null, note: string) =>
   void notify([id], turnedDownMessage({ title, note, studioUrl: process.env.SITE_URL + "/studio" }));
 
-export async function approveArtist(viewer: Viewer, id: string, approved: boolean): Promise<Result> {
+/** `wasTurnedDown` is what the administrator saw, so that an old list can't overturn someone else's refusal. */
+export async function approveArtist(viewer: Viewer, id: string, approved: boolean, wasTurnedDown = false): Promise<Result> {
   if (!isAdmin(viewer)) return NOT_ALLOWED;
   if (!isId(id) || typeof approved !== "boolean") return NOT_CHANGED;
-  const { count } = await db().profiles.updateMany({ where: { id, role: "artist" }, data: { approved } });
+  const { count } = await db().profiles.updateMany({ where: { id, role: "artist", turned_down_at: wasTurnedDown ? { not: null } : null }, data: { approved } });
   return answer(count);
 }
 
@@ -49,7 +50,7 @@ export async function turnDownArtist(viewer: Viewer, id: string, note: string): 
   return answer(count);
 }
 
-/** For a piece that waits to be placed. Nothing is deleted, and it can still be published. */
+/** For a piece that waits to be placed. It gives up the frame it may have had. Nothing is deleted, and it can still be published. */
 export async function turnDownArtwork(viewer: Viewer, id: string, note: string): Promise<Result> {
   if (!isAdmin(viewer)) return NOT_ALLOWED;
   if (!isId(id)) return NOT_CHANGED;
@@ -57,7 +58,7 @@ export async function turnDownArtwork(viewer: Viewer, id: string, note: string):
   if (!reason.ok) return reason;
   const [work] = await db().artworks.updateManyAndReturn({
     where: { id, published: false, moderation_status: { not: "rejected" } },
-    data: { moderation_status: "rejected", review_note: reason.data, reviewed_by: viewer.id, reviewed_at: new Date() },
+    data: { room: 0, slot: null, moderation_status: "rejected", review_note: reason.data, reviewed_by: viewer.id, reviewed_at: new Date() },
     select: { artist_id: true, title: true },
   });
   if (!work) return NOT_CHANGED;
@@ -72,21 +73,25 @@ function refusalOf(error: unknown): string | null {
   return cause?.originalCode === "P0001" ? (cause.originalMessage ?? null) : null;
 }
 
-export type Placing = { id: string; room: number; credit: string; profileId: string | null };
+/** `wasTurnedDown` is what the administrator saw, as in `approveArtist`. */
+export type Placing = { id: string; room: number; credit: string; profileId: string | null; wasTurnedDown?: boolean };
 
 /** Hangs a waiting piece in the first free frame of a room. The database picks the frame, so two people can't pick the same one. */
-export async function publishArtwork(viewer: Viewer, { id, room, credit, profileId }: Placing): Promise<Result> {
+export async function publishArtwork(viewer: Viewer, { id, room, credit, profileId, wasTurnedDown = false }: Placing): Promise<Result> {
   if (!isAdmin(viewer)) return NOT_ALLOWED;
   if (!isId(id) || !Number.isInteger(room) || (profileId !== null && !isId(profileId))) return NOT_CHANGED;
   const name = text(credit);
   if (name.length > 120) return refused("Enter a name of up to 120 characters.");
   try {
-    await db().$transaction(async (tx) => {
+    return await db().$transaction(async (tx) => {
+      // Locked, so that nobody can turn it down between this look and the change.
+      const [work] = await tx.$queryRaw<{ moderation_status: string }[]>`select moderation_status from public.artworks where id = ${id}::uuid for update`;
+      if (!work || (work.moderation_status === "rejected") !== wasTurnedDown) return NOT_CHANGED;
       // The function asks the database who is calling. This says so, until the transaction ends.
       await tx.$executeRaw`select set_config('request.jwt.claims', ${JSON.stringify({ sub: viewer.id })}, true)`;
       await tx.$executeRaw`select public.admin_publish_artwork(${id}::uuid, ${room}::integer, ${name}, ${profileId}::uuid)`;
+      return done;
     });
-    return done;
   } catch (error) {
     const reason = refusalOf(error);
     if (reason) return refused(reason);

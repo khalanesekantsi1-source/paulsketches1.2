@@ -21,6 +21,8 @@ export function ArtistsView({ artists }: { artists: Artist[] }) {
   const { save, isBusy, isSaving } = useSave();
   const [leaving, setLeaving] = useState<Artist | null>(null);
   const [refusing, setRefusing] = useState<Artist | null>(null);
+  // Apart from who it is about, so their name stays while the dialog fades out.
+  const [isRefusing, setIsRefusing] = useState(false);
   const waiting = artists.filter((artist) => !artist.approved && !artist.turnedDown);
   const turnedDown = artists.filter((artist) => artist.turnedDown);
   const approved = artists.filter((artist) => artist.approved);
@@ -28,7 +30,7 @@ export function ArtistsView({ artists }: { artists: Artist[] }) {
   const setApproved = (artist: Artist, value: boolean) =>
     save({
       key: artist.id,
-      ask: () => approveArtist(artist.id, value),
+      ask: () => approveArtist(artist.id, value, artist.turnedDown),
       done: value ? `${artist.name} is approved` : `${artist.name} is no longer approved`,
       detail: value ? "They can now send in work." : "Their profile is hidden from the site.",
       failed: value ? "The artist wasn’t approved" : "The approval wasn’t withdrawn",
@@ -42,7 +44,7 @@ export function ArtistsView({ artists }: { artists: Artist[] }) {
       detail: "Your note is in their studio, and on its way by email.",
       failed: "The artist wasn’t turned down",
     });
-    if (saved) setRefusing(null);
+    if (saved) setIsRefusing(false);
   }
 
   /** People who asked to be an artist, with what an administrator can answer. */
@@ -63,7 +65,7 @@ export function ArtistsView({ artists }: { artists: Artist[] }) {
             <Button size="lg" disabled={isBusy} onClick={() => setApproved(artist, true)}>
               {isSaving(artist.id) ? "Saving…" : "Approve artist"}
             </Button>
-            {!artist.turnedDown && <Button size="lg" variant="outline" disabled={isBusy} onClick={() => setRefusing(artist)}>Turn down</Button>}
+            {!artist.turnedDown && <Button size="lg" variant="outline" disabled={isBusy} onClick={() => { setRefusing(artist); setIsRefusing(true); }}>Turn down</Button>}
           </div>
         </li>
       ))}
@@ -153,7 +155,7 @@ export function ArtistsView({ artists }: { artists: Artist[] }) {
       >
         Their profile leaves the site and they can’t send in new work. Pieces already on show stay up until you take them down.
       </Confirm>
-      <TurnDown open={Boolean(refusing)} title={`Turn ${refusing?.name} down?`} isBusy={isBusy} onConfirm={(note) => refusing && turnDown(refusing, note)} onClose={() => setRefusing(null)}>
+      <TurnDown open={isRefusing} title={`Turn ${refusing?.name} down?`} isBusy={isBusy} onConfirm={(note) => refusing && turnDown(refusing, note)} onClose={() => setIsRefusing(false)}>
         They’ll read your note in their studio and by email. They can change their profile and ask again.
       </TurnDown>
     </>
