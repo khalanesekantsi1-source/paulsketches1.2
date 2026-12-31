@@ -38,7 +38,10 @@ For remembering that a person was turned down:
    staging and the live site share the database.
 3. **Delete the account.** Nothing to store, but the person never learns why and can't ask again.
 
-Pieces need no database change: `artworks` already has `moderation_status`, `review_note`, `reviewed_by` and `reviewed_at`, all unused.
+Pieces need no new columns: `artworks` already has `moderation_status`, `review_note`, `reviewed_by` and `reviewed_at`, all unused.
+
+The database itself clears a note when its artist is approved or its piece is published *(call)*. Until the new version is live, the
+older one can still approve people, and it knows nothing of notes that would then be public.
 
 ## Design
 
@@ -64,4 +67,4 @@ email *(call)*.
 
 ## Constraints
 
-The new columns are added to the live database by hand, only after Kamohelo agrees, and before the new version is deployed.
+The new columns and that rule are added to the live database by hand, only after Kamohelo agrees, and before the new version is deployed.
