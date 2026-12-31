@@ -1,18 +1,14 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useState } from "react";
 import { reviewPost } from "@/app/actions/admin";
 import { Photo } from "@/components/site/photo";
-import {
-  AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Textarea } from "@/components/ui/textarea";
 import { longDate } from "@/lib/dates";
 import { authorOf, type Post } from "@/lib/community";
 import { Empty } from "./admin-page";
 import { SectionTabs } from "./section-tabs";
+import { EarlierNote, TurnDown } from "./turn-down";
 import { useSave } from "./use-save";
 
 type ShownPost = Post & { picture: string | null };
@@ -31,10 +27,8 @@ export function PostsView({ posts }: { posts: ShownPost[] }) {
     });
   }
 
-  async function refuse(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const note = String(new FormData(event.currentTarget).get("note")).trim();
-    if (refusing && note && (await review(refusing, "rejected", note))) setRefusing(null);
+  async function refuse(note: string) {
+    if (refusing && (await review(refusing, "rejected", note))) setRefusing(null);
   }
 
   const section = (status: Post["status"], label: string, title: string, empty: string) => {
@@ -51,9 +45,7 @@ export function PostsView({ posts }: { posts: ShownPost[] }) {
               {post.picture && (
                 <Photo src={post.picture} alt={`Shared by ${author.name}`} width={1080} height={810} sizes="(min-width: 48rem) 40rem, 100vw" className="mt-4 h-auto max-h-120 w-auto max-w-full rounded-lg" />
               )}
-              {post.review_note && (
-                <p className="mt-4 rounded-lg bg-ochre/10 px-4 py-3 text-sm"><span className="text-muted-foreground">Your note: </span>{post.review_note}</p>
-              )}
+              {post.review_note && <EarlierNote>{post.review_note}</EarlierNote>}
               <div className="mt-4 flex flex-wrap gap-2">
                 {status !== "approved" && (
                   <Button size="lg" disabled={isBusy} onClick={() => review(post, "approved", null)}>
@@ -85,24 +77,16 @@ export function PostsView({ posts }: { posts: ShownPost[] }) {
           section("rejected", "Turned down", "Nothing turned down", "Posts you turn down are kept here, in case you change your mind."),
         ]}
       />
-      <AlertDialog open={Boolean(refusing)} onOpenChange={(open) => !open && !isBusy && setRefusing(null)}>
-        <AlertDialogContent>
-          <form onSubmit={refuse} className="grid gap-4">
-            <AlertDialogHeader>
-              <AlertDialogTitle>{refusing?.status === "approved" ? "Take this post down?" : "Turn this post down?"}</AlertDialogTitle>
-              <AlertDialogDescription>Tell the artist why, so they know what to change.</AlertDialogDescription>
-            </AlertDialogHeader>
-            <Field>
-              <FieldLabel htmlFor="review-note">Note to the artist</FieldLabel>
-              <Textarea id="review-note" name="note" required maxLength={500} rows={3} />
-            </Field>
-            <AlertDialogFooter>
-              <AlertDialogCancel type="button" disabled={isBusy}>Cancel</AlertDialogCancel>
-              <Button type="submit" variant="destructive" disabled={isBusy}>{refusing?.status === "approved" ? "Take down" : "Turn down"}</Button>
-            </AlertDialogFooter>
-          </form>
-        </AlertDialogContent>
-      </AlertDialog>
+      <TurnDown
+        open={Boolean(refusing)}
+        title={refusing?.status === "approved" ? "Take this post down?" : "Turn this post down?"}
+        action={refusing?.status === "approved" ? "Take down" : "Turn down"}
+        isBusy={isBusy}
+        onConfirm={refuse}
+        onClose={() => setRefusing(null)}
+      >
+        Tell the artist why, so they know what to change.
+      </TurnDown>
     </>
   );
 }

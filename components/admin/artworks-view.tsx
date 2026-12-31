@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { Box, EyeOff, FileText, ImageIcon, MoreHorizontal } from "lucide-react";
-import { publishArtwork, takeDownArtwork } from "@/app/actions/admin";
+import { Box, EyeOff, FileText, ImageIcon, MoreHorizontal, Pencil } from "lucide-react";
+import { publishArtwork, takeDownArtwork, turnDownArtwork } from "@/app/actions/admin";
 import { Choice } from "@/components/site/choice";
 import { Photo } from "@/components/site/photo";
 import { Badge } from "@/components/ui/badge";
@@ -17,20 +17,19 @@ import { statusLabel } from "@/lib/artwork";
 import { cn } from "@/lib/utils";
 import { Empty } from "./admin-page";
 import { Confirm } from "./confirm";
+import { EditArtwork, type EditableWork } from "./edit-artwork";
 import { SectionTabs } from "./section-tabs";
+import { EarlierNote, TurnDown } from "./turn-down";
 import { useSave } from "./use-save";
 
-type Work = {
-  id: string;
-  title: string;
+type Work = EditableWork & {
   slug: string;
-  artist_credit: string | null;
-  credited_profile_id: string | null;
+  /** The linked artist, who may have lost their approval since. */
+  profileName: string | null;
   room: number;
   slot: number | null;
-  category: string;
-  medium: string | null;
-  status: string;
+  /** Why it was turned down. */
+  note: string | null;
   created_at: string;
   picture: string | null;
   views: number;
@@ -44,6 +43,7 @@ const PLACES = [
   { value: "3", label: "Room III" },
 ];
 const NAME_ONLY = { value: "", label: "Credit by name only" };
+const profileChoices = (artists: Artist[]) => [NAME_ONLY, ...artists.map((artist) => ({ value: artist.id, label: artist.name }))];
 const placeOf = (work: Work) => (PLACES[work.room]?.label ?? "Not placed") + (work.slot === null ? "" : `, frame ${work.slot + 1}`);
 const kindOf = (work: Work) => [...new Set([work.category, work.medium].filter(Boolean))].join(", ");
 
@@ -55,11 +55,13 @@ function Picture({ src, className }: { src: string | null; className: string }) 
   );
 }
 
-function Submission({ work, artists }: { work: Work; artists: Artist[] }) {
+/** A piece someone sent in. One that was turned down can still be published. */
+function Submission({ work, artists, isTurnedDown }: { work: Work; artists: Artist[]; isTurnedDown?: boolean }) {
   const { save, isBusy, isSaving } = useSave();
   const [place, setPlace] = useState<string | null>(null);
   const [profile, setProfile] = useState(work.credited_profile_id ?? "");
   const [credit, setCredit] = useState(work.artist_credit ?? "");
+  const [isRefusing, setIsRefusing] = useState(false);
 
   function publish(event: FormEvent) {
     event.preventDefault();
@@ -72,12 +74,24 @@ function Submission({ work, artists }: { work: Work; artists: Artist[] }) {
     });
   }
 
+  async function turnDown(note: string) {
+    const saved = await save({
+      key: work.id,
+      ask: () => turnDownArtwork(work.id, note),
+      done: `“${work.title}” was turned down`,
+      detail: "Your note is in the artist’s studio, and on its way by email.",
+      failed: "The piece wasn’t turned down",
+    });
+    if (saved) setIsRefusing(false);
+  }
+
   return (
     <li className="flex flex-col gap-5 rounded-xl border bg-card p-4 sm:flex-row sm:p-5">
       <Picture src={work.picture} className="aspect-4/3 w-full sm:aspect-square sm:size-40" />
       <form onSubmit={publish} className="min-w-0 flex-1">
         <h2 className="text-xl wrap-anywhere">{work.title}</h2>
         <p className="mt-0.5 text-sm text-muted-foreground">{kindOf(work)}. Sent in on {longDate(work.created_at)}.</p>
+        {isTurnedDown && work.note && <EarlierNote>{work.note}</EarlierNote>}
         <div className="mt-4 grid gap-4 lg:grid-cols-3">
           <Field>
             <FieldLabel htmlFor={"credit-" + work.id}>Artist or studio name</FieldLabel>
@@ -89,7 +103,7 @@ function Submission({ work, artists }: { work: Work; artists: Artist[] }) {
               id={"profile-" + work.id}
               value={profile}
               onChange={setProfile}
-              options={[NAME_ONLY, ...artists.map((artist) => ({ value: artist.id, label: artist.name }))]}
+              options={profileChoices(artists)}
               className="w-full bg-background data-[size=default]:h-10"
             />
           </Field>
@@ -105,17 +119,32 @@ function Submission({ work, artists }: { work: Work; artists: Artist[] }) {
             />
           </Field>
         </div>
-        <Button type="submit" size="lg" className="mt-5" disabled={isBusy || !place || !credit.trim()}>
-          {isSaving(work.id) ? "Publishing…" : "Approve and publish"}
-        </Button>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Button type="submit" size="lg" disabled={isBusy || !place || !credit.trim()}>
+            {isSaving(work.id) ? "Saving…" : "Approve and publish"}
+          </Button>
+          {!isTurnedDown && <Button type="button" size="lg" variant="outline" disabled={isBusy} onClick={() => setIsRefusing(true)}>Turn down</Button>}
+        </div>
       </form>
+      <TurnDown open={isRefusing} title={`Turn down “${work.title}”?`} isBusy={isBusy} onConfirm={turnDown} onClose={() => setIsRefusing(false)}>
+        The artist will read your note in their studio and by email.
+      </TurnDown>
     </li>
   );
 }
 
-function Published({ works }: { works: Work[] }) {
+function Published({ works, artists }: { works: Work[]; artists: Artist[] }) {
   const { save, isBusy } = useSave();
   const [leaving, setLeaving] = useState<Work | null>(null);
+  const [editing, setEditing] = useState<Work | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+
+  /** Its own artist stays in the list, or saving would drop the link. */
+  const profilesFor = (work: Work | null) => {
+    const profiles = profileChoices(artists);
+    const linked = work?.credited_profile_id;
+    return !linked || profiles.some(({ value }) => value === linked) ? profiles : [...profiles, { value: linked, label: `${work.profileName || "Unnamed artist"} (not approved)` }];
+  };
 
   async function takeDown(work: Work) {
     await save({
@@ -165,6 +194,7 @@ function Published({ works }: { works: Work[] }) {
                   <DropdownMenuContent align="end" className="w-48 *:data-[slot=dropdown-menu-item]:min-h-10 md:*:data-[slot=dropdown-menu-item]:min-h-8">
                     <DropdownMenuItem render={<Link href={"/gallery#piece=" + encodeURIComponent(work.slug)} />}><Box />Open in 3D</DropdownMenuItem>
                     <DropdownMenuItem render={<Link href={"/artwork/" + work.slug} />}><FileText />Open its page</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => { setEditing(work); setIsEditing(true); }}><Pencil />Edit details</DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem variant="destructive" onClick={() => setLeaving(work)}><EyeOff />Take down</DropdownMenuItem>
                   </DropdownMenuContent>
@@ -185,11 +215,14 @@ function Published({ works }: { works: Work[] }) {
       >
         Visitors won’t see it in the gallery or on the site. Nothing is deleted, and you can publish it again.
       </Confirm>
+      <EditArtwork work={editing} open={isEditing} profiles={profilesFor(editing)} onClose={() => setIsEditing(false)} />
     </div>
   );
 }
 
-export function ArtworksView({ waiting, published, artists }: { waiting: Work[]; published: Work[]; artists: Artist[] }) {
+type ArtworksViewProps = { waiting: Work[]; published: Work[]; turnedDown: Work[]; artists: Artist[] };
+
+export function ArtworksView({ waiting, published, turnedDown, artists }: ArtworksViewProps) {
   return (
     <SectionTabs
       sections={[
@@ -207,7 +240,17 @@ export function ArtworksView({ waiting, published, artists }: { waiting: Work[];
           id: "published",
           label: "On show",
           count: published.length,
-          content: published.length ? <Published works={published} /> : <Empty title="Nothing is on show yet">Pieces you publish are listed here.</Empty>,
+          content: published.length ? <Published works={published} artists={artists} /> : <Empty title="Nothing is on show yet">Pieces you publish are listed here.</Empty>,
+        },
+        {
+          id: "turned-down",
+          label: "Turned down",
+          count: turnedDown.length,
+          content: turnedDown.length ? (
+            <ul className="space-y-4">{turnedDown.map((work) => <Submission key={work.id} work={work} artists={artists} isTurnedDown />)}</ul>
+          ) : (
+            <Empty title="Nothing turned down">Pieces you turn down are kept here, in case you change your mind.</Empty>
+          ),
         },
       ]}
     />

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { MoreHorizontal, UserMinus, UserRound } from "lucide-react";
-import { approveArtist } from "@/app/actions/admin";
+import { approveArtist, turnDownArtist } from "@/app/actions/admin";
 import { ArtistInitials } from "@/components/site/artist-initials";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -12,14 +12,17 @@ import { longDate } from "@/lib/dates";
 import { Empty } from "./admin-page";
 import { Confirm } from "./confirm";
 import { SectionTabs } from "./section-tabs";
+import { EarlierNote, TurnDown } from "./turn-down";
 import { useSave } from "./use-save";
 
-type Artist = { id: string; name: string; bio: string | null; district: string | null; makes: string; approved: boolean; joined: string; pieces: number };
+type Artist = { id: string; name: string; bio: string | null; district: string | null; makes: string; approved: boolean; turnedDown: boolean; note: string | null; joined: string; pieces: number };
 
 export function ArtistsView({ artists }: { artists: Artist[] }) {
   const { save, isBusy, isSaving } = useSave();
   const [leaving, setLeaving] = useState<Artist | null>(null);
-  const waiting = artists.filter((artist) => !artist.approved);
+  const [refusing, setRefusing] = useState<Artist | null>(null);
+  const waiting = artists.filter((artist) => !artist.approved && !artist.turnedDown);
+  const turnedDown = artists.filter((artist) => artist.turnedDown);
   const approved = artists.filter((artist) => artist.approved);
 
   const setApproved = (artist: Artist, value: boolean) =>
@@ -31,6 +34,42 @@ export function ArtistsView({ artists }: { artists: Artist[] }) {
       failed: value ? "The artist wasn’t approved" : "The approval wasn’t withdrawn",
     });
 
+  async function turnDown(artist: Artist, note: string) {
+    const saved = await save({
+      key: artist.id,
+      ask: () => turnDownArtist(artist.id, note),
+      done: `${artist.name} was turned down`,
+      detail: "Your note is in their studio, and on its way by email.",
+      failed: "The artist wasn’t turned down",
+    });
+    if (saved) setRefusing(null);
+  }
+
+  /** People who asked to be an artist, with what an administrator can answer. */
+  const requests = (people: Artist[]) => (
+    <ul className="space-y-4">
+      {people.map((artist) => (
+        <li key={artist.id} className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:flex-row sm:items-start sm:p-5">
+          <ArtistInitials name={artist.name} className="size-12 text-lg" />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl wrap-anywhere">{artist.name}</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              {[artist.district, artist.makes].filter(Boolean).join(", ") || "No district or art forms given"}. Joined {longDate(artist.joined)}.
+            </p>
+            <p className="mt-2 max-w-prose text-sm leading-relaxed whitespace-pre-line">{artist.bio ?? "They haven’t written about themselves yet."}</p>
+            {artist.note && <EarlierNote label={artist.turnedDown ? undefined : "You turned them down before: "}>{artist.note}</EarlierNote>}
+          </div>
+          <div className="flex flex-wrap gap-2 sm:flex-col sm:items-stretch">
+            <Button size="lg" disabled={isBusy} onClick={() => setApproved(artist, true)}>
+              {isSaving(artist.id) ? "Saving…" : "Approve artist"}
+            </Button>
+            {!artist.turnedDown && <Button size="lg" variant="outline" disabled={isBusy} onClick={() => setRefusing(artist)}>Turn down</Button>}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
     <>
       <SectionTabs
@@ -39,27 +78,7 @@ export function ArtistsView({ artists }: { artists: Artist[] }) {
             id: "waiting",
             label: "To approve",
             count: waiting.length,
-            content: waiting.length ? (
-              <ul className="space-y-4">
-                {waiting.map((artist) => (
-                  <li key={artist.id} className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:flex-row sm:items-start sm:p-5">
-                    <ArtistInitials name={artist.name} className="size-12 text-lg" />
-                    <div className="min-w-0 flex-1">
-                      <h2 className="text-xl wrap-anywhere">{artist.name}</h2>
-                      <p className="mt-0.5 text-sm text-muted-foreground">
-                        {[artist.district, artist.makes].filter(Boolean).join(", ") || "No district or art forms given"}. Joined {longDate(artist.joined)}.
-                      </p>
-                      <p className="mt-2 max-w-prose text-sm leading-relaxed whitespace-pre-line">{artist.bio ?? "They haven’t written about themselves yet."}</p>
-                    </div>
-                    <Button size="lg" disabled={isBusy} onClick={() => setApproved(artist, true)}>
-                      {isSaving(artist.id) ? "Approving…" : "Approve artist"}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <Empty title="Nobody is waiting">People who sign up as artists appear here.</Empty>
-            ),
+            content: waiting.length ? requests(waiting) : <Empty title="Nobody is waiting">People who sign up as artists appear here.</Empty>,
           },
           {
             id: "approved",
@@ -113,6 +132,12 @@ export function ArtistsView({ artists }: { artists: Artist[] }) {
               <Empty title="No approved artists yet">Artists you approve are listed here.</Empty>
             ),
           },
+          {
+            id: "turned-down",
+            label: "Turned down",
+            count: turnedDown.length,
+            content: turnedDown.length ? requests(turnedDown) : <Empty title="Nobody turned down">People you turn down are kept here, in case you change your mind.</Empty>,
+          },
         ]}
       />
       <Confirm
@@ -128,6 +153,9 @@ export function ArtistsView({ artists }: { artists: Artist[] }) {
       >
         Their profile leaves the site and they can’t send in new work. Pieces already on show stay up until you take them down.
       </Confirm>
+      <TurnDown open={Boolean(refusing)} title={`Turn ${refusing?.name} down?`} isBusy={isBusy} onConfirm={(note) => refusing && turnDown(refusing, note)} onClose={() => setRefusing(null)}>
+        They’ll read your note in their studio and by email. They can change their profile and ask again.
+      </TurnDown>
     </>
   );
 }
