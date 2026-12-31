@@ -17,8 +17,8 @@ export type Queue = { artworks: number; artists: number; posts: number; enquirie
 export const loadQueue = cache(async (): Promise<Queue> => {
   await requireAdmin();
   const [artworks, artists, posts, enquiries] = await Promise.all([
-    db().artworks.count({ where: { published: false } }),
-    db().profiles.count({ where: { role: "artist", approved: false } }),
+    db().artworks.count({ where: { published: false, moderation_status: { not: "rejected" } } }),
+    db().profiles.count({ where: { role: "artist", approved: false, turned_down_at: null } }),
     db().community_posts.count({ where: { status: "pending" } }),
     db().inquiries.count({ where: { state: "new" } }),
   ]);

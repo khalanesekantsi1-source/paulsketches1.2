@@ -147,6 +147,9 @@ model profiles {
   updated_at        DateTime          @default(now()) @db.Timestamptz(6)
   art_forms         String[]          @default([])
   profile_theme     String            @default("violet")
+  /// Set while the gallery has turned this person down. `review_note` says why, and stays when they ask again.
+  turned_down_at    DateTime?         @db.Timestamptz(6)
+  review_note       String?
   artworks          artworks[]        @relation("artist")
   credited_artworks artworks[]        @relation("credited")
   reviewed_artworks artworks[]        @relation("artwork_reviewer")

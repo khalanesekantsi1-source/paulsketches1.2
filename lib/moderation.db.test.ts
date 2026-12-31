@@ -147,3 +147,15 @@ test("only pictures people sent with a request open", async () => {
   expect(answer.ok && (await fetch(answer.data)).ok).toBe(true);
   for (const wrong of ["other/a.png", "incoming/../a.png", "incoming/missing.png"]) expect((await openPicture(admin, wrong)).ok).toBe(false);
 });
+
+test("a note is gone as soon as its artist or piece is public", async () => {
+  await db().profiles.update({ where: { id: waiting.id }, data: { turned_down_at: new Date(), review_note: "Too short" } });
+  // The way a version of the site that knows nothing of notes does it.
+  await sql("update public.profiles set approved = true where id = $1", [waiting.id]);
+  expect(await db().profiles.findUnique({ where: { id: waiting.id } })).toMatchObject({ approved: true, turned_down_at: null, review_note: null });
+  const { id } = await piece({ moderation_status: "rejected", review_note: "Too dark" });
+  await publishArtwork(admin, placing(id));
+  expect(await db().artworks.findUnique({ where: { id } })).toMatchObject({ published: true, moderation_status: "approved", review_note: null });
+  await takeDownArtwork(admin, id);
+  expect(await db().artworks.findUnique({ where: { id } })).toMatchObject({ published: false, moderation_status: "approved" });
+});

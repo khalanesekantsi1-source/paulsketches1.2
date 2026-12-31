@@ -99,6 +99,9 @@ test("the queue counts what waits", async () => {
   await signInAs({ role: "admin" });
   const waiting = await makePerson({ approved: false });
   await db().artworks.create({ data: { artist_id: waiting.id, title: "A", slug: "a", image_path: "a" }, select: { id: true } });
+  const refused = await makePerson({ approved: false });
+  await db().profiles.update({ where: { id: refused.id }, data: { turned_down_at: new Date() } });
+  await db().artworks.create({ data: { artist_id: refused.id, title: "B", slug: "b", image_path: "b", moderation_status: "rejected" }, select: { id: true } });
   await db().community_posts.create({ data: { author_id: waiting.id, body: "Hello" } });
   await db().inquiries.createMany({ data: [{ name: "Ana", email: "a@example.com" }, { name: "Ben", email: "b@example.com", state: "closed" }] });
   expect(await loadQueue()).toEqual({ artworks: 1, artists: 1, posts: 1, enquiries: 1 });
