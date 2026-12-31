@@ -8,7 +8,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy"
-      updated="28 December 2026"
+      updated="30 December 2026"
       intro="Paulssketches keeps only the information it needs to run the gallery, show artists’ work and pass enquiries between visitors and artists. This page explains what that is."
     >
       <section>
@@ -24,14 +24,15 @@ export default function PrivacyPage() {
         <h2>If you send an enquiry</h2>
         <p>
           We store the name, email address and message you send. They are shared only with the artist you contacted and the
-          gallery administrators, so they can reply to you.
+          gallery administrators, so they can reply to you. They’re told by email, which includes your message.
         </p>
       </section>
 
       <section>
         <h2>If you have an artist account</h2>
         <ul>
-          <li>We store your email address and a securely handled password so you can sign in.</li>
+          <li>We store your email address so you can sign in, and your password in a scrambled form that nobody can read back.</li>
+          <li>While you’re signed in, we keep the internet address and browser you signed in with, to protect your account.</li>
           <li>Your profile (name, biography, district, art forms, website and Instagram links) is shown publicly once the gallery approves it.</li>
           <li>Artwork images and details you upload stay private until an administrator reviews and publishes them.</li>
           <li>Your email address is never shown publicly.</li>
@@ -51,6 +52,10 @@ export default function PrivacyPage() {
         <p>
           Accounts, artwork records, images and enquiries are stored with Supabase, the database service the site runs on,
           and access is restricted so people only see what they’re allowed to.
+        </p>
+        <p>
+          Our emails, such as sign-in codes and news of an enquiry, are delivered by Resend. It sees the address each one
+          goes to and what it says.
         </p>
       </section>
 

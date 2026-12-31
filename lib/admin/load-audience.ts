@@ -1,46 +1,42 @@
 import { lesothoDay, sectionOf } from "@/lib/audience";
+import { dated } from "@/lib/dates";
+import { db } from "@/lib/db";
 import { change, lastDays, perDay, rank, startOf, topWorks, visitsPerDay } from "./analytics";
-import { allRows } from "./rows";
 import { requireAdmin } from "./session";
 
-type Visit = { visitor_key: string; entry_path: string; created_at: string };
-type View = { artwork_id: string; created_at: string };
-type Look = View & { duration_ms: number };
-type Work = { id: string; title: string; slug: string; artist_credit: string | null; category: string | null };
+/** More than this can't be added up for one page. */
+const MOST_ROWS = 20_000;
 
-const visitorsIn = (rows: Visit[]) => new Set(rows.map((row) => row.visitor_key)).size;
-const average = (looks: Look[]) => (looks.length ? looks.reduce((sum, look) => sum + look.duration_ms, 0) / looks.length : 0);
+const visitorsIn = (rows: { visitor_key: string }[]) => new Set(rows.map((row) => row.visitor_key)).size;
+const average = (looks: { duration_ms: number }[]) => (looks.length ? looks.reduce((sum, look) => sum + look.duration_ms, 0) / looks.length : 0);
 
 /** Everything the dashboard says about visitors over the last so many days, beside the same number of days before. */
 export async function loadAudience(count: number) {
-  const { db } = await requireAdmin();
+  await requireAdmin();
   const both = lastDays(count * 2);
   const days = both.slice(count);
   const from = startOf(both[0]);
   const middle = startOf(days[0]);
 
-  const recent = <Row>(table: string, fields: string) =>
-    allRows<Row>((first, last) => db.from(table).select(fields).gte("created_at", from).order("created_at").order("id").range(first, last));
-  const firstDay = async (table: string) => {
-    const { data } = await db.from(table).select("created_at").order("created_at").limit(1).maybeSingle();
-    return data ? lesothoDay(data.created_at) : null;
-  };
+  const recent = { where: { created_at: { gte: from } }, orderBy: { created_at: "asc" }, take: MOST_ROWS + 1 } as const;
+  const upToMost = <Row extends { created_at: Date }>(found: Row[]) => ({ rows: found.slice(0, MOST_ROWS).map(dated), isCut: found.length > MOST_ROWS });
+  const first = { select: { created_at: true }, orderBy: { created_at: "asc" } } as const;
+  const dayOf = (row: { created_at: Date } | null) => row && lesothoDay(row.created_at);
+
   const [visits, views, looks, searches, works, visitsSince, viewsSince, looksSince] = await Promise.all([
-    recent<Visit>("site_visits", "visitor_key,entry_path,created_at"),
-    recent<View>("art_views", "artwork_id,created_at"),
-    recent<Look>("artwork_engagement_events", "artwork_id,duration_ms,created_at"),
-    recent<{ query: string; created_at: string }>("art_searches", "query,created_at"),
-    allRows<Work>((first, last) => db.from("artworks").select("id,title,slug,artist_credit,category").order("id").range(first, last)),
-    firstDay("site_visits"),
-    firstDay("art_views"),
-    firstDay("artwork_engagement_events"),
+    db().site_visits.findMany({ ...recent, select: { visitor_key: true, entry_path: true, created_at: true } }).then(upToMost),
+    db().art_views.findMany({ ...recent, select: { artwork_id: true, created_at: true } }).then(upToMost),
+    db().artwork_engagement_events.findMany({ ...recent, select: { artwork_id: true, duration_ms: true, created_at: true } }).then(upToMost),
+    db().art_searches.findMany({ ...recent, select: { query: true, created_at: true } }).then(upToMost),
+    db().artworks.findMany({ select: { id: true, title: true, slug: true, artist_credit: true } }),
+    db().site_visits.findFirst(first).then(dayOf),
+    db().art_views.findFirst(first).then(dayOf),
+    db().artwork_engagement_events.findFirst(first).then(dayOf),
   ]);
 
-  // Timestamps come back written differently, so they are compared as times.
-  const cut = Date.parse(middle);
   const split = <Row extends { created_at: string }>(rows: Row[]) => ({
-    now: rows.filter((row) => Date.parse(row.created_at) >= cut),
-    before: rows.filter((row) => Date.parse(row.created_at) < cut),
+    now: rows.filter((row) => row.created_at >= middle),
+    before: rows.filter((row) => row.created_at < middle),
   });
   const visit = split(visits.rows), view = split(views.rows), look = split(looks.rows), search = split(searches.rows);
   /** A number to compare with, where that whole period was counted. */
@@ -49,7 +45,6 @@ export async function loadAudience(count: number) {
   const today = days.slice(-1);
   const [day] = visitsPerDay(visit.now, today, visitsSince);
   return {
-    errors: [...new Set([visits, views, looks, searches, works].flatMap((each) => each.error ?? []))],
     isCut: [visits, views, looks, searches].some((each) => each.isCut),
     /** The first day visits were counted, when that falls inside the period shown. */
     startedOn: visitsSince && visitsSince > days[0] ? visitsSince : null,
@@ -62,7 +57,7 @@ export async function loadAudience(count: number) {
     },
     visits: visitsPerDay(visit.now, days, visitsSince),
     views: perDay(view.now, days, viewsSince),
-    works: topWorks(works.rows, view.now, look.now),
+    works: topWorks(works, view.now, look.now),
     entries: rank(visit.now.map((row) => sectionOf(row.entry_path) ?? "Other pages")),
     searches: rank(search.now.map((row) => row.query.trim().toLowerCase())).slice(0, 10),
   };

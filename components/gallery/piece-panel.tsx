@@ -132,7 +132,6 @@ function Panel({ work, open, onClose, onMove }: PanelProps) {
           <InquiryForm
             narrow
             artworkId={sourceId(work)}
-            artistId={work.artistId}
             title={work.title}
             artistName={work.artistName}
             forSale={work.status === "available"}

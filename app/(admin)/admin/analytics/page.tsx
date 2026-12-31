@@ -1,4 +1,4 @@
-import { AdminPage, LoadProblem } from "@/components/admin/admin-page";
+import { AdminPage } from "@/components/admin/admin-page";
 import { KeepFresh } from "@/components/admin/keep-fresh";
 import { LiveCard } from "@/components/admin/live-visitors";
 import { RangePicker } from "@/components/admin/range-picker";
@@ -17,13 +17,12 @@ const SHOWN = 8;
 export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const asked = Number((await searchParams).days);
   const days = RANGES.find((range) => range === asked) ?? 30;
-  const { errors, isCut, startedOn, totals, visits, views, works, entries, searches } = await loadAudience(days);
+  const { isCut, startedOn, totals, visits, views, works, entries, searches } = await loadAudience(days);
   const looked = works.filter((work) => work.looks).sort((a, b) => b.averageMs - a.averageMs);
 
   return (
     <AdminPage title="Analytics" actions={<RangePicker days={days} ranges={RANGES} />}>
       <KeepFresh />
-      <LoadProblem errors={errors} />
       {isCut && <p className="mb-6 rounded-lg border bg-card px-4 py-3 text-sm">There is more here than can be added up at once, so the latest days may be missing. Choose a shorter period.</p>}
 
       <div className="grid gap-4 md:gap-6">

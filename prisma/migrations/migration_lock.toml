@@ -1,0 +1,2 @@
+# Kept by Prisma. It says which kind of database the migrations are for.
+provider = "postgresql"

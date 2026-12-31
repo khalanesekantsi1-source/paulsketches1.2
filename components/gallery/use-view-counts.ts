@@ -5,8 +5,8 @@ import { isCounted } from "@/lib/audience";
 import { useGallery } from "@/lib/gallery/store";
 import type { GalleryWork } from "@/lib/gallery/types";
 import { lookTimer, viewCounter, viewerKey } from "@/lib/gallery/views";
+import { whoIsLooking } from "@/lib/auth/who-is-looking";
 import { createClient } from "@/lib/supabase/client";
-import { isAdministrator } from "@/lib/supabase/is-administrator";
 
 const LONGEST_LOOK_MS = 86_400_000;
 
@@ -27,8 +27,8 @@ export function useViewCounts(works: GalleryWork[]) {
   useEffect(() => {
     const db = isCounted(window.location.hostname) ? createClient() : null;
     if (!db) return;
-    const visitor = db.auth.getSession().then(({ data }) => data.session?.user.id ?? null, () => null);
-    const isOwnStaff = isAdministrator(db).catch(() => true);
+    // When it can't be told, leaving a look out does less harm than counting the gallery's own.
+    const visitor = whoIsLooking().catch(() => null);
     const count = viewCounter(async (id) => {
       await db.from("art_views").insert({ artwork_id: id, viewer_key: viewerKey() });
     });
@@ -36,11 +36,11 @@ export function useViewCounts(works: GalleryWork[]) {
     const look = async (slug: string | null) => {
       timer.close();
       const work = works.find((each) => each.slug === slug);
-      if (!work || (await isOwnStaff)) return;
-      const visitorId = await visitor;
-      count(work, visitorId);
+      const looking = await visitor;
+      if (!work || !looking || looking.isAdmin) return;
+      count(work, looking.id);
       const isStillOpen = useGallery.getState().slug === slug;
-      if (isStillOpen && !work.isCopy && visitorId !== work.artistId) timer.open(work.id);
+      if (isStillOpen && !work.isCopy && looking.id !== work.artistId) timer.open(work.id);
     };
     const onVisibility = () => (document.hidden ? timer.pause() : timer.resume());
 

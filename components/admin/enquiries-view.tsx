@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Mail } from "lucide-react";
+import { moveEnquiry } from "@/app/actions/admin";
 import { Choice } from "@/components/site/choice";
 import { InquiryDetails } from "@/components/site/inquiry-details";
 import { buttonVariants } from "@/components/ui/button";
@@ -35,7 +36,7 @@ export function EnquiriesView({ enquiries }: { enquiries: Enquiry[] }) {
   const move = (enquiry: Enquiry, state: string) =>
     save({
       key: enquiry.id,
-      ask: (db) => db.from("inquiries").update({ state }).eq("id", enquiry.id).select("id").maybeSingle(),
+      ask: () => moveEnquiry(enquiry.id, state),
       done: `Moved to ${STATES.find((each) => each.value === state)?.label}`,
       failed: "The enquiry wasn’t moved",
     });

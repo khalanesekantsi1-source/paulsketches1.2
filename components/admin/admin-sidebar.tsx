@@ -10,7 +10,7 @@ import {
   SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarRail, useSidebar,
 } from "@/components/ui/sidebar";
 import type { Queue } from "@/lib/admin/session";
-import { createClient } from "@/lib/supabase/client";
+import { authClient } from "@/lib/auth/client";
 
 const watch = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
@@ -61,7 +61,7 @@ export function AdminSidebar({ user, queue }: { user: { name: string; email: str
   const { isMobile } = useSidebar();
 
   async function signOut() {
-    await createClient()?.auth.signOut();
+    await authClient.signOut();
     window.location.href = "/";
   }
 

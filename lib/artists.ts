@@ -47,3 +47,5 @@ export function bento(count: number): Tile[] {
   }
   return tiles;
 }
+
+export const districts = ["Berea", "Butha-Buthe", "Leribe", "Mafeteng", "Maseru", "Mohale's Hoek", "Mokhotlong", "Qacha's Nek", "Quthing", "Thaba-Tseka"];

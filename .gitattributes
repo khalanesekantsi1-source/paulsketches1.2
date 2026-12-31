@@ -1,2 +1,5 @@
 # Scripts run on Linux, which refuses Windows line endings.
 *.sh text eol=lf
+
+# Prisma remembers a checksum of each migration, which must be the same on every computer.
+prisma/migrations/** text eol=lf

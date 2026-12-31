@@ -1,38 +1,54 @@
-import { AdminPage, LoadProblem } from "@/components/admin/admin-page";
+import { AdminPage } from "@/components/admin/admin-page";
 import { ArtworksView } from "@/components/admin/artworks-view";
 import { lastDays, startOf } from "@/lib/admin/analytics";
-import { allRows } from "@/lib/admin/rows";
 import { requireAdmin } from "@/lib/admin/session";
+import { dated } from "@/lib/dates";
+import { db } from "@/lib/db";
 import { privatePage } from "@/lib/seo";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = privatePage("Artworks");
 
-const FIELDS = "id,title,slug,artist_credit,credited_profile_id,room,slot,category,medium,status,image_path,thumb_path,created_at";
+const FIELDS = {
+  id: true, title: true, slug: true, artist_credit: true, credited_profile_id: true, room: true, slot: true, category: true, medium: true, status: true,
+  image_path: true, thumb_path: true, created_at: true, description: true, width_cm: true, height_cm: true, price_amount: true, review_note: true,
+  credited_profile: { select: { display_name: true } },
+} as const;
+
+/** Numbers with decimals come from the database as objects, which can’t travel to the browser. */
+const plain = (value: unknown) => (value === null ? null : Number(value));
 
 export default async function ArtworksPage() {
-  const { db } = await requireAdmin();
-  const since = startOf(lastDays(30)[0]);
-  const [waiting, published, artists, views] = await Promise.all([
-    db.from("artworks").select(FIELDS).eq("published", false).order("created_at", { ascending: false }).limit(100),
-    db.from("artworks").select(FIELDS).eq("published", true).order("created_at", { ascending: false }).limit(500),
-    db.from("profiles").select("id,display_name").eq("role", "artist").eq("approved", true).order("display_name"),
-    allRows<{ artwork_id: string }>((from, to) =>
-      db.from("art_views").select("artwork_id").gte("created_at", since).order("created_at").order("id").range(from, to)),
+  await requireAdmin();
+  const newest = { select: FIELDS, orderBy: { created_at: "desc" } } as const;
+  const [waiting, published, turnedDown, artists, views, files] = await Promise.all([
+    db().artworks.findMany({ ...newest, where: { published: false, moderation_status: { not: "rejected" } }, take: 100 }),
+    db().artworks.findMany({ ...newest, where: { published: true }, take: 500 }),
+    db().artworks.findMany({ ...newest, where: { published: false, moderation_status: "rejected" }, take: 100 }),
+    db().profiles.findMany({ where: { role: "artist", approved: true }, select: { id: true, display_name: true }, orderBy: { display_name: "asc" } }),
+    db().art_views.groupBy({ by: ["artwork_id"], where: { created_at: { gte: startOf(lastDays(30)[0]) } }, _count: true }),
+    createClient(),
   ]);
-  const counts = Map.groupBy(views.rows, (view) => view.artwork_id);
-  const withPicture = (rows: typeof published.data) =>
-    (rows ?? []).map(({ image_path, thumb_path, ...work }) => {
-      const path = thumb_path || image_path;
-      return { ...work, picture: path ? db.storage.from("artworks").getPublicUrl(path).data.publicUrl : null, views: counts.get(work.id)?.length ?? 0 };
-    });
+  const counts = new Map(views.map((view) => [view.artwork_id, view._count]));
+  const withPicture = (rows: typeof published) =>
+    rows.map(dated).map(({ image_path, thumb_path, credited_profile, review_note, ...work }) => ({
+      ...work,
+      width_cm: plain(work.width_cm),
+      height_cm: plain(work.height_cm),
+      price_amount: plain(work.price_amount),
+      profileName: credited_profile?.display_name.trim() ?? null,
+      note: review_note,
+      picture: files ? files.storage.from("artworks").getPublicUrl(thumb_path || image_path).data.publicUrl : null,
+      views: counts.get(work.id) ?? 0,
+    }));
 
   return (
-    <AdminPage title="Artworks" description="Choose where new pieces hang, and take down pieces that shouldn’t be on show.">
-      <LoadProblem errors={[waiting, published, artists].flatMap((answer) => answer.error?.message ?? []).concat(views.error ?? [])} />
+    <AdminPage title="Artworks" description="Choose where new pieces hang, and correct or take down the ones on show.">
       <ArtworksView
-        waiting={withPicture(waiting.data)}
-        published={withPicture(published.data)}
-        artists={(artists.data ?? []).map((artist) => ({ id: artist.id, name: artist.display_name?.trim() || "Unnamed artist" }))}
+        waiting={withPicture(waiting)}
+        published={withPicture(published)}
+        turnedDown={withPicture(turnedDown)}
+        artists={artists.map((artist) => ({ id: artist.id, name: artist.display_name.trim() || "Unnamed artist" }))}
       />
     </AdminPage>
   );

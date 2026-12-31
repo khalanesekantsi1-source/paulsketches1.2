@@ -2,6 +2,7 @@
 
 import { FormEvent, useId, useRef, useState } from "react";
 import { toast } from "sonner";
+import { sendEnquiry } from "@/app/actions/enquiries";
 import { contact } from "@/components/site/nav";
 import { Choice } from "@/components/site/choice";
 import { SketchPad, type Sketch } from "@/components/site/sketch-pad";
@@ -11,16 +12,15 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { artForms } from "@/lib/artwork";
+import { ask } from "@/lib/ask";
 import { createClient } from "@/lib/supabase/client";
 
 const MOST_BYTES = 5 * 1024 * 1024;
 const SIZES = ["A4, 21 × 30 cm", "A3, 30 × 42 cm", "A2, 42 × 59 cm", "Larger", "Not sure yet"];
 
-type Client = NonNullable<ReturnType<typeof createClient>>;
-
-async function upload(db: Client, picture: Blob): Promise<string | null> {
+async function upload(picture: Blob): Promise<string | null> {
   const path = `incoming/${crypto.randomUUID()}.${picture.type.split("/")[1] ?? "jpg"}`;
-  const { error } = await db.storage.from("references").upload(path, picture, { contentType: picture.type });
+  const { error } = (await createClient()?.storage.from("references").upload(path, picture, { contentType: picture.type })) ?? { error: true };
   return error ? null : path;
 }
 
@@ -33,11 +33,6 @@ function CommissionForm({ onSent }: { onSent: () => void }) {
 
   async function send(form: HTMLFormElement, withPictures: boolean) {
     const data = new FormData(form);
-    const db = createClient();
-    if (!db) {
-      toast.error("Requests can’t be sent right now", { description: `Please email ${contact.email} instead.` });
-      return;
-    }
     const photo = data.get("photo");
     const chosen = photo instanceof File && photo.size > 0 ? photo : null;
     if (withPictures && chosen && chosen.size > MOST_BYTES) {
@@ -50,7 +45,7 @@ function CommissionForm({ onSent }: { onSent: () => void }) {
     const files: string[] = [];
     if (withPictures) {
       const pictures = [await sketch.current?.picture(), chosen].filter((picture): picture is Blob => Boolean(picture));
-      const paths = await Promise.all(pictures.map((picture) => upload(db, picture)));
+      const paths = await Promise.all(pictures.map(upload));
       if (paths.includes(null)) {
         setBusy(false);
         setProblem("upload failed");
@@ -58,24 +53,20 @@ function CommissionForm({ onSent }: { onSent: () => void }) {
       }
       files.push(...(paths as string[]));
     }
-    const { error } = await db.from("inquiries").insert({
-      kind: "commission",
-      name: String(data.get("name")),
-      email: String(data.get("email")),
-      message: String(data.get("message") || ""),
-      details: {
-        art_form: String(data.get("artForm")),
+    const answer = await ask(
+      sendEnquiry({
+        kind: "commission",
+        name: String(data.get("name")),
+        email: String(data.get("email")),
+        message: String(data.get("message") || ""),
+        artForm: String(data.get("artForm")),
         size: String(data.get("size")),
-        ...(data.get("deadline") ? { needed_by: String(data.get("deadline")) } : {}),
-        ...(files.length ? { files } : {}),
-      },
-      state: "new",
-    });
+        neededBy: String(data.get("deadline") || ""),
+        files,
+      }),
+    );
     setBusy(false);
-    if (error) {
-      toast.error("Your request wasn’t sent", { description: `Please try again, or email ${contact.email}.` });
-      return;
-    }
+    if (!answer.ok) return void toast.error("Your request wasn’t sent", { description: `${answer.error} You can also email ${contact.email}.` });
     toast.success("Request sent", { description: "We’ll reply to the email you gave." });
     onSent();
   }

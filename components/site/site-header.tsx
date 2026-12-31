@@ -1,21 +1,12 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { isAdminLooking } from "@/lib/auth/viewer";
 import { buttonVariants } from "@/components/ui/button";
 import PwaInstallButton from "@/app/pwa-install-button";
 import { cn } from "@/lib/utils";
 import { HeaderSurface } from "./header-surface";
 import { NavLinks } from "./nav-links";
 import { MobileNav } from "./mobile-nav";
-
-async function getIsAdmin() {
-  const db = await createClient();
-  if (!db) return false;
-  const { data: { user } } = await db.auth.getUser();
-  if (!user) return false;
-  const { data: profile } = await db.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  return profile?.role === "admin";
-}
 
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
@@ -27,7 +18,7 @@ export function Wordmark({ className = "" }: { className?: string }) {
 
 /** `overEntrance` is for the landing page, where the header sits on the 3D view. */
 export async function SiteHeader({ overEntrance = false }: { overEntrance?: boolean }) {
-  const isAdmin = await getIsAdmin();
+  const isAdmin = await isAdminLooking();
 
   return (
     <header className="sticky top-0 isolate z-40" data-site-header>

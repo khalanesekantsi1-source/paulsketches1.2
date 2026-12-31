@@ -22,12 +22,14 @@ services:
     <<: *site
     image: paulssketches:main
     cpus: 1.5
+    env_file: [{ path: main.env, required: false }] # secrets, kept on the server only (see the README)
     networks: { default: { aliases: [web] } } # the tunnel's name for it: http://web:3000
 
   staging:
     <<: *site
     image: paulssketches:staging
     cpus: 0.75
+    env_file: [{ path: staging.env, required: false }]
 
   # Doesn't wait for the sites, so that one being down never takes the other away.
   tunnel:

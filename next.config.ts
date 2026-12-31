@@ -16,13 +16,16 @@ const nextConfig: NextConfig = {
   env: {
     SITE_URL,
     COUNTED_HOSTS,
+    STAGING: process.env.STAGING || "",
     GALLERY_VERSION: process.env.NODE_ENV === "production" ? assetVersion(join(process.cwd(), "public", "gallery")) : "",
   },
+  // On staging a Cloudflare Worker passes requests on under another address, which Next would otherwise refuse as foreign.
+  experimental: { serverActions: { allowedOrigins: [new URL(SITE_URL).host] } },
   headers: async () => [
     // Search engines should find the real site, not the copy it's tried out on.
     ...(process.env.STAGING ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }] : []),
-    // Leftovers that would compete with the real pages.
-    { source: "/:file(gallery-experience.html|offline.html)", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
+    // Not a page to find through a search.
+    { source: "/offline.html", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
     {
       // Only addresses with a version, because those change when the files do.
       source: "/gallery/:file+",
@@ -35,6 +38,10 @@ const nextConfig: NextConfig = {
     { source: "/:path*", has: [{ type: "host", value: "(?:.+\\.)?vercel\\.app" }], destination: SITE_URL + "/:path*", permanent: true },
     // Where the community page used to be.
     { source: "/community.html", destination: "/community", permanent: true },
+    // Where links in emails from before the codes lead.
+    { source: "/auth/callback", destination: "/sign-in", permanent: false },
+    // The gallery before it was rebuilt.
+    { source: "/gallery-experience.html", destination: "/gallery", permanent: true },
     // Behind the tunnel to our server, nothing else does this.
     ...(process.env.STANDALONE
       ? [{ source: "/:path*", has: [{ type: "header" as const, key: "x-forwarded-proto", value: "http" }], destination: SITE_URL + "/:path*", permanent: false }]
