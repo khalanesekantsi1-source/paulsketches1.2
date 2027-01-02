@@ -2,8 +2,11 @@ import { join } from "node:path";
 import type { NextConfig } from "next";
 import { assetVersion } from "./lib/gallery/asset-version";
 
+/** Where people find the site. */
+const LIVE_URL = "https://paulsketches12.vercel.app";
+
 /** Where this copy of the site lives. */
-const SITE_URL = process.env.SITE_URL || "https://paulsketches.dartcloud.tech";
+const SITE_URL = process.env.SITE_URL || LIVE_URL;
 
 /** Where visits are counted for the admin dashboard. Staging shares the database, so it counts none. */
 const COUNTED_HOSTS = process.env.STAGING ? "" : new URL(SITE_URL).hostname;
@@ -31,14 +34,16 @@ const nextConfig: NextConfig = {
     },
   ],
   redirects: async () => [
-    // The site used to live on Vercel, which still answers at its old addresses.
-    { source: "/:path*", has: [{ type: "host", value: "(?:.+\\.)?vercel\\.app" }], destination: SITE_URL + "/:path*", permanent: true },
+    // Every other address leads to the live site: dartcloud.tech, staging and Vercel's previews. Only a computer's own
+    // addresses don't, for `pnpm dev` and for Docker's health check.
+    {
+      source: "/:path*",
+      missing: [{ type: "host", value: "(?:paulsketches12\\.vercel\\.app|localhost|(?:\\d+\\.){3}\\d+)" }],
+      destination: LIVE_URL + "/:path*",
+      permanent: true,
+    },
     // Where the community page used to be.
     { source: "/community.html", destination: "/community", permanent: true },
-    // Behind the tunnel to our server, nothing else does this.
-    ...(process.env.STANDALONE
-      ? [{ source: "/:path*", has: [{ type: "header" as const, key: "x-forwarded-proto", value: "http" }], destination: SITE_URL + "/:path*", permanent: false }]
-      : []),
   ],
   images: { loader: "custom", loaderFile: "./lib/photos.ts", imageSizes: [160, 320], deviceSizes: [640, 1080, 2048] },
 };

@@ -6,11 +6,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${SERVER:?Set SERVER to user@server}"
 case "${1:-}" in
-  main) export SITE_URL=https://paulsketches.dartcloud.tech STAGING= ;;
-  staging) export SITE_URL=https://staging.paulsketches.dartcloud.tech STAGING=1 ;;
+  main) export STAGING= ;;
+  staging) export STAGING=1 ;;
   *) echo "main or staging?" >&2; exit 1 ;;
 esac
 
+export SITE_URL=https://paulsketches12.vercel.app
 set -a
 . <(tr -d '\r' < .env.local | grep '^NEXT_PUBLIC_SUPABASE_')
 set +a

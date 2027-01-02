@@ -26,8 +26,8 @@ Things we want for the site that aren't done yet. Take a line out when it's fini
 
 ## Before going live
 
-- **Tell Google about the new address.** Add https://paulsketches.dartcloud.tech to Google Search Console and submit `/sitemap.xml`
-  there. The old vercel.app addresses lead to it, so links people already have keep working.
+- **Tell Google about the new address.** Add https://paulsketches12.vercel.app to Google Search Console and submit `/sitemap.xml`
+  there. The dartcloud.tech addresses lead to it, so links people already have keep working.
 - **Descriptions for the artworks.** None has one yet, so search results show the medium, size and price instead. A sentence or
   two from the artist says more.
 - Try the whole site on a real phone: walking, double-tapping doorways, music and speed.

@@ -66,10 +66,12 @@ The two public Supabase values are in the repository's Actions secrets, and go i
 
 | Branch | Address |
 |---|---|
-| `main` | https://paulsketches.dartcloud.tech, the live site |
-| `staging` | https://staging.paulsketches.dartcloud.tech, to try things out |
+| `main` | https://paulsketches12.vercel.app, the live site |
+| `staging` | none: its address leads to the live site |
 
-Both run in Docker on our own server, behind one Cloudflare tunnel. Every push updates its site in about five minutes. GitHub runs the tests, builds the image, checks that it starts and stores it (`.github/workflows/deploy.yml`). The server looks for new images every two minutes, and goes back to the one before if one doesn't come up healthy (`deploy/update.sh`). Pull requests only run the tests.
+Vercel builds `main` by itself on every push. Every other address redirects to the live site (`next.config.ts`): `paulsketches.dartcloud.tech`, `staging.paulsketches.dartcloud.tech` and Vercel's previews. A Redirect Rule in Cloudflare does the same for the dartcloud.tech ones, even when our server is down. It has to leave `/cdn-cgi/` alone, because the photos are resized there.
+
+Both branches also still run in Docker on our own server, behind one Cloudflare tunnel, but only to redirect. Every push updates them in about five minutes. GitHub runs the tests, builds the image, checks that it starts and stores it (`.github/workflows/deploy.yml`). The server looks for new images every two minutes, and goes back to the one before if one doesn't come up healthy (`deploy/update.sh`). Pull requests only run the tests.
 
 - To put staging's work on the live site, merge `staging` into `main` and push.
 - To see what the server did: `journalctl -u paulssketches@main.service` (or `@staging`).

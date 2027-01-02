@@ -2,7 +2,7 @@ name: Deploy
 
 # Tests every pull request and every push to main and staging. A push also builds the site's image, checks that it starts,
 # and stores it on GitHub. Our server looks for new images every two minutes (deploy/update.sh), so no login to it is kept
-# here. main becomes https://paulsketches.dartcloud.tech, and staging https://staging.paulsketches.dartcloud.tech.
+# here. The live site is on Vercel, which builds main by itself: both copies on our server only lead there.
 
 on:
   push:
@@ -44,7 +44,7 @@ jobs:
     env:
       IMAGE: ghcr.io/${{ github.repository_owner }}/paulssketches
       SITE: ${{ github.ref_name }}
-      SITE_URL: ${{ github.ref_name == 'main' && 'https://paulsketches.dartcloud.tech' || 'https://staging.paulsketches.dartcloud.tech' }}
+      SITE_URL: https://paulsketches12.vercel.app
       STAGING: ${{ github.ref_name == 'staging' && '1' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
